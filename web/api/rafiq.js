@@ -122,6 +122,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "content-type");
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method === "GET") return res.status(200).json(await health());
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: "unconfigured" });
 
@@ -156,6 +157,29 @@ module.exports = async function handler(req, res) {
   return res.status(503).json({ error: "busy" });
 };
 
+// Opening /api/rafiq in a browser shows whether the key is set and how each
+// model answers a one-word prompt, without revealing the key.
+async function health() {
+  if (!process.env.GEMINI_API_KEY) return { configured: false };
+  const models = [];
+  for (const model of MODELS) {
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        signal: AbortSignal.timeout(8000),
+        headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "ping" }] }], generationConfig: { maxOutputTokens: 5 } }),
+      });
+      const detail = response.ok ? "" : (await response.text()).replace(/\s+/g, " ").slice(0, 160);
+      models.push({ model, status: response.status, detail });
+      if (response.ok) break;
+    } catch (error) {
+      models.push({ model, status: 0, detail: String(error).slice(0, 160) });
+    }
+  }
+  return { configured: true, models };
+}
+
 async function ask(model, system, contents, timeout) {
   const search = !noSearch.has(model);
   try {
@@ -170,6 +194,7 @@ async function ask(model, system, contents, timeout) {
         generationConfig: { temperature: 0.4, maxOutputTokens: 900 },
       }),
     });
+    if (!response.ok) console.warn(`rafiq: ${model} answered ${response.status}`);
     if (response.status === 429 || response.status >= 500) return { rest: REST_BUSY_MS };
     if (response.status === 404 || response.status === 403) return { rest: REST_GONE_MS };
     if (!response.ok) {
