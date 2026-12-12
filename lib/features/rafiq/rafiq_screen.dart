@@ -457,10 +457,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Free questions go to the server gateway with identifiers removed, only if
   /// the user allowed it. The answer may reference content ids, never quote text.
   Future<void> _askGateway(String text) async {
-    // Curated subjects are verified against the mushaf, so they answer first.
+    // The model reads the whole question, so it answers first; its verses
+    // are shown from the bundled mushaf. The curated subjects, matched on
+    // single words, answer when the model cannot be reached or is turned off.
     final local = (await ref.read(localAnswererProvider.future)).answer(text);
     if (!mounted) return;
-    if (local.subject != null) return _showLocal(local);
     final allowed = await ref.read(storeProvider).flag('rafiq_ai', fallback: true);
     _AgentAnswer? answer;
     if (allowed) {
@@ -487,7 +488,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     }
     if (!mounted) return;
     final reply = answer?.reply;
-    if (reply == null && !local.isEmpty) return _showLocal(local);
+    if (reply == null && (local.subject != null || !local.isEmpty)) return _showLocal(local);
     if (reply == null && _showSearch(text)) return;
     final quran = ref.read(contentProvider).quran;
     final verses = [
