@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/recitation.dart';
 import 'package:rakatain/core/platform/services.dart';
@@ -48,6 +49,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   late final SpeechService _speech = ref.read(speechServiceProvider);
   DateTime _pageSince = DateTime.now();
   late final AppStore _store = ref.read(storeProvider);
+  late final Reminders _reminders = ref.read(remindersProvider);
 
   @override
   void didChangeDependencies() {
@@ -88,7 +90,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     if (widget.khatma) {
       // A page counts once it is turned past, or after a real stay on the last one.
       final stayed = _page == _furthest && DateTime.now().difference(_pageSince).inSeconds >= 20;
-      unawaited(_store.markKhatmaUpTo(stayed ? _furthest : _furthest - 1));
+      // The hourly portions follow what was really read, so they are redrawn now.
+      unawaited(_store.markKhatmaUpTo(stayed ? _furthest : _furthest - 1).then((_) => _reminders.planWird()));
     }
     _controller?.dispose();
     super.dispose();

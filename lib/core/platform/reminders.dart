@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/library_content.dart';
 import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/companion.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
@@ -13,12 +15,15 @@ import 'package:rakatain/l10n/gen/app_localizations.dart';
 /// Notification ids are grouped in ranges so each group can be re-planned alone.
 abstract final class NoticeIds {
   static const adhan = 1000;
-  static const preAdhan = 1100;
+  static const afterPrayer = 1100;
+  static const wudu = 1200;
+  static const pending = 1300;
   static const fajrAlarm = 2000;
   static const qiyamAlarm = 2100;
   static const suhoorAlarm = 2200;
   static const name = 3000;
   static const hifz = 3100;
+  static const wird = 3200;
   static const habit = 3400;
   static const followUp = 3500;
   static const dua = 3600;
@@ -52,8 +57,14 @@ class Reminders {
   CompanionPlanner? _planner;
 
   static const _adhanDays = 3;
-  static const _preAdhanDays = 2;
-  static const preAdhanLead = Duration(minutes: 15);
+  static const _afterPrayerDays = 2;
+  static const afterPrayerDelay = Duration(minutes: 25);
+  static const wuduLead = Duration(minutes: 5);
+  static const pendingLead = Duration(minutes: 30);
+
+  /// Prayer nudges plan only this far ahead: iOS keeps 64 pending notices,
+  /// and every launch plans the next stretch.
+  static const _nudgeWindow = Duration(hours: 30);
 
   /// How long the app may stay closed before a nudge to come back and read,
   /// and the waking hours such a nudge may land in.
@@ -74,7 +85,8 @@ class Reminders {
 
   Future<void> replanAll(PrayerSchedule schedule, AppLocalizations l) async {
     await planAdhan(schedule, l);
-    await planPreAdhan(schedule, l);
+    await planAfterPrayer(schedule, l);
+    await planPrayerNudges(schedule, l);
     await planFajrAlarm(schedule, l);
     await planQiyam(schedule, l);
     await planDailyName(l);
@@ -84,6 +96,99 @@ class Reminders {
     await planMissedDay(l);
     await cancelComeback();
     await planCompanion(schedule);
+    await planWird();
+  }
+
+  static const _wirdFrom = 9;
+  static const _wirdUntil = 22;
+
+  /// With a khatma under way, each hour of the day carries the next pages of
+  /// today's portion until it is read; at ten at night, a word on how the
+  /// day went. Only pages actually read in the khatma session count, so the
+  /// plan is redrawn whenever a reading session ends.
+  Future<void> planWird() async {
+    await notifications.cancelRange(NoticeIds.wird, NoticeIds.wird + 19);
+    if (!await store.flag('wird_hourly', fallback: true)) return;
+    final plan = await store.khatma();
+    if (plan == null || plan.pagesRead >= plan.totalPages) return;
+    final now = store.now;
+    final today = dateKey(now);
+
+    // Today's target is fixed at the day's first look, so reading during the
+    // day shrinks what is left rather than the target itself.
+    final saved = (await store.setting('wird_today'))?.split(':');
+    late final int startPage;
+    late final int target;
+    if (saved != null && saved.length == 3 && saved[0] == today) {
+      startPage = int.parse(saved[1]);
+      target = int.parse(saved[2]);
+    } else {
+      startPage = plan.pagesRead;
+      target = math.min(plan.totalPages, plan.pagesRead + plan.pagesToday(now));
+      await store.setSetting('wird_today', '$today:$startPage:$target');
+    }
+
+    final planner = await _companion();
+    final quran = content.quran;
+    final night = DateTime(now.year, now.month, now.day, _wirdUntil);
+    final left = target - plan.pagesRead;
+    if (left <= 0) {
+      final read = plan.pagesRead - startPage;
+      if (read > 0 && night.isAfter(now)) {
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.wird + 19,
+            at: night,
+            title: planner.wird('doneTitle', const {}),
+            body: planner.wird('doneBody', {'pages': toArabicDigits(read)}),
+            channel: 'daily',
+            payload: '/khatma',
+          ),
+        );
+      }
+      return;
+    }
+
+    final hours = [
+      for (var h = math.max(_wirdFrom, now.hour + 1); h < _wirdUntil; h++) DateTime(now.year, now.month, now.day, h),
+    ];
+    final perHour = hours.isEmpty ? left : (left / hours.length).ceil();
+    var page = plan.pagesRead + 1;
+    for (final (i, at) in hours.indexed) {
+      if (page > target) break;
+      final last = math.min(target, page + perHour - 1);
+      final from = quran.pageStart(page);
+      final to = quran.ayahsOnPage(last).last;
+      final opening = forSystemFont(quran.ayah(from.surah, from.ayah)).split(' ').take(8).join(' ');
+      await _schedule(
+        LocalNotice(
+          id: NoticeIds.wird + i,
+          at: at,
+          title: planner.wird('hourTitle', {'page': toArabicDigits(page)}),
+          body: planner.wird('hourBody', {
+            'from': '${quran.surah(from.surah).name} ${toArabicDigits(from.ayah)}',
+            'to': '${quran.surah(to.surah).name} ${toArabicDigits(to.ayah)}',
+            'left': toArabicDigits(target - page + 1),
+            'start': opening,
+          }),
+          channel: 'daily',
+          payload: '/mushaf?page=$page&khatma=1',
+        ),
+      );
+      page = last + 1;
+    }
+    if (night.isAfter(now)) {
+      await _schedule(
+        LocalNotice(
+          id: NoticeIds.wird + 19,
+          at: night,
+          title: planner.wird('leftTitle', {'left': toArabicDigits(left)}),
+          body: planner.wird('leftBody', {'page': toArabicDigits(plan.pagesRead + 1)}),
+          channel: 'daily',
+          payload: '/mushaf?page=${plan.pagesRead + 1}&khatma=1',
+        ),
+      );
+    }
   }
 
   /// Every reminder opens with the reader's first name, so it reads as a
@@ -118,6 +223,15 @@ class Reminders {
       return CompanionHadith(h.text, h.sources.first);
     }
 
+    final facts = <int, Map<String, dynamic>>{};
+    try {
+      for (final f in jsonDecode(await rootBundle.loadString('assets/content/surah_facts.json')) as List) {
+        facts[(f as Map<String, dynamic>)['n'] as int] = f;
+      }
+    } on Object {
+      // Without the facts the surah reminder still names the surah and its length.
+    }
+
     return _planner = CompanionPlanner(
       content: jsonDecode(await _companionSource()) as Map<String, dynamic>,
       hadith: lookup,
@@ -128,8 +242,22 @@ class Reminders {
       surahName: (n) => content.quran.surah(n).name,
       surahWords: (n) => content.quran.surah(n).ayahs.join(' ').split(' ').length,
       ayahText: (s, a) => forSystemFont(content.quran.ayah(s, a)),
+      surahFacts: (n) {
+        final f = facts[n];
+        final virtues = (f?['virtues'] as List?)?.cast<String>() ?? const <String>[];
+        return SurahFacts(
+          letters: _letters(content.quran.surah(n).ayahs),
+          theme: f?['theme'] as String?,
+          virtue: virtues.isEmpty ? null : virtues.first,
+        );
+      },
     );
   }
+
+  static final _letter = RegExp('[\u0621-\u063A\u0641-\u064A\u0671]');
+
+  /// Letters as written in the mushaf, without vowel marks or signs.
+  static int _letters(List<String> ayahs) => ayahs.fold(0, (sum, a) => sum + _letter.allMatches(a).length);
 
   /// The reader's open duas, quoted at the moments a dua is most hoped to be
   /// answered, unless they asked to keep them off the lock screen.
@@ -197,39 +325,99 @@ class Reminders {
     final at = store.now.add(comebackAfter);
     if (at.hour < _comebackFrom || at.hour >= _comebackUntil) return;
     final planner = await _companion();
-    final (title, body) = planner.comeback(CompanionPlanner.dayNumber(at) * 3 + at.hour ~/ 5);
+    final (title, body, route) = planner.comeback(CompanionPlanner.dayNumber(at) * 3 + at.hour ~/ 5);
     await _schedule(
-      LocalNotice(id: NoticeIds.comeback, at: at, title: title, body: body, channel: 'daily', payload: '/quran'),
+      LocalNotice(id: NoticeIds.comeback, at: at, title: title, body: body, channel: 'daily', payload: route),
     );
   }
 
   Future<void> cancelComeback() => notifications.cancel(NoticeIds.comeback);
 
-  /// A quarter of an hour before each adhan: time to make wudu and get ready.
-  Future<void> planPreAdhan(PrayerSchedule schedule, AppLocalizations l) async {
-    await notifications.cancelRange(NoticeIds.preAdhan, NoticeIds.preAdhan + 19);
+  /// Shortly after each prayer: the dhikr the Prophet ﷺ said once he had
+  /// finished it, with its source.
+  Future<void> planAfterPrayer(PrayerSchedule schedule, AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.afterPrayer, NoticeIds.afterPrayer + 19);
     if (!await store.flag('adhan_enabled', fallback: true)) return;
     if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
     final now = store.now;
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
     final planner = await _companion();
-    for (var d = 0; d < _preAdhanDays; d++) {
+    for (var d = 0; d < _afterPrayerDays; d++) {
       final day = schedule.day(now.add(Duration(days: d)));
       for (final prayer in Prayer.values) {
-        final at = day.timeOf(prayer).subtract(preAdhanLead);
-        if (at.isBefore(now)) continue;
+        final at = day.timeOf(prayer).add(afterPrayerDelay);
+        if (at.isBefore(now) || at.isAfter(now.add(_nudgeWindow))) continue;
+        final (title, body) = planner.afterPrayer(at, prayer.index, labels[prayer.index]);
         await _schedule(
           LocalNotice(
-            id: NoticeIds.preAdhan + d * 10 + prayer.index,
+            id: NoticeIds.afterPrayer + d * 10 + prayer.index,
             at: at,
-            title: l.noticePreAdhanTitle(labels[prayer.index]),
-            body: planner.preAdhanBody(at, prayer.index),
+            title: title,
+            body: body,
             channel: 'daily',
-            payload: '/prayer/log',
+            payload: '/adhkar/prayer',
           ),
         );
       }
     }
+  }
+
+  /// Five minutes before each adhan, a call to make wudu; half an hour before
+  /// a prayer's time ends, a reminder if it has not been logged yet.
+  Future<void> planPrayerNudges(PrayerSchedule schedule, AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.wudu, NoticeIds.wudu + 19);
+    await notifications.cancelRange(NoticeIds.pending, NoticeIds.pending + 19);
+    if (!await store.flag('adhan_enabled', fallback: true)) return;
+    if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
+    final now = store.now;
+    final until = now.add(_nudgeWindow);
+    final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
+    final planner = await _companion();
+    final logs = await store.prayerLogs(now, now.add(const Duration(days: 1)));
+    for (var d = 0; d < 2; d++) {
+      final date = now.add(Duration(days: d));
+      final day = schedule.day(date);
+      for (final prayer in Prayer.values) {
+        final wuduAt = day.timeOf(prayer).subtract(wuduLead);
+        if (wuduAt.isAfter(now) && wuduAt.isBefore(until)) {
+          final (title, body) = planner.wudu(wuduAt, prayer.index, labels[prayer.index]);
+          await _schedule(
+            LocalNotice(
+              id: NoticeIds.wudu + d * 10 + prayer.index,
+              at: wuduAt,
+              title: title,
+              body: body,
+              channel: 'daily',
+              payload: '/prayer/log',
+            ),
+          );
+        }
+        // Isha runs until the night is half gone, so it gets no such reminder.
+        if (prayer == Prayer.isha || logs.containsKey('${dateKey(date)}:${prayer.index}')) continue;
+        final next = prayer == Prayer.fajr ? null : Prayer.values[prayer.index + 1];
+        final end = next == null ? day.sunrise : day.timeOf(next);
+        final pendingAt = end.subtract(pendingLead);
+        if (!pendingAt.isAfter(now) || !pendingAt.isBefore(until) || !pendingAt.isAfter(day.timeOf(prayer))) continue;
+        final (title, body) = planner.pending(pendingAt, labels[prayer.index], next == null ? null : labels[next.index]);
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.pending + d * 10 + prayer.index,
+            at: pendingAt,
+            title: title,
+            body: body,
+            channel: 'daily',
+            payload: '/prayer/log',
+            actions: [NoticeAction('prayed:${prayer.index}', l.actionPrayed)],
+          ),
+        );
+      }
+    }
+  }
+
+  /// A prayer logged for today needs no "have you prayed it?" reminder.
+  Future<void> prayerLogged(DateTime date, int prayer) async {
+    if (dateKey(date) != dateKey(store.now)) return;
+    await notifications.cancel(NoticeIds.pending + prayer);
   }
 
   Future<void> planAdhan(PrayerSchedule schedule, AppLocalizations l) async {

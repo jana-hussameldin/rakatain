@@ -4,10 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/router.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/data/broadcasts.dart';
+import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/l10n/gen/app_localizations.dart';
@@ -19,7 +21,10 @@ class AppEvents {
 
   final ProviderContainer _container;
   AppLifecycleListener? _lifecycle;
+  AppLifecycleListener? _adhanWatch;
   Timer? _keepAhead;
+  Timer? _adhanTimer;
+  AudioPlayer? _adhanPlayer;
 
   GoRouter? get _router {
     final start = _container.read(startLocationProvider);
@@ -51,8 +56,9 @@ class AppEvents {
     final store = _container.read(storeProvider);
     if (action != null && action.startsWith('prayed:')) {
       final profile = await store.activeProfile();
-      if (profile != null)
-        await store.logPrayer(profile.id, store.now, int.parse(action.split(':')[1]), PrayerState.onTime);
+      final prayer = int.parse(action.split(':')[1]);
+      if (profile != null) await store.logPrayer(profile.id, store.now, prayer, PrayerState.onTime);
+      await _container.read(remindersProvider).prayerLogged(store.now, prayer);
       return;
     }
     if (action == 'later') return;
@@ -87,6 +93,8 @@ class AppEvents {
     await _container.read(remindersProvider).replanAll(_container.read(scheduleProvider), l);
     await _announceBroadcast(store, l);
     _watchPresence();
+    _armAdhan();
+    _adhanWatch ??= AppLifecycleListener(onShow: _armAdhan);
     await _shareContact(store);
   }
 
@@ -110,6 +118,43 @@ class AppEvents {
         onHide: () => unawaited(reminders.planComeback()),
         onShow: () => unawaited(reminders.cancelComeback()),
       );
+    }
+  }
+
+  static const _adhanAsset = 'assets/audio/adhan.mp3';
+
+  /// A late wake-up after the app was in the background must not call the
+  /// adhan minutes after its time.
+  static const _adhanGrace = Duration(minutes: 2);
+
+  /// While the app is open, the adhan is heard at its time. A closed app relies
+  /// on the notification, whose sound the system chooses.
+  void _armAdhan() {
+    _adhanTimer?.cancel();
+    final now = _container.read(storeProvider).now;
+    final schedule = _container.read(scheduleProvider);
+    final upcoming = [
+      for (final date in [now, now.add(const Duration(days: 1))])
+        for (final prayer in Prayer.values) schedule.day(date).timeOf(prayer),
+    ].where((t) => t.isAfter(now)).toList()..sort();
+    if (upcoming.isEmpty) return;
+    final at = upcoming.first;
+    _adhanTimer = Timer(at.difference(now), () async {
+      if (_container.read(storeProvider).now.difference(at) < _adhanGrace) await _playAdhan();
+      _armAdhan();
+    });
+  }
+
+  Future<void> _playAdhan() async {
+    final store = _container.read(storeProvider);
+    if (!await store.flag('adhan_enabled', fallback: true) || !await store.flag('adhan_audio', fallback: true)) return;
+    if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
+    try {
+      final player = _adhanPlayer ??= AudioPlayer();
+      await player.setAsset(_adhanAsset);
+      await player.play();
+    } on Object {
+      // No recording bundled yet, or the browser blocked playback.
     }
   }
 

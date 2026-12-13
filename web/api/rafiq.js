@@ -35,6 +35,7 @@ const DEADLINE_MS = 26000;
 const ATTEMPT_MS = 18000;
 const REST_BUSY_MS = 5 * 60_000;
 const REST_GONE_MS = 24 * 3_600_000;
+const NO_SEARCH_MS = 3_600_000;
 
 const SYSTEM = `You are Rafiq (رفيق), the AI assistant inside "Rakatain", a Quran and worship app. You present yourself as a friendly Muslim robot helper: warm, humble, encouraging, never preachy.
 
@@ -58,7 +59,7 @@ Format: a short, well organized answer (at most about 180 words), plain text wit
 
 const usage = new Map();
 const restingUntil = new Map();
-const noSearch = new Set();
+const noSearch = new Map();
 
 function allowed(ip) {
   const day = new Date().toISOString().slice(0, 10);
@@ -181,7 +182,18 @@ async function health() {
 }
 
 async function ask(model, system, contents, timeout) {
-  const search = !noSearch.has(model);
+  const search = (noSearch.get(model) || 0) < Date.now();
+  const first = await call(model, system, contents, timeout, search);
+  if (first.answer || first.status === 404 || first.status === 403 || /API_KEY/.test(first.detail)) return first;
+  if (!search) return first;
+  // The free tier refuses web search on most models, sometimes as a quota of
+  // zero rather than an error: the same model answers without it.
+  const plain = await call(model, system, contents, timeout, false);
+  if (plain.answer) noSearch.set(model, Date.now() + NO_SEARCH_MS);
+  return plain;
+}
+
+async function call(model, system, contents, timeout, search) {
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
@@ -194,25 +206,20 @@ async function ask(model, system, contents, timeout) {
         generationConfig: { temperature: 0.4, maxOutputTokens: 900 },
       }),
     });
-    if (!response.ok) console.warn(`rafiq: ${model} answered ${response.status}`);
-    if (response.status === 429 || response.status >= 500) return { rest: REST_BUSY_MS };
-    if (response.status === 404 || response.status === 403) return { rest: REST_GONE_MS };
     if (!response.ok) {
-      const detail = await response.text();
-      // The free tier refuses web search on some models: answer without it.
-      if (search && response.status === 400 && /search|grounding|tool/i.test(detail)) {
-        noSearch.add(model);
-        return ask(model, system, contents, timeout);
-      }
-      return { rest: REST_BUSY_MS };
+      const detail = (await response.text()).replace(/\s+/g, " ").slice(0, 300);
+      console.warn(`rafiq: ${model}${search ? " +search" : ""} answered ${response.status}: ${detail}`);
+      const rest = response.status === 404 || response.status === 403 ? REST_GONE_MS : REST_BUSY_MS;
+      return { status: response.status, detail, rest };
     }
     const data = await response.json();
     const candidate = data.candidates && data.candidates[0];
     const raw = (candidate?.content?.parts || []).map((p) => p.text || "").join("");
     const answer = parse(raw);
-    if (!answer.reply) return {};
+    if (!answer.reply) return { status: 200, detail: "empty", rest: 0 };
     return { answer: { ...answer, sources: sources(candidate) } };
   } catch (error) {
-    return { rest: 60_000 };
+    console.warn(`rafiq: ${model} failed: ${error}`);
+    return { status: 0, detail: String(error), rest: 60_000 };
   }
 }

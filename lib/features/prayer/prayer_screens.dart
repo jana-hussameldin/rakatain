@@ -464,6 +464,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
     switch (current) {
       case null:
         await store.logPrayer(profile.id, date, prayer, PrayerState.onTime);
+        await ref.read(remindersProvider).prayerLogged(date, prayer);
       case PrayerState.onTime:
         await store.logPrayer(profile.id, date, prayer, PrayerState.late);
       default:
@@ -482,6 +483,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
     final fajr = schedule.day(now.add(const Duration(days: 1))).fajr;
     final state = now.isBefore(day.endOf(current, fajr)) ? PrayerState.onTime : PrayerState.late;
     await store.logPrayer(profile.id, now, current.index, state);
+    await ref.read(remindersProvider).prayerLogged(now, current.index);
     if (!mounted) return;
     showNote(
       context,
@@ -504,6 +506,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
     for (final p in Prayer.values) {
       if (today.containsKey('${dateKey(store.now)}:${p.index}')) continue;
       await store.logPrayer(profile.id, store.now, p.index, PrayerState.excused);
+      await ref.read(remindersProvider).prayerLogged(store.now, p.index);
       marked++;
     }
     if (mounted) showNote(context, marked == 0 ? context.l.excuseNothingLeft : context.l.excuseSaved);

@@ -31,6 +31,18 @@ function clean(text, max) {
     .trim();
 }
 
+// Opening /api/notices in a browser shows whether the keys work and how many
+// notifications the app holds, without revealing keys or content.
+async function health() {
+  if (!process.env.ONESIGNAL_APP_ID || !process.env.ONESIGNAL_API_KEY) return { configured: false };
+  try {
+    const r = await onesignal(`/notifications?app_id=${process.env.ONESIGNAL_APP_ID}&limit=1`, { method: "GET" });
+    return { configured: true, status: r.ok ? 200 : 403, notifications: r.data.total_count ?? null, error: r.ok ? undefined : r.data.errors };
+  } catch (error) {
+    return { configured: true, status: 0, error: String(error) };
+  }
+}
+
 async function onesignal(path, init) {
   const response = await fetch(`https://api.onesignal.com${path}`, {
     ...init,
@@ -53,8 +65,15 @@ function create(subscription, notice) {
       send_after: `${new Date(notice.at).toISOString().slice(0, 19).replace("T", " ")} GMT+0000`,
     }),
   })
-    .then((r) => (r.ok && r.data.id ? r.data.id : ""))
-    .catch(() => "");
+    .then((r) => {
+      if (r.ok && r.data.id) return r.data.id;
+      console.warn(`notices: create refused: ${JSON.stringify(r.data).slice(0, 300)}`);
+      return "";
+    })
+    .catch((error) => {
+      console.warn(`notices: create failed: ${error}`);
+      return "";
+    });
 }
 
 function cancel(id) {
@@ -75,6 +94,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "content-type");
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method === "GET") return res.status(200).json(await health());
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
   if (!process.env.ONESIGNAL_APP_ID || !process.env.ONESIGNAL_API_KEY) {
     return res.status(503).json({ error: "unconfigured" });

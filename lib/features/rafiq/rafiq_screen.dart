@@ -252,9 +252,19 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return best;
   }
 
+  /// Intents whose trigger words also open real questions ("what does the
+  /// verse that says ... mean", "a dua for ..."). A sentence longer than the
+  /// bare command goes to the model first; the local answer is the fallback.
+  static const _questionShaped = {RafiqIntentType.explain, RafiqIntentType.dua};
+
   Future<void> _respond(RafiqIntent intent, String text) async {
     final quran = ref.read(contentProvider).quran;
     final store = ref.read(storeProvider);
+    if (_questionShaped.contains(intent.type) && text.trim().split(RegExp(r'\s+')).length > 3) {
+      final answer = await _fetchAgent(text);
+      if (!mounted) return;
+      if (answer != null) return _showAgent(answer);
+    }
     switch (intent.type) {
       case RafiqIntentType.openSurah:
         final s = quran.surah(intent.surah!);
@@ -280,6 +290,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         final profile = await store.activeProfile();
         final prayer = Prayer.values[intent.prayerIndex!];
         if (profile != null) await store.logPrayer(profile.id, store.now, prayer.index, PrayerState.onTime);
+        await ref.read(remindersProvider).prayerLogged(store.now, prayer.index);
         if (mounted) _add(_Message.reply(context.l.rafiqLogged(prayerName(context, prayer))));
       case RafiqIntentType.dua:
         if (!_showSearch(text)) {
@@ -462,45 +473,68 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // single words, answer when the model cannot be reached or is turned off.
     final local = (await ref.read(localAnswererProvider.future)).answer(text);
     if (!mounted) return;
-    final allowed = await ref.read(storeProvider).flag('rafiq_ai', fallback: true);
-    _AgentAnswer? answer;
-    if (allowed) {
-      setState(() => _thinking = true);
-      try {
-        final guide = await ref.read(guideProvider.future);
-        final history = [
-          for (final m in _messages.reversed.skip(1).take(6).toList().reversed) {'mine': m.mine, 'text': m.text},
-        ];
-        final response = await http
-            .post(
-              _agentEndpoint,
-              headers: const {'content-type': 'application/json'},
-              body: jsonEncode({'text': scrubPersonalData(text), 'history': history, 'map': guide.map}),
-            )
-            .timeout(const Duration(seconds: 30));
-        if (response.statusCode == 200) {
-          answer = _AgentAnswer.fromJson(jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>);
-        }
-      } catch (_) {
-        answer = null;
-      }
-      if (mounted) setState(() => _thinking = false);
-    }
+    final answer = await _fetchAgent(text);
     if (!mounted) return;
-    final reply = answer?.reply;
-    if (reply == null && (local.subject != null || !local.isEmpty)) return _showLocal(local);
-    if (reply == null && _showSearch(text)) return;
+    if (answer != null) return _showAgent(answer);
+    if (local.subject != null || !local.isEmpty) return _showLocal(local);
+    if (_showSearch(text)) return;
+    _add(
+      _Message.reply(
+        context.l.rafiqNotFound,
+        actions: [
+          // Outside sources are the reader's call: it opens their browser,
+          // and the reply says plainly the results were not reviewed here.
+          _Action(
+            context.l.rafiqSearchWeb,
+            () => ref
+                .read(externalServiceProvider)
+                .open('https://www.google.com/search?q=${Uri.encodeQueryComponent(text)}'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The model's answer, or null when it is turned off or cannot be reached.
+  Future<_AgentAnswer?> _fetchAgent(String text) async {
+    if (!await ref.read(storeProvider).flag('rafiq_ai', fallback: true) || !mounted) return null;
+    setState(() => _thinking = true);
+    _AgentAnswer? answer;
+    try {
+      final guide = await ref.read(guideProvider.future);
+      final history = [
+        for (final m in _messages.reversed.skip(1).take(6).toList().reversed) {'mine': m.mine, 'text': m.text},
+      ];
+      final response = await http
+          .post(
+            _agentEndpoint,
+            headers: const {'content-type': 'application/json'},
+            body: jsonEncode({'text': scrubPersonalData(text), 'history': history, 'map': guide.map}),
+          )
+          .timeout(const Duration(seconds: 30));
+      if (response.statusCode == 200) {
+        answer = _AgentAnswer.fromJson(jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>);
+      }
+    } on Object {
+      answer = null;
+    }
+    if (mounted) setState(() => _thinking = false);
+    return answer;
+  }
+
+  void _showAgent(_AgentAnswer answer) {
+    final reply = answer.reply;
     final quran = ref.read(contentProvider).quran;
     final verses = [
-      for (final (surah, ayah) in answer?.verses ?? const <(int, int)>[])
+      for (final (surah, ayah) in answer.verses)
         if (quran.isValid(surah, ayah)) (surah, ayah),
     ];
     final guide = ref.read(guideProvider).value;
-    final target = guide?.entries.where((e) => e.route == answer?.route).firstOrNull;
-    final sources = answer?.sources ?? const <(String, String)>[];
+    final target = guide?.entries.where((e) => e.route == answer.route).firstOrNull;
+    final sources = answer.sources;
     _add(
       _Message.reply(
-        reply ?? context.l.rafiqNotFound,
+        reply,
         extra: verses.isEmpty && sources.isEmpty
             ? null
             : Column(
@@ -527,15 +561,6 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               ),
         actions: [
           if (target != null) _Action(target.title, () => _visit(target.route)),
-          // Outside sources are the reader's call: it opens their browser,
-          // and the reply says plainly the results were not reviewed here.
-          if (reply == null)
-            _Action(
-              context.l.rafiqSearchWeb,
-              () => ref
-                  .read(externalServiceProvider)
-                  .open('https://www.google.com/search?q=${Uri.encodeQueryComponent(text)}'),
-            ),
         ],
       ),
     );

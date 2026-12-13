@@ -138,9 +138,83 @@ void main() {
     expect(planner.adhanBody(date, 0, const []).isNotEmpty, isTrue);
   });
 
-  test('the quarter hour before the adhan varies by prayer', () {
+  test('after each prayer comes a cited dhikr, and the unanswered-dua promise carries its source', () {
     final date = DateTime(2026, 12, 13);
-    expect({for (var p = 0; p < 5; p++) planner.preAdhanBody(date, p)}.length, greaterThan(1));
+    final after = {for (var p = 0; p < 5; p++) planner.afterPrayer(date, p, 'الظهر')};
+    expect(after.length, greaterThan(1));
+    for (final (title, body) in after) {
+      expect(title, isNot(contains('{prayer}')));
+      expect(RegExp(r'\(مسلم \d+\)').hasMatch(body), isTrue, reason: body);
+    }
+    for (var p = 0; p < 20; p++) {
+      for (final duas in [const <String>[], const ['اللهم اشفِ أبي']]) {
+        final body = planner.adhanBody(date.add(Duration(days: p)), p % 5, duas);
+        if (body.replaceAll(RegExp('[\u064B-\u0652]'), '').contains('لا يرد')) expect(body, contains('أبو داود 521'));
+      }
+    }
+  });
+
+  test('the wudu call cites its hadith and the unprayed reminder names the prayer and its end', () {
+    final date = DateTime(2026, 12, 13);
+    for (var p = 0; p < 5; p++) {
+      final (title, body) = planner.wudu(date.add(Duration(days: p)), p, 'العصر');
+      expect(title, isNot(contains('{')));
+      expect(RegExp(r'\(مسلم \d+\)').hasMatch(body), isTrue, reason: body);
+    }
+    final (title, body) = planner.pending(date, 'الظهر', 'العصر');
+    expect(title, contains('الظهر'));
+    expect(body, contains('أذان العصر'));
+    expect(body, isNot(contains('{')));
+    expect(planner.pending(date, 'الفجر', null).$2, contains('الشروق'));
+  });
+
+  test('the daily surah says what it is about and what reading it earns, with the source', () {
+    final withFacts = CompanionPlanner(
+      content: content,
+      hadith: lookup,
+      hadithOfDay: (n) => lookup(sound[n % sound.length])!,
+      surahName: (n) => surahs[n - 1]['name'] as String,
+      surahWords: (n) => (surahs[n - 1]['ayahs'] as List).join(' ').split(' ').length,
+      surahFacts: (n) => SurahFacts(letters: 1075, theme: 'خلق الإنسان وابتلاؤه'),
+    );
+    final notices = withFacts.day(cairo(DateTime(2026, 12, 13)), nightThird: DateTime(2026, 12, 14, 2));
+    final surah = notices.firstWhere((n) => n.slot == 'surah');
+    expect(surah.body, contains('موضوعها: خلق الإنسان وابتلاؤه'));
+    expect(surah.body, contains('أكثر من ١٠٠٠ حرف'));
+    expect(surah.body, contains('(الترمذي 2910'));
+  });
+
+  test('sacred-month mornings quote the mushaf exactly and fasting eves cite their hadith', () {
+    final withVerses = CompanionPlanner(
+      content: content,
+      hadith: lookup,
+      hadithOfDay: (n) => lookup(sound[n % sound.length])!,
+      surahName: (n) => surahs[n - 1]['name'] as String,
+      surahWords: (n) => (surahs[n - 1]['ayahs'] as List).join(' ').split(' ').length,
+      ayahText: (s, a) => ((surahs[s - 1]['ayahs'] as List)[a - 1] as String),
+    );
+    final verse = (surahs[8]['ayahs'] as List)[35] as String;
+    var sacred = 0;
+    var fasting = 0;
+    for (var d = 0; d < 400; d++) {
+      final date = DateTime(2026, 12, 1).add(Duration(days: d));
+      final notices = withVerses.day(cairo(date), nightThird: date.add(const Duration(hours: 27)));
+      final morning = notices.firstWhere((n) => n.slot == 'morning');
+      expect(morning.title, contains('·'));
+      final m = RegExp('﴿(.+)﴾').firstMatch(morning.body);
+      if (m != null) {
+        sacred++;
+        expect(verse.contains(m.group(1)!), isTrue);
+        expect(morning.body, contains('(التوبة ٣٦)'));
+      }
+      final sleep = notices.firstWhere((n) => n.slot == 'sleep');
+      if (sleep.body.contains('غدًا')) {
+        fasting++;
+        expect(RegExp(r'\(الترمذي (761|747)').hasMatch(sleep.body), isTrue, reason: sleep.body);
+      }
+    }
+    expect(sacred, greaterThan(0));
+    expect(fasting, greaterThan(50));
   });
 
   test('comeback nudges alternate a mushaf-exact verse and a cited sound hadith without repeating', () {
@@ -164,7 +238,8 @@ void main() {
     }
     final bodies = <String>{};
     for (var n = 0; n < 400; n++) {
-      final (title, body) = withVerses.comeback(n);
+      final (title, body, route) = withVerses.comeback(n);
+      expect(n.isEven ? route.startsWith('/mushaf?surah=') : route == '/sunnah', isTrue);
       expect(title, isNotEmpty);
       expect(body.contains(n.isEven ? '﴿' : '«'), isTrue, reason: body);
       bodies.add(body);
