@@ -355,7 +355,7 @@ class _AlarmVerifyScreenState extends ConsumerState<AlarmVerifyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(activeProfileProvider).value;
+    final profile = ref.watch(activeProfileProvider).valueOrNull;
     final name = profile?.name;
     return AppScreen(
       night: true,
@@ -411,7 +411,7 @@ class _AlarmAfterScreenState extends ConsumerState<AlarmAfterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(activeProfileProvider).value;
+    final profile = ref.watch(activeProfileProvider).valueOrNull;
     final schedule = ref.watch(scheduleProvider);
     final now = DateTime.now();
     final left = schedule.day(now).sunrise.difference(now);
@@ -478,7 +478,7 @@ class _AlarmBuddyScreenState extends ConsumerState<AlarmBuddyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final me = ref.watch(activeProfileProvider).value?.name ?? context.l.someoneYouKnow;
+    final me = ref.watch(activeProfileProvider).valueOrNull?.name ?? context.l.someoneYouKnow;
     return AppScreen(
       title: context.l.alarmBuddyOpen,
       rafiq: false,

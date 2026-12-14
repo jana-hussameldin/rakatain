@@ -52,6 +52,7 @@ flutter:
     - assets/characters/
     - assets/content/
     - assets/content/tafsir/
+    - assets/content/tadabbur/
     - assets/sky/
     - assets/sunnah/
     - assets/sunnah/nawawi40/

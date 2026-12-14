@@ -131,8 +131,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final reciter = ref.watch(reciterProvider).value;
-    final saved = ref.watch(_savedAudioProvider).value;
+    final reciter = ref.watch(reciterProvider).valueOrNull;
+    final saved = ref.watch(_savedAudioProvider).valueOrNull;
     if (reciter == null || saved == null) return const LoadingScreen();
     final quran = ref.watch(contentProvider).quran;
     final mine = saved.surahs(reciter.id);
@@ -197,7 +197,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
   }
 
   Widget _appCard(BuildContext context) {
-    final saved = ref.watch(_appSavedProvider).value ?? false;
+    final saved = ref.watch(_appSavedProvider).valueOrNull ?? false;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

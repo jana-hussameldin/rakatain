@@ -33,7 +33,7 @@ class HifzSummaryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(hifzPlanProvider).value;
+    final plan = ref.watch(hifzPlanProvider).valueOrNull;
     final quran = ref.watch(contentProvider).quran;
     if (plan == null) return const SizedBox.shrink();
     return AppScreen(
@@ -114,9 +114,9 @@ class HifzPlanScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(hifzPlanProvider).value;
-    final items = ref.watch(hifzProvider).value ?? const <HifzItem>[];
-    final due = ref.watch(dueReviewsProvider).value ?? const <HifzItem>[];
+    final plan = ref.watch(hifzPlanProvider).valueOrNull;
+    final items = ref.watch(hifzProvider).valueOrNull ?? const <HifzItem>[];
+    final due = ref.watch(dueReviewsProvider).valueOrNull ?? const <HifzItem>[];
     final quran = ref.watch(contentProvider).quran;
     if (plan == null) return const SizedBox.shrink();
     final info = quran.surah(plan.surah);
@@ -258,7 +258,7 @@ class _HifzAyahScreenState extends ConsumerState<HifzAyahScreen> {
     final split = words.length <= 3 ? 1 : (words.length * 0.55).ceil();
     final head = words.take(split).join(' ');
     final tail = words.skip(split).join(' ');
-    final meaning = ref.watch(tafsirProvider(widget.surah)).value?[widget.ayah];
+    final meaning = ref.watch(tafsirProvider(widget.surah)).valueOrNull?[widget.ayah];
     return AppScreen(
       title: context.l.todayAyahTitle,
       rafiq: false,
@@ -459,19 +459,19 @@ class PrayerSurahWeekScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(_surahPlanProvider).value;
+    final plan = ref.watch(_surahPlanProvider).valueOrNull;
     if (plan == null || plan['surah'] == null)
       return AppScreen(title: context.l.prayerSurahsTitle, children: [EmptyNote(context.l.noSurahPlan)]);
     final quran = ref.watch(contentProvider).quran;
     final surah = plan['surah'] as int;
     final count = quran.surah(surah).count;
-    final items = ref.watch(hifzProvider).value ?? const <HifzItem>[];
+    final items = ref.watch(hifzProvider).valueOrNull ?? const <HifzItem>[];
     final known = items.where((i) => i.surah == surah).map((i) => i.ayah).toSet();
     final start = DateTime.parse(plan['start'] as String);
     final day = DateTime.now().difference(start).inDays.clamp(0, 6);
     final perDay = (count / 5).ceil();
     final next = [for (var a = 1; a <= count; a++) a].where((a) => !known.contains(a)).firstOrNull;
-    final hourly = ref.watch(_hourlyProvider).value ?? false;
+    final hourly = ref.watch(_hourlyProvider).valueOrNull ?? false;
     return AppScreen(
       title: context.l.surahThisWeek(quran.surah(surah).name),
       footer: AppButton(

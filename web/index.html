@@ -26,6 +26,8 @@
   <link rel="manifest" href="manifest.json">
 
   <title>ركعتين</title>
+  <link rel="preload" href="icons/Icon-192.png" as="image">
+  <link rel="preload" href="assets/assets/fonts/AmiriQuran-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
   <link rel="preload" href="main.dart.js" as="script">
   <link rel="preload" href="assets/assets/content/quran.json" as="fetch" crossorigin="anonymous">
   <style>
@@ -35,6 +37,8 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
       transition: opacity .6s ease;
     }
+    #splash img, #splash small, #splash .bar { transition: opacity .35s ease; }
+    #splash:not(.ready) > * { opacity: 0 !important; }
     #splash.done { opacity: 0; pointer-events: none; transition-delay: .15s; }
     #splash.done > * { opacity: 0 !important; transition: opacity .15s ease; }
     @font-face {
@@ -84,6 +88,24 @@
       verse.textContent = verses[i][0];
       if (verses[i][0].split(' ').length > 12) verse.classList.add('long');
       document.getElementById('ref').textContent = verses[i][1];
+
+      // The logo and the verse appear together, once both the icon and the
+      // mushaf font are ready, or after a short wait on a slow connection.
+      var splash = document.getElementById('splash');
+      var logo = splash.querySelector('img');
+      var shown = false;
+      function show() {
+        if (shown) return;
+        shown = true;
+        splash.classList.add('ready');
+      }
+      var icon = logo.complete ? Promise.resolve() : new Promise(function (resolve) {
+        logo.addEventListener('load', resolve);
+        logo.addEventListener('error', resolve);
+      });
+      var font = document.fonts && document.fonts.load ? document.fonts.load('24px "Rakatain Quran"').catch(function () {}) : Promise.resolve();
+      Promise.all([icon, font]).then(show);
+      setTimeout(show, 1500);
     })();
   </script>
   <script>

@@ -316,7 +316,7 @@ class WhoScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profiles = ref.watch(profilesProvider).value ?? const <Profile>[];
+    final profiles = ref.watch(profilesProvider).valueOrNull ?? const <Profile>[];
     final now = DateTime.now();
     return AppScreen(
       title: context.l.whoTitle,
@@ -404,7 +404,7 @@ class _KidShellState extends ConsumerState<KidShell> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(_kidProfileProvider).value;
+    final profile = ref.watch(_kidProfileProvider).valueOrNull;
     if (profile == null) return const LoadingScreen();
     final girl = profile.isFemale;
     final accent = girl ? AppColors.kidPink : AppColors.kidSun;
@@ -589,8 +589,8 @@ class _MissionTab extends ConsumerWidget {
     final kid = ref.watch(contentProvider).kid;
     final missions = (kid['missions'] as List).cast<Json>();
     final m = missions[DateTime.now().difference(DateTime(2026)).inDays % missions.length];
-    final stars = ref.watch(_kidStarsProvider(profile.id)).value ?? 0;
-    final log = ref.watch(_kidLogProvider(profile.id)).value ?? const <DbRow>[];
+    final stars = ref.watch(_kidStarsProvider(profile.id)).valueOrNull ?? 0;
+    final log = ref.watch(_kidLogProvider(profile.id)).valueOrNull ?? const <DbRow>[];
     final today = dateKey(DateTime.now());
     final pending = log.where((r) => r['kind'] == 'parent_task' && r['ref'] == today).firstOrNull;
     final now = DateTime.now();
@@ -832,7 +832,7 @@ class _QuranTabState extends ConsumerState<_QuranTab> {
 
   @override
   Widget build(BuildContext context) {
-    final log = ref.watch(_kidLogProvider(widget.profile.id)).value ?? const <DbRow>[];
+    final log = ref.watch(_kidLogProvider(widget.profile.id)).valueOrNull ?? const <DbRow>[];
     final done = _doneAyahs(log);
     final surah = _surah;
     return surah == null ? _journey(done) : _practice(surah, done);
@@ -1173,10 +1173,10 @@ class _StarsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stars = ref.watch(_kidStarsProvider(profile.id)).value ?? 0;
-    final value = ref.watch(_kidValueProvider(profile.id)).value;
-    final habit = ref.watch(_kidHabitProvider).value;
-    final log = ref.watch(_kidLogProvider(profile.id)).value ?? const <DbRow>[];
+    final stars = ref.watch(_kidStarsProvider(profile.id)).valueOrNull ?? 0;
+    final value = ref.watch(_kidValueProvider(profile.id)).valueOrNull;
+    final habit = ref.watch(_kidHabitProvider).valueOrNull;
+    final log = ref.watch(_kidLogProvider(profile.id)).valueOrNull ?? const <DbRow>[];
     final today = DateTime.now();
     final activeDays = {
       for (final r in log)
@@ -1381,7 +1381,7 @@ class _ParentGateScreenState extends ConsumerState<ParentGateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasPin = ref.watch(adultProfileProvider).value?.pin != null;
+    final hasPin = ref.watch(adultProfileProvider).valueOrNull?.pin != null;
     final prompt =
         !_passedMath
             ? context.l.solveThis
@@ -1448,7 +1448,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final children =
-        (ref.watch(profilesProvider).value ?? const <Profile>[]).where((p) => p.isChild).toList();
+        (ref.watch(profilesProvider).valueOrNull ?? const <Profile>[]).where((p) => p.isChild).toList();
     if (children.isEmpty) {
       return AppScreen(
         title: context.l.parentDashboard,
@@ -1459,7 +1459,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
       );
     }
     final child = children.firstWhere((c) => c.id == _childId, orElse: () => children.first);
-    final log = ref.watch(_kidLogProvider(child.id)).value ?? const <DbRow>[];
+    final log = ref.watch(_kidLogProvider(child.id)).valueOrNull ?? const <DbRow>[];
     final weekAgo = DateTime.now().subtract(const Duration(days: 7)).millisecondsSinceEpoch;
     final week = log.where((r) => (r['at']! as int) > weekAgo).toList();
     final tales = week.where((r) => r['kind'] == 'tale').length;
@@ -1467,7 +1467,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
     final pending = log.where((r) => r['kind'] == 'parent_task' && r['state'] == 'pending').toList();
     final store = ref.read(storeProvider);
     final quran = ref.watch(contentProvider).quran;
-    final stars = ref.watch(_kidStarsProvider(child.id)).value ?? 0;
+    final stars = ref.watch(_kidStarsProvider(child.id)).valueOrNull ?? 0;
     final said = _doneAyahs(log);
     final ayahs = said.length;
     final surahsDone = _kidSurahs.where((n) {
@@ -1480,7 +1480,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
       final day = dateKey(DateTime.fromMillisecondsSinceEpoch(r['at']! as int));
       perDay[day] = (perDay[day] ?? 0) + 1;
     }
-    final minutesToday = ref.watch(_kidMinutesProvider(child.id)).value ?? 0;
+    final minutesToday = ref.watch(_kidMinutesProvider(child.id)).valueOrNull ?? 0;
     return AppScreen(
       title: context.l.parentDashboard,
       trailing: BarIcon(
@@ -1622,7 +1622,7 @@ class ChildHabitSummaryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final answers = ref.watch(_childHabitAnswers).value ?? const {};
+    final answers = ref.watch(_childHabitAnswers).valueOrNull ?? const {};
     final habit = answers[0] ?? context.l.chDefaultHabit;
     final who = answers[2] ?? context.l.chDefaultWho;
     final when = answers[3] ?? context.l.slotSleep;

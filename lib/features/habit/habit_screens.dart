@@ -84,7 +84,7 @@ class HabitOfferScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catalog = ref.watch(habitCatalogProvider).value ?? const <HabitOption>[];
+    final catalog = ref.watch(habitCatalogProvider).valueOrNull ?? const <HabitOption>[];
     final hadith = ref.watch(contentProvider).hadith;
     return AppScreen(
       back: back,
@@ -216,7 +216,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = ref.watch(habitCatalogProvider).value;
+    final catalog = ref.watch(habitCatalogProvider).valueOrNull;
     if (catalog == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final option = catalog.where((h) => h.key == widget.habitKey).firstOrNull;
     _initialise(option);
@@ -365,8 +365,8 @@ class HabitTodayScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final run = ref.watch(activeHabitProvider).value;
-    final progress = ref.watch(_habitProgressProvider).value;
+    final run = ref.watch(activeHabitProvider).valueOrNull;
+    final progress = ref.watch(_habitProgressProvider).valueOrNull;
     if (run == null) return const LoadingScreen();
     final now = ref.read(storeProvider).now;
     final done = progress?.isDone(now) ?? false;
@@ -528,7 +528,7 @@ class NightMessageScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(activeProfileProvider).value?.name;
+    final name = ref.watch(activeProfileProvider).valueOrNull?.name;
     return AppScreen(
       night: true,
       rafiq: false,

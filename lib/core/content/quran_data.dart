@@ -165,9 +165,16 @@ class QuranData {
 
   /// For each word of verse B, whether it also appears in order in verse A.
   /// Words marked false are the difference to look at.
-  List<bool> sharedWords(AyahPosition a, AyahPosition b) {
-    final x = skeleton(ayah(a.surah, a.ayah)).split(' ');
-    final y = skeleton(ayah(b.surah, b.ayah)).split(' ');
+  List<bool> sharedWords(AyahPosition a, AyahPosition b) =>
+      sharedWordsOf(ayah(a.surah, a.ayah), ayah(b.surah, b.ayah));
+
+  /// Verses [from] to [to] of one surah as a single run of words.
+  String span(int s, int from, int to) => [for (var a = from; a <= to; a++) ayah(s, a)].join(' ');
+
+  /// For each word of [other], whether it also appears in order in [base].
+  List<bool> sharedWordsOf(String base, String other) {
+    final x = skeleton(base).split(' ');
+    final y = skeleton(other).split(' ');
     final table = List.generate(x.length + 1, (_) => List.filled(y.length + 1, 0));
     for (var i = x.length - 1; i >= 0; i--) {
       for (var j = y.length - 1; j >= 0; j--) {

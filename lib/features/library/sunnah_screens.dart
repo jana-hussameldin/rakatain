@@ -93,7 +93,7 @@ class SunnahScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final all = ref.watch(sunnahIndexProvider).value;
+    final all = ref.watch(sunnahIndexProvider).valueOrNull;
     return AppScreen(
       title: context.l.sunnahTitle,
       children: [
@@ -170,7 +170,7 @@ class _SunnahCollectionScreenState extends ConsumerState<SunnahCollectionScreen>
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(sunnahIndexProvider).value;
+    final all = ref.watch(sunnahIndexProvider).valueOrNull;
     final c = all == null ? null : _collection(all, widget.collection);
     if (c == null) return AppScreen(title: context.l.sunnahTitle, children: const [Center(child: CircularProgressIndicator())]);
     final results = _results;
@@ -238,9 +238,9 @@ class _SunnahBookScreenState extends ConsumerState<SunnahBookScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(sunnahIndexProvider).value;
+    final all = ref.watch(sunnahIndexProvider).valueOrNull;
     final c = all == null ? null : _collection(all, widget.collection);
-    final hadith = ref.watch(sunnahBookProvider((widget.collection, widget.book))).value;
+    final hadith = ref.watch(sunnahBookProvider((widget.collection, widget.book))).valueOrNull;
     if (c == null || hadith == null || widget.book < 1 || widget.book > c.books.length) {
       return AppScreen(title: context.l.sunnahTitle, children: const [Center(child: CircularProgressIndicator())]);
     }
@@ -309,6 +309,7 @@ class SunnahCard extends ConsumerWidget {
           Row(
             children: [
               Expanded(child: RefLine(citation)),
+              ExplainHadith(text: split ? hadith.text.substring(quote) : hadith.text, citation: citation),
               Pressable(
                 onTap: () => hadith.text.length <= storyTextLimit
                     ? shareStory(context, text: hadith.text, reference: citation, quran: false)

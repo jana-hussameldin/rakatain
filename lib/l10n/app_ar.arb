@@ -1723,7 +1723,7 @@
   "shahadaMeaning": "أي لا معبود بحق إلا الله، وأن محمدًا صلى الله عليه وسلم رسوله.",
   "shahadaText": "أشهد أن لا إله إلا الله، وأشهد أن محمدًا رسول الله",
   "shareApp": "أرسله",
-  "shareText": "جرّب تطبيق ركعتين: قرآن وصلاة وأذكار، خطوة واحدة كل يوم.",
+  "shareText": "جرّب تطبيق ركعتين: قرآن وصلاة وأذكار، خطوة واحدة كل يوم.\nhttps://rakatain-website.vercel.app",
   "sheikhLicensed": "الشيخ · مُجاز بالفتوى",
   "sheikhVoice": "صوت الشيخ",
   "showAyat": "إظهار الآيات",
@@ -2273,7 +2273,7 @@
   "strengthsTitle": "نقاط قوتك كمؤمن",
   "strengthsIntro": "تصرفات يومية لها أصل في القرآن والسنة، مع كل منها مصدرها ودرجتها.",
   "weakTitle": "منتشرة لكنها ضعيفة",
-  "weakIntro": "كلام يُتداول كثيرًا على أنه حديث، وقد ضعّف العلماء إسناده. قد يكون معناه حسنًا، لكن لا تصح نسبته إلى النبي صلى الله عليه وسلم بثقة.",
+  "weakIntro": "كلام يُتداول كثيرًا على أنه حديث، وقد ضعّف العلماء إسناده. قد يكون معناه حسنًا، لكن لا تصح نسبته إلى النبي صلى الله عليه وسلم بثقة. الحكم المذكور هو حكم الشيخ الألباني.",
   "verseDaily": "آية كل ليلة",
   "verseForYou": "آية تناسبك",
   "verseForYouIntro": "أخبرنا بما تشعر به أو بما تركّز عليه في حياتك، فنختار لك آيات تناسبك، تضعها في نبذتك أو تنشرها قصةً.",
@@ -2495,8 +2495,8 @@
   "searchAllIntro": "اكتب ما تحتاج إليه بكلماتك، مثلًا «ختمة لروح أبي» أو «قضاء» أو «قبل النوم».",
   "searchFeatures": "في التطبيق",
   "searchSurahs": "السور",
-  "similarIntro": "الآيات الشبيهة بهذه الآية في مواضع أخرى. الكلمات المختلفة ملوّنة، وهي التي يخلط فيها الحافظ.",
-  "similarLegend": "الملوّن هو المختلف عن الآية في الأعلى",
+  "similarIntro": "كل آية في السورة تشبه آية في موضع آخر، والكلمات المختلفة ملوّنة، وهي التي يخلط فيها الحافظ. اضغط على أي آية لتفتحها في المصحف.",
+  "similarLegend": "الملوّن هو المختلف عن الآية الأولى في كل مربع",
   "similarNone": "لا توجد آيات متشابهة قريبة من هذه",
   "similarTitle": "المتشابهات",
   "sleepIntro": "آية الكرسي وخواتيم البقرة والمعوذات متتالية، ويتوقف الصوت تلقائيًا.",
@@ -3127,5 +3127,172 @@
   "rafiqSources": "المصادر التي اعتمد عليها رفيق:",
   "rafiqOnline": "مساعد ذكي، جاهز لسؤالك",
   "rafiqListening": "يستمع إليك...",
-  "rafiqAgentName": "رفيق · مساعدك الذكي"
+  "rafiqAgentName": "رفيق · مساعدك الذكي",
+  "similarChange": "تغيير السورة",
+  "similarNoneInSurah": "لا توجد في هذه السورة آيات مشهورة بالتشابه يخلط فيها الحفاظ. اختر سورة أخرى.",
+  "similarCount": "عدد المواضع المتشابهة في هذه السورة: {n}",
+  "@similarCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "similarStories": "القصة نفسها في مواضع أخرى",
+  "similarSource": "المصدر: بيانات المتشابهات المفتوحة المبنية على عمل القارئ إدريس العاصم رحمه الله.",
+  "tadabburTitle": "تدبر اليوم",
+  "tadabburIntro": "صفحة من المصحف كل يوم بالترتيب، معها وقفات تدبرية من كتب التفسير، وتوجيهات، وعمل تطبقه اليوم، ومعاني الكلمات.",
+  "tadabburProgress": "الصفحة {n} من {total}",
+  "@tadabburProgress": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "tadabburMarkDone": "قرأتها وتدبرتها",
+  "tadabburMore": "أريد صفحة أخرى الآن",
+  "tadabburDoneToday": "أحسنت، أتممت تدبر اليوم. الصفحة التالية تنتظرك غدًا، ويمكنك أن تكمل الآن إن شئت.",
+  "tadabburFinished": "أتممت تدبر القرآن كله صفحة صفحة. بارك الله فيك، ويمكنك أن تعيد من أوله.",
+  "tadabburDoneNote": "سُجّل تدبر هذه الصفحة",
+  "tadabburAboutSurah": "عن السورة",
+  "tadabburPauses": "وقفات تدبرية",
+  "tadabburLessons": "توجيهات",
+  "tadabburActions": "العمل بالآيات",
+  "tadabburWords": "معاني الكلمات",
+  "tadabburWrite": "اكتب خاطرتك عن هذه الآيات",
+  "tadabburSource": "المصدر: كتاب «تدبر وعمل» من مركز تدبر، والوقفات منقولة من كتب التفسير المذكورة بجانب كل منها. والتفسير الميسر من مجمع الملك فهد.",
+  "tadabburOpen": "تدبر اليوم",
+  "tadabburOpenSub": "الصفحة {n} من {total}",
+  "@tadabburOpenSub": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "tadabburRestart": "ابدأ التدبر من أول المصحف",
+  "qadaClear": "مسح خطة القضاء",
+  "qadaClearAsk": "مسح خطة القضاء؟",
+  "qadaClearBody": "ستُحذف الأعداد التي كتبتها وتتوقف تذكيرات القضاء. يمكنك أن تبدأ خطة جديدة في أي وقت.",
+  "noticeAdhanQada": "صلِّ معها {prayer} واحدة من قضائك، بقي عليك {n}.",
+  "@noticeAdhanQada": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeCustomTitle": "تذكيرك",
+  "customTitle": "تذكيراتي",
+  "customIntro": "اكتب أي شيء تريد أن يذكّرك به التطبيق، واختر وقته.",
+  "customAdd": "إضافة تذكير",
+  "customWhat": "بماذا أذكّرك؟",
+  "customHint": "مثلًا: صلة الرحم، ورد الاستغفار، قراءة سورة الملك",
+  "customTime": "الوقت",
+  "customDaily": "كل يوم",
+  "customOnce": "مرة واحدة",
+  "customToday": "اليوم",
+  "customTomorrow": "غدًا",
+  "customEmpty": "لا تذكيرات بعد. اضغط + لتضيف ما تريد.",
+  "customFull": "وصلت إلى عشرة تذكيرات، احذف واحدًا لتضيف غيره.",
+  "customDeleted": "حُذف التذكير",
+  "catWake": "الاستيقاظ",
+  "catStudy": "العلم والمذاكرة",
+  "catHome": "الخروج من البيت",
+  "referPreview": "الرسالة التي ستصله",
+  "referWhy": "كل آية يقرؤها، وكل صلاة يحافظ عليها، وكل ذكر يقوله بسبب هذه الرسالة، لك مثل أجره ولا ينقص من أجره شيء.",
+  "referHadith": "أرسل الحديث مع الرابط",
+  "referHadithText": "«{text}» رواه {src}\n\n{app}",
+  "@referHadithText": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      },
+      "src": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "myTracks": "مساراتي",
+  "trackAdd": "مسار جديد",
+  "myTracksEmpty": "اصنع مسارك: اختر السور التي تحب سماعها بالترتيب الذي تريده، مثل يس والرحمن والواقعة والملك.",
+  "trackNameHint": "اسم المسار (اختياري)",
+  "trackPick": "اضغط على السور بالترتيب الذي تريد سماعها به",
+  "trackDelete": "حذف المسار",
+  "explainHadith": "اشرح لي الحديث",
+  "explainHadithAsk": "اشرح هذا الحديث شرحًا مبسطًا: معناه، وسبب وروده وقصته إن ثبت له سبب، وما يُستفاد منه، ومتى أعمل به في يومي. ({src}): {text}",
+  "@explainHadithAsk": {
+    "placeholders": {
+      "src": {
+        "type": "Object"
+      },
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "quizRestToday": "أتممت أسئلة اليوم، بارك الله فيك. نلتقي غدًا بأسئلة جديدة.",
+  "quizAllMastered": "أجبت عن كل أسئلة هذا الباب إجابة صحيحة. اختر بابًا آخر.",
+  "quizMore": "أريد أسئلة أكثر الآن",
+  "quizAllTopics": "كل الأبواب",
+  "quizDailyLabel": "عدد الأسئلة في اليوم",
+  "quizNoRepeat": "السؤال الذي تجيب عنه إجابة صحيحة لا يتكرر، والخطأ يعود إليك في مراجعة اليوم.",
+  "testHifzTitle": "اختبر حفظك في أي سورة",
+  "quizTodayCount": "أسئلة اليوم: {n} من {total}",
+  "@quizTodayCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "quizDailyN": "{n} في اليوم",
+  "@quizDailyN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "quizLeftOf": "بقي {n} من {total}",
+  "@quizLeftOf": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "testHifzSub": "إكمال الآية وترتيبها وما بعدها. آخر سورة: {name}",
+  "@testHifzSub": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "storyRead": "قرأتها",
+  "storyMarkRead": "علّمها مقروءة",
+  "storyChaptersIntro": "القصة كما حكاها القرآن، فصلًا فصلًا، ومع كل فصل آياته.",
+  "catIstighfar": "ورد الاستغفار",
+  "catSalawat": "ورد الصلاة على النبي",
+  "catTasbih": "ورد التسبيح"
 }

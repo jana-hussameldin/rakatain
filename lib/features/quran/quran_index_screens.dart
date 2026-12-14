@@ -31,7 +31,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
   @override
   Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
-    final position = ref.watch(readPositionProvider).value;
+    final position = ref.watch(readPositionProvider).valueOrNull;
     return AppScreen(
       back: false,
       title: context.l.tabQuran,
@@ -205,14 +205,17 @@ class CollectionScreen extends ConsumerWidget {
 
   final String id;
 
+  /// Every item of the collection, one after another.
   Future<void> _playAll(BuildContext context, WidgetRef ref, List<Json> items) async {
-    final first = items.first;
     final quran = ref.read(contentProvider).quran;
-    final s = first['surah'] as int;
-    final range = (first['range'] as List?)?.cast<int>();
-    await ref
-        .read(quranAudioProvider)
-        .playRange(context, s, range?[0] ?? 1, range?[1] ?? quran.surah(s).count);
+    final passages = [
+      for (final item in items)
+        if ((item['range'] as List?)?.cast<int>() case final range?)
+          (item['surah'] as int, range[0], range[1])
+        else
+          (item['surah'] as int, 1, quran.surah(item['surah'] as int).count),
+    ];
+    await ref.read(quranAudioProvider).playPassages(context, passages);
     if (context.mounted) context.push('/player');
   }
 
@@ -220,7 +223,7 @@ class CollectionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(contentProvider).collections.firstWhere((e) => e['key'] == id);
     final items = (c['items'] as List).cast<Json>();
-    final reciter = ref.watch(reciterProvider).value;
+    final reciter = ref.watch(reciterProvider).valueOrNull;
     return AppScreen(
       title: c['title'] as String,
       footer: AppButton(context.l.playAll, icon: Ic.play, onTap: () => _playAll(context, ref, items)),
@@ -287,8 +290,8 @@ class SurahStoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(contentProvider).quran.surah(surah);
-    final tafsir = ref.watch(tafsirProvider(surah)).value;
-    final facts = ref.watch(_surahFactsProvider).value?[surah - 1];
+    final tafsir = ref.watch(tafsirProvider(surah)).valueOrNull;
+    final facts = ref.watch(_surahFactsProvider).valueOrNull?[surah - 1];
     if (facts == null) return const LoadingScreen();
     final firstMeaning = tafsir == null ? null : (tafsir[1] ?? tafsir[2]);
     final refrain = facts['refrain'] as Json?;

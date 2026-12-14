@@ -4,6 +4,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/library_content.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
+import 'package:rakatain/features/library/chapters.dart';
 
 /// Companions and the righteous. Prophets live in the Quran stories, which
 /// are told by the verses themselves.
@@ -42,6 +43,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         children: [Heading(p.name), Muted(p.tag)],
                       ),
                     ),
+                    ReadTick('people:${p.key}'),
+                    SizedBox(width: 4.u),
                     Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
                   ],
                 ),
@@ -61,14 +64,16 @@ class PersonScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(libraryProvider).value?.person(id).name;
+    final name = ref.watch(libraryProvider).valueOrNull?.person(id).name;
     return LibraryGate(
       title: name ?? context.l.peopleTitle,
       builder: (library) {
         final p = library.person(id);
+        final chapters = ref.watch(chaptersProvider).valueOrNull?['people']?[id];
         return [
           Center(child: Muted(p.tag)),
           AppCard(child: Body(p.story)),
+          if (chapters != null) ChapterList(chapters),
           for (final v in p.quran) AyahCard(surah: v.surah, ayah: v.ayah, to: v.to, size: 12.5),
           for (final h in p.hadith) HadithCard(h, size: 11.5),
           InfoCard(
@@ -78,6 +83,7 @@ class PersonScreen extends ConsumerWidget {
               children: [Heading(context.l.lessonForYou), Body(p.lesson, size: 10.4)],
             ),
           ),
+          ReadToggle('people:$id'),
           if (p.source != null) Muted(context.l.historySource(p.source!), size: 9, center: true),
         ];
       },

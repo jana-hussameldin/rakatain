@@ -13,7 +13,7 @@ class RakatainApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final prefs = ref.watch(displayPrefsProvider).value ?? const DisplayPrefs();
+    final prefs = ref.watch(displayPrefsProvider).valueOrNull ?? const DisplayPrefs();
     final router = ref.watch(routerProvider(startLocation));
     Future.microtask(() {
       if (ref.read(startLocationProvider) != startLocation)

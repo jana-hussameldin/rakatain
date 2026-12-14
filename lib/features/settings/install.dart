@@ -43,9 +43,9 @@ final _installHiddenProvider = storeQuery((s, _) async {
 
 /// Whether to offer installing anywhere in the app.
 final installOfferedProvider = Provider<bool>((ref) {
-  final mode = ref.watch(installModeProvider).value ?? InstallMode.unavailable;
+  final mode = ref.watch(installModeProvider).valueOrNull ?? InstallMode.unavailable;
   if (mode == InstallMode.installed) return false;
-  return !(ref.watch(_installHiddenProvider).value ?? true) || mode == InstallMode.prompt;
+  return !(ref.watch(_installHiddenProvider).valueOrNull ?? true) || mode == InstallMode.prompt;
 });
 
 Future<void> _rememberInstalledOnce(WidgetRef ref) async {
@@ -58,9 +58,9 @@ class InstallCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(installModeProvider).value ?? InstallMode.unavailable;
+    final mode = ref.watch(installModeProvider).valueOrNull ?? InstallMode.unavailable;
     if (mode == InstallMode.installed) unawaited(_rememberInstalledOnce(ref));
-    final hidden = ref.watch(_installHiddenProvider).value ?? true;
+    final hidden = ref.watch(_installHiddenProvider).valueOrNull ?? true;
     if (hidden || (mode != InstallMode.prompt && mode != InstallMode.shareSheet)) return const SizedBox.shrink();
     return AppCard(
       child: Column(

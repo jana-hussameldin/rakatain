@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/domain/arabic.dart';
@@ -7,6 +8,7 @@ import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
 import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
+import 'package:rakatain/core/ui/app_icons.dart';
 import 'package:rakatain/core/ui/cards.dart';
 import 'package:rakatain/l10n/l10n.dart';
 
@@ -131,10 +133,44 @@ class HadithCard extends ConsumerWidget {
             color: isNight(context) ? AppColors.nightInk : context.tone.ink,
           ),
         ),
-        RefLine(context.citation(h.sources, grade: h.grade)),
+        Row(
+          children: [
+            Expanded(child: RefLine(context.citation(h.sources, grade: h.grade))),
+            if (boxed && !_weak(h.grade)) ExplainHadith(text: h.text, citation: h.sources.first),
+          ],
+        ),
       ],
     );
     return boxed ? AppCard(child: column) : column;
+  }
+}
+
+bool _weak(String? grade) => grade != null && (grade.contains('ضعيف') || grade.contains('موضوع'));
+
+/// Asks Rafiq to explain a hadith: its meaning, the story behind it, what it
+/// teaches, and when to act on it.
+class ExplainHadith extends StatelessWidget {
+  const ExplainHadith({required this.text, required this.citation, super.key});
+
+  final String text;
+  final String citation;
+
+  static const _limit = 600;
+
+  @override
+  Widget build(BuildContext context) {
+    final matn = text.length > _limit ? text.substring(text.length - _limit) : text;
+    return Tooltip(
+      message: context.l.explainHadith,
+      child: InkResponse(
+        onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(context.l.explainHadithAsk(citation, matn))}'),
+        radius: 18.u,
+        child: Padding(
+          padding: EdgeInsets.all(4.u),
+          child: Icon(Ic.lightbulb, size: 13.u, color: context.tone.pineText),
+        ),
+      ),
+    );
   }
 }
 

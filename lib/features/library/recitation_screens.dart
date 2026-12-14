@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -6,6 +8,26 @@ import 'package:rakatain/core/platform/recitation_library.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
+
+/// A short introduction for well-known reciters, matched by the words of their name.
+final _biosProvider = FutureProvider<List<(List<String>, String)>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/reciter_bios.json');
+  return [
+    for (final j in ((jsonDecode(raw) as Map<String, dynamic>)['reciters'] as List).cast<Map<String, dynamic>>())
+      ([for (final w in (j['match'] as List).cast<String>()) normalizeArabic(w)], j['bio'] as String),
+  ];
+});
+
+String? _bioOf(List<(List<String>, String)>? bios, String name) {
+  if (bios == null) return null;
+  final words = normalizeArabic(name).split(' ').toSet();
+  final joined = normalizeArabic(name).replaceAll(' ', '');
+  for (final (match, bio) in bios) {
+    if (match.every((w) => words.contains(w) || (match.length == 1 && joined.contains(w)))) return bio;
+  }
+  return null;
+}
 
 final _recitersProvider = FutureProvider.family<List<LibraryReciter>, bool>((ref, refresh) async {
   final library = await ref.watch(recitationLibraryProvider.future);
@@ -33,6 +55,7 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
   @override
   Widget build(BuildContext context) {
     final reciters = ref.watch(_recitersProvider(false));
+    final bios = ref.watch(_biosProvider).valueOrNull;
     final q = normalizeArabic(_query);
     return AppScreen(
       title: context.l.recitationsTitle,
@@ -60,6 +83,7 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
                         children: [
                           Heading(r.name, size: 10.5),
                           Muted(r.moshafs.map((m) => m.name).join(' · '), size: 8.8),
+                          if (_bioOf(bios, r.name) case final bio?) Muted(bio, size: 8.8),
                         ],
                       ),
                     ),
@@ -144,8 +168,8 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
   @override
   Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
-    final library = ref.watch(recitationLibraryProvider).value;
-    final reciters = ref.watch(_recitersProvider(false)).value;
+    final library = ref.watch(recitationLibraryProvider).valueOrNull;
+    final reciters = ref.watch(_recitersProvider(false)).valueOrNull;
     final reciter = reciters?.where((r) => r.id == widget.id).firstOrNull;
     if (library == null || reciter == null) {
       return AppScreen(
@@ -161,9 +185,11 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
       _loadSaved(library, moshaf);
     }
     final surahs = moshaf.surahs.toList()..sort();
+    final bio = _bioOf(ref.watch(_biosProvider).valueOrNull, reciter.name);
     return AppScreen(
       title: reciter.name,
       children: [
+        if (bio != null) InfoCard(child: Body(bio, size: 10)),
         if (reciter.moshafs.length > 1)
           Wrap(
             spacing: 4.u,

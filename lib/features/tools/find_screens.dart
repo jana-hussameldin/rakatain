@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,8 +26,8 @@ class _AppSearchScreenState extends ConsumerState<AppSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final content = ref.watch(contentProvider);
-    final guide = ref.watch(guideProvider).value;
-    final library = ref.watch(libraryProvider).value;
+    final guide = ref.watch(guideProvider).valueOrNull;
+    final library = ref.watch(libraryProvider).valueOrNull;
     final q = skeleton(_query);
     final features = guide?.search(_query) ?? const [];
     final surahs = q.length < 2
@@ -201,39 +202,180 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
   }
 }
 
-/// Near-repeat verses, with the differing words picked out.
-class SimilarScreen extends ConsumerWidget {
+/// A passage of one surah: verses [from] to [to].
+typedef VerseSpan = ({int surah, int from, int to});
+
+class Mutashabihat {
+  const Mutashabihat(this.groups, this.stories);
+
+  /// Passages that a memoriser mixes up with one another.
+  final List<List<VerseSpan>> groups;
+
+  /// Stories the Quran tells in more than one place.
+  final List<({String title, List<VerseSpan> refs})> stories;
+
+  static VerseSpan _span(List<dynamic> v) => (surah: v[0] as int, from: v[1] as int, to: v[2] as int);
+
+  factory Mutashabihat.fromJson(Map<String, dynamic> j) => Mutashabihat(
+    [
+      for (final g in j['groups'] as List) [for (final v in g as List) _span(v as List)],
+    ],
+    [
+      for (final st in (j['stories'] as List).cast<Map<String, dynamic>>())
+        (title: st['title'] as String, refs: [for (final v in st['refs'] as List) _span(v as List)]),
+    ],
+  );
+}
+
+final mutashabihatProvider = FutureProvider<Mutashabihat>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/mutashabihat.json');
+  return Mutashabihat.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+});
+
+/// Every near-repeat that touches one surah, verse by verse, with the words
+/// that differ picked out, and the stories the surah shares with others.
+class SimilarScreen extends ConsumerStatefulWidget {
   const SimilarScreen({this.surah, this.ayah, super.key});
 
   final int? surah;
   final int? ayah;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SimilarScreen> createState() => _SimilarScreenState();
+}
+
+class _SimilarScreenState extends ConsumerState<SimilarScreen> {
+  int? _surah;
+
+  Future<void> _pick() async {
+    final quran = ref.read(contentProvider).quran;
+    final chosen = await showAppSheet<int>(
+      context,
+      (context) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (var n = 1; n <= 114; n++)
+            Padding(
+              padding: EdgeInsets.only(bottom: 4.u),
+              child: OptionTile(
+                quran.surah(n).name,
+                sub: context.l.ayahCount(quran.surah(n).count),
+                trailing: const SizedBox.shrink(),
+                onTap: () => Navigator.pop(context, n),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) setState(() => _surah = chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
-    final position = ref.watch(readPositionProvider).value;
-    final s = surah ?? position?['surah'] as int? ?? 2;
-    final a = ayah ?? position?['ayah'] as int? ?? 1;
-    final here = AyahPosition(s, a);
-    final similar = quran.similar(s, a);
+    final position = ref.watch(readPositionProvider).valueOrNull;
+    final data = ref.watch(mutashabihatProvider).valueOrNull;
+    final surah = _surah ?? widget.surah ?? position?['surah'] as int? ?? 2;
+    final focus = _surah == null ? widget.ayah : null;
+    bool inSurah(VerseSpan v) => v.surah == surah;
+    final groups = [
+      for (final g in data?.groups ?? const <List<VerseSpan>>[])
+        if (g.any(inSurah)) g,
+    ]..sort((x, y) => x.firstWhere(inSurah).from.compareTo(y.firstWhere(inSurah).from));
+    if (focus != null) {
+      groups.sort((x, y) {
+        bool has(List<VerseSpan> g) => g.any((v) => inSurah(v) && v.from <= focus && focus <= v.to);
+        return (has(y) ? 1 : 0) - (has(x) ? 1 : 0);
+      });
+    }
+    final stories = [
+      for (final st in data?.stories ?? const <({String title, List<VerseSpan> refs})>[])
+        if (st.refs.any(inSurah)) st,
+    ];
+    String text(VerseSpan v) => quran.span(v.surah, v.from, v.to);
+    String label(VerseSpan v) => context.ayahLabel(v.surah, v.from, v.to);
     return AppScreen(
       title: context.l.similarTitle,
       children: [
         Muted(context.l.similarIntro, size: 10),
-        AyahCard(surah: s, ayah: a, size: 13),
-        if (similar.isEmpty) EmptyNote(context.l.similarNone, icon: Ic.circleCheck),
-        for (final other in similar)
-          AppCard(
-            onTap: () => context.push('/ayah/${other.surah}/${other.ayah}'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        Pressable(
+          onTap: _pick,
+          child: AppCard(
+            child: Row(
               children: [
-                _Diff(quran.ayah(other.surah, other.ayah), quran.sharedWords(here, other)),
-                RefLine(context.ayahLabel(other.surah, other.ayah)),
+                const FeatureArt(Ic.bookOpen, size: 11),
+                SizedBox(width: 7.u),
+                Expanded(child: Heading(context.l.surahNamed(quran.surah(surah).name), size: 11.5)),
+                Muted(context.l.similarChange, size: 9.5),
               ],
             ),
           ),
-        if (similar.isNotEmpty) Muted(context.l.similarLegend, size: 9, center: true),
+        ),
+        if (data == null)
+          const VerseLoader()
+        else if (groups.isEmpty)
+          EmptyNote(context.l.similarNoneInSurah, icon: Ic.circleCheck)
+        else
+          Muted(context.l.similarCount(toArabicDigits(groups.length)), size: 9.5, center: true),
+        for (final g in groups)
+          Builder(
+            builder: (context) {
+              final here = g.firstWhere(inSurah);
+              final base = text(here);
+              return AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Pressable(
+                      onTap: () => context.push('/mushaf?surah=${here.surah}&ayah=${here.from}'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [QuranText(base, size: 11.5), RefLine(label(here))],
+                      ),
+                    ),
+                    for (final other in g.where((v) => v != here))
+                      Pressable(
+                        onTap: () => context.push('/mushaf?surah=${other.surah}&ayah=${other.from}'),
+                        child: Container(
+                          margin: EdgeInsets.only(top: 6.u),
+                          padding: EdgeInsets.only(top: 6.u),
+                          decoration: BoxDecoration(border: Border(top: BorderSide(color: context.tone.line))),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [_Diff(text(other), quran.sharedWordsOf(base, text(other))), RefLine(label(other))],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        if (groups.isNotEmpty) Muted(context.l.similarLegend, size: 9, center: true),
+        if (stories.isNotEmpty) SectionLabel(context.l.similarStories),
+        for (final st in stories)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(st.title, size: 11),
+                SizedBox(height: 4.u),
+                Wrap(
+                  spacing: 4.u,
+                  runSpacing: 4.u,
+                  children: [
+                    for (final r in st.refs)
+                      Pill(
+                        label(r),
+                        selected: inSurah(r),
+                        onTap: () => context.push('/mushaf?surah=${r.surah}&ayah=${r.from}'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        if (data != null) Muted(context.l.similarSource, size: 8.5, center: true),
       ],
     );
   }

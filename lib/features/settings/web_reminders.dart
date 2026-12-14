@@ -72,8 +72,8 @@ class _WebRemindersCardState extends ConsumerState<WebRemindersCard> {
   Widget build(BuildContext context) {
     final show =
         ref.watch(webRemindersAvailableProvider) &&
-        !(ref.watch(webRemindersOnProvider).value ?? true) &&
-        !(ref.watch(_offerHiddenProvider).value ?? true);
+        !(ref.watch(webRemindersOnProvider).valueOrNull ?? true) &&
+        !(ref.watch(_offerHiddenProvider).valueOrNull ?? true);
     if (!show) return const SizedBox.shrink();
     return AppCard(
       child: Column(

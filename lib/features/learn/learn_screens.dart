@@ -13,7 +13,7 @@ class TajweedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lessons = ref.watch(contentProvider).tajweed;
-    final done = ref.watch(_tajweedDoneProvider).value ?? const {};
+    final done = ref.watch(_tajweedDoneProvider).valueOrNull ?? const {};
     return AppScreen(
       title: context.l.tajweedTitle,
       children: [

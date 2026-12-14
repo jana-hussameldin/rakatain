@@ -98,7 +98,7 @@ class QiyamRingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(activeProfileProvider).value?.name;
+    final name = ref.watch(activeProfileProvider).valueOrNull?.name;
     final now = DateTime.now();
     Future<void> stop() async {
       if (alarmId != null) await ref.read(alarmServiceProvider).stop(alarmId!);

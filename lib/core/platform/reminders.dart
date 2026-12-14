@@ -24,6 +24,7 @@ abstract final class NoticeIds {
   static const name = 3000;
   static const hifz = 3100;
   static const wird = 3200;
+  static const custom = 3300;
   static const habit = 3400;
   static const followUp = 3500;
   static const dua = 3600;
@@ -97,6 +98,7 @@ class Reminders {
     await cancelComeback();
     await planCompanion(schedule);
     await planWird();
+    await planCustom(l);
   }
 
   static const _wirdFrom = 9;
@@ -428,17 +430,24 @@ class Reminders {
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
     final planner = await _companion();
     final duas = await _duasForNotices();
+    final qada = await store.setting('qada_plan');
+    final owed =
+        qada == null ? const <int>[] : ((jsonDecode(qada) as Map<String, dynamic>)['left'] as List).cast<int>();
     for (var d = 0; d < _adhanDays; d++) {
       final day = schedule.day(now.add(Duration(days: d)));
       for (final prayer in Prayer.values) {
         final at = day.timeOf(prayer);
         if (at.isBefore(now)) continue;
+        final body = planner.adhanBody(at, prayer.index, duas);
+        final missed = prayer.index < owed.length ? owed[prayer.index] : 0;
         await _schedule(
           LocalNotice(
             id: NoticeIds.adhan + d * 10 + prayer.index,
             at: at,
             title: l.noticeAdhanTitle(labels[prayer.index]),
-            body: planner.adhanBody(at, prayer.index, duas),
+            // Someone making up missed prayers is reminded of one of the same
+            // prayer with each adhan.
+            body: missed > 0 ? '${l.noticeAdhanQada(labels[prayer.index], toArabicDigits(missed))}\n$body' : body,
             channel: 'adhan',
             fullSound: true,
             payload: '/prayer/log',
@@ -574,6 +583,31 @@ class Reminders {
     }
   }
 
+  /// The reader's own reminders: each repeats daily or rings once on its day.
+  Future<void> planCustom(AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.custom, NoticeIds.custom + CustomReminder.limit * _shortDays);
+    final now = store.now;
+    final list = CustomReminder.decode(await store.setting(CustomReminder.key));
+    for (final (i, r) in list.take(CustomReminder.limit).indexed) {
+      for (var d = 0; d < _shortDays; d++) {
+        final date = now.add(Duration(days: d));
+        if (r.date != null && r.date != dateKey(date)) continue;
+        final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: r.minutes));
+        if (at.isBefore(now)) continue;
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.custom + i * _shortDays + d,
+            at: at,
+            title: l.noticeCustomTitle,
+            body: r.text,
+            channel: 'daily',
+            payload: '/settings/notifications',
+          ),
+        );
+      }
+    }
+  }
+
   static int nameIndexFor(DateTime date, int length) => date.difference(DateTime(2026)).inDays % length;
 
   Future<void> planHabit(AppLocalizations l) async {
@@ -624,4 +658,29 @@ class Reminders {
     }
     await store.logEvent('dua_followup', ref: dateKey(now));
   }
+}
+
+/// A reminder the reader wrote: what to remember, the time of day, and either
+/// a date to ring once or none to ring every day.
+class CustomReminder {
+  const CustomReminder({required this.text, required this.minutes, this.date});
+
+  static const key = 'custom_reminders';
+  static const limit = 10;
+
+  final String text;
+  final int minutes;
+  final String? date;
+
+  Map<String, Object?> toJson() => {'text': text, 'minutes': minutes, 'date': date};
+
+  static List<CustomReminder> decode(String? raw) {
+    if (raw == null) return const [];
+    return [
+      for (final j in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
+        CustomReminder(text: j['text'] as String, minutes: j['minutes'] as int, date: j['date'] as String?),
+    ];
+  }
+
+  static String encode(List<CustomReminder> list) => jsonEncode([for (final r in list) r.toJson()]);
 }

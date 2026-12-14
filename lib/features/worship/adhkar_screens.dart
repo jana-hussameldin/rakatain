@@ -16,6 +16,12 @@ String _categoryName(BuildContext context, String key) => switch (key) {
   'morning' => context.l.catMorning,
   'evening' => context.l.catEvening,
   'prayer' => context.l.catAfterPrayer,
+  'wake' => context.l.catWake,
+  'study' => context.l.catStudy,
+  'home' => context.l.catHome,
+  'istighfar' => context.l.catIstighfar,
+  'salawat' => context.l.catSalawat,
+  'tasbih' => context.l.catTasbih,
   _ => context.l.catSleep,
 };
 
@@ -44,7 +50,7 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
   Widget build(BuildContext context) {
     final all = ref.watch(contentProvider).adhkar;
     final items = all[_category]!;
-    final counts = ref.watch(_countsProvider(_category)).value ?? const {};
+    final counts = ref.watch(_countsProvider(_category)).valueOrNull ?? const {};
     final done = items.where((z) => (counts[z.id] ?? 0) >= z.count).length;
     final keys = all.keys.toList();
     return AppScreen(
@@ -279,7 +285,7 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    final prefs = ref.watch(_tasbihPrefsProvider).value ?? const {};
+    final prefs = ref.watch(_tasbihPrefsProvider).valueOrNull ?? const {};
     final target = (prefs['target'] as int?) ?? 33;
     final beads = prefs['form'] != 'counter';
     final color = _beadColors[prefs['color']] ?? _beadColors['amber']!;
@@ -404,7 +410,7 @@ class TasbihStyleScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final prefs = ref.watch(_tasbihPrefsProvider).value ?? const <String, dynamic>{};
+    final prefs = ref.watch(_tasbihPrefsProvider).valueOrNull ?? const <String, dynamic>{};
     Future<void> set(String k, Object? v) => ref.read(storeProvider).setJsonSetting('tasbih', {...prefs, k: v});
     final labels = {
       'amber': context.l.beadAmber,

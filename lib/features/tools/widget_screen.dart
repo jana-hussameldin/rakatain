@@ -51,7 +51,7 @@ class WidgetsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final next = ref.watch(scheduleProvider).next(ref.read(storeProvider).now);
-    final library = ref.watch(libraryProvider).value;
+    final library = ref.watch(libraryProvider).valueOrNull;
     final quran = ref.watch(contentProvider).quran;
     final verse = library?.verseOfDay(ref.read(storeProvider).now).$2;
     return AppScreen(

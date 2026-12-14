@@ -38,7 +38,7 @@ class _VerseLoaderState extends ConsumerState<VerseLoader> {
   @override
   Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
-    final lines = ref.watch(dailyLinesProvider).value;
+    final lines = ref.watch(dailyLinesProvider).valueOrNull;
     final night = isNight(context);
     Widget text = const SizedBox.shrink();
     if (lines != null && lines.isNotEmpty) {

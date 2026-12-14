@@ -62,8 +62,8 @@ class _MyDuasScreenState extends ConsumerState<MyDuasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final open = ref.watch(_openDuasProvider).value ?? const <DbRow>[];
-    final answered = ref.watch(_answeredDuasProvider).value ?? const <DbRow>[];
+    final open = ref.watch(_openDuasProvider).valueOrNull ?? const <DbRow>[];
+    final answered = ref.watch(_answeredDuasProvider).valueOrNull ?? const <DbRow>[];
     final list = _tab == 0 ? open : answered;
     final now = DateTime.now();
     return AppScreen(
@@ -315,7 +315,7 @@ class NightReviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(_nightProvider).value ?? const _NightSummary(0, 0, false);
+    final s = ref.watch(_nightProvider).valueOrNull ?? const _NightSummary(0, 0, false);
     return AppScreen(
       night: true,
       rafiq: false,
@@ -389,7 +389,7 @@ class WeeklyReportScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final logs = ref.watch(_weekProvider).value;
+    final logs = ref.watch(_weekProvider).valueOrNull;
     if (logs == null) return const LoadingScreen();
     final (steady, weak) = logs;
     return AppScreen(

@@ -42,22 +42,22 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(minuteProvider).value ?? DateTime.now();
+    final now = ref.watch(minuteProvider).valueOrNull ?? DateTime.now();
     final schedule = ref.watch(scheduleProvider);
-    final profile = ref.watch(activeProfileProvider).value;
-    final position = ref.watch(readPositionProvider).value;
-    final habit = ref.watch(activeHabitProvider).value;
+    final profile = ref.watch(activeProfileProvider).valueOrNull;
+    final position = ref.watch(readPositionProvider).valueOrNull;
+    final habit = ref.watch(activeHabitProvider).valueOrNull;
     final next = schedule.next(now);
     final hijri = HijriDate.fromGregorian(now);
     final step = _step(context, now, schedule);
     final name = profile?.name;
     final greeting = now.hour < 12 ? context.l.greetMorning : context.l.greetEvening;
     final remaining = next.at.difference(now);
-    final intakeDue = ref.watch(intakeDueProvider).value ?? false;
-    final habitDay = ref.watch(_habitDayProvider).value ?? 0;
-    final excused = ref.watch(excusedSinceProvider).value;
-    final away = ref.watch(travelProvider).value ?? false;
-    final qada = ref.watch(qadaProvider).value;
+    final intakeDue = ref.watch(intakeDueProvider).valueOrNull ?? false;
+    final habitDay = ref.watch(_habitDayProvider).valueOrNull ?? 0;
+    final excused = ref.watch(excusedSinceProvider).valueOrNull;
+    final away = ref.watch(travelProvider).valueOrNull ?? false;
+    final qada = ref.watch(qadaProvider).valueOrNull;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
       unawaited(syncHomeWidget(context, ref));
@@ -437,7 +437,7 @@ class _TodayLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lines = ref.watch(dailyLinesProvider).value;
+    final lines = ref.watch(dailyLinesProvider).valueOrNull;
     if (lines == null || lines.isEmpty) return const SizedBox.shrink();
     final now = DateTime.now();
     final line = lines[DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays % lines.length];

@@ -529,7 +529,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       for (final (surah, ayah) in answer.verses)
         if (quran.isValid(surah, ayah)) (surah, ayah),
     ];
-    final guide = ref.read(guideProvider).value;
+    final guide = ref.read(guideProvider).valueOrNull;
     final target = guide?.entries.where((e) => e.route == answer.route).firstOrNull;
     final sources = answer.sources;
     _add(
@@ -872,7 +872,7 @@ class RafiqPrivacyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final allowed = ref.watch(_aiAllowedProvider).value ?? true;
+    final allowed = ref.watch(_aiAllowedProvider).valueOrNull ?? true;
     return AppScreen(
       title: context.l.rafiqPrivacy,
       rafiq: false,

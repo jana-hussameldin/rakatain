@@ -693,6 +693,19 @@ class AppStore {
     ];
   }
 
+  /// Questions answered correctly at least once, so a new round skips them.
+  Future<Set<String>> masteredQuestions() async {
+    final rows = await _db.query('quiz_attempts', where: 'correct = 1');
+    return {for (final r in rows) r['question']! as String};
+  }
+
+  /// First answers given today, not counting reviews of earlier mistakes.
+  Future<int> questionsAnsweredToday() async {
+    final start = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+    final rows = await _db.query('quiz_attempts', where: 'at >= ? AND retry = 0', args: [start]);
+    return {for (final r in rows) r['question']! as String}.length;
+  }
+
   // Notification budget ---------------------------------------------------------
 
   Future<int> notificationsToday() async =>

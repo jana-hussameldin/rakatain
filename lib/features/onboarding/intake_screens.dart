@@ -183,7 +183,7 @@ class FirstPlanScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(firstPlanProvider).value ?? FirstPlan.fromAnswers();
+    final plan = ref.watch(firstPlanProvider).valueOrNull ?? FirstPlan.fromAnswers();
     return AppScreen(
       title: context.l.planTitle,
       rafiq: false,

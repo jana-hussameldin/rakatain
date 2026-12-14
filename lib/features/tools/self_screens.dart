@@ -13,6 +13,7 @@ import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/verse_screens.dart';
+import 'package:rakatain/features/tools/tadabbur_screen.dart';
 
 /// Missed prayers and fasts still owed, with a pace the user picks.
 class QadaPlan {
@@ -64,7 +65,29 @@ class QadaScreen extends ConsumerWidget {
   Future<void> _save(WidgetRef ref, AppLocalizations l, QadaPlan? plan) async {
     await ref.read(storeProvider).setSetting('qada_plan', plan?.encode());
     ref.invalidate(qadaProvider);
-    await ref.read(remindersProvider).planQada(l);
+    final reminders = ref.read(remindersProvider);
+    await reminders.planQada(l);
+    await reminders.planAdhan(ref.read(scheduleProvider), l);
+  }
+
+  Future<void> _clear(BuildContext context, WidgetRef ref) async {
+    final l = context.l;
+    final sure = await showAppSheet<bool>(
+      context,
+      (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(sheet.l.qadaClearAsk, size: 13),
+          SizedBox(height: 4.u),
+          Muted(sheet.l.qadaClearBody),
+          SizedBox(height: 8.u),
+          AppButton(sheet.l.qadaClear, onTap: () => Navigator.pop(sheet, true)),
+          AppButton(sheet.l.cancel, tone: ButtonTone.text, onTap: () => Navigator.pop(sheet, false)),
+        ],
+      ),
+    );
+    if (sure == true) await _save(ref, l, null);
   }
 
   Future<void> _setup(BuildContext context, WidgetRef ref, QadaPlan? current) async {
@@ -163,7 +186,7 @@ class QadaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(qadaProvider).value;
+    final plan = ref.watch(qadaProvider).valueOrNull;
     final labels = [...prayerLabels(context), context.l.qadaFasts];
     return AppScreen(
       title: context.l.qadaTitle,
@@ -224,6 +247,7 @@ class QadaScreen extends ConsumerWidget {
                 ),
               ),
           AppButton(context.l.qadaEdit, tone: ButtonTone.outline, onTap: () => _setup(context, ref, plan)),
+          AppButton(context.l.qadaClear, tone: ButtonTone.text, onTap: () => _clear(context, ref)),
         ],
         InfoCard(color: context.tone.amberLight, child: Body(context.l.qadaNote, size: 9.6)),
       ],
@@ -277,8 +301,8 @@ class ExcusedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final since = ref.watch(excusedSinceProvider).value;
-    final quiet = ref.watch(_quietProvider).value ?? false;
+    final since = ref.watch(excusedSinceProvider).valueOrNull;
+    final quiet = ref.watch(_quietProvider).valueOrNull ?? false;
     final store = ref.read(storeProvider);
     final ideas = [
       (Ic.sunrise, context.l.adhkarTitle, '/adhkar'),
@@ -350,7 +374,7 @@ class JournalScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notes = ref.watch(notesProvider).value ?? const [];
+    final notes = ref.watch(notesProvider).valueOrNull ?? const [];
     final quran = ref.watch(contentProvider).quran;
     final bySurah = <int, List<Map<String, Object?>>>{};
     for (final n in notes) {
@@ -361,6 +385,7 @@ class JournalScreen extends ConsumerWidget {
     return AppScreen(
       title: context.l.journalTitle,
       children: [
+        const _TadabburCard(),
         Muted(context.l.journalIntro, size: 10),
         if (surahs.isEmpty) EmptyNote(context.l.journalEmpty, icon: Ic.stickyNote),
         for (final s in surahs) ...[
@@ -383,6 +408,35 @@ class JournalScreen extends ConsumerWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+class _TadabburCard extends ConsumerWidget {
+  const _TadabburCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(tadabburStateProvider).valueOrNull;
+    final page = (state?.next ?? 1).clamp(1, tadabburPages);
+    return AppCard(
+      onTap: () => context.push('/tadabbur'),
+      child: Row(
+        children: [
+          FeatureArt(state?.doneToday ?? false ? Ic.check : Ic.bookOpen, size: 12),
+          SizedBox(width: 7.u),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(context.l.tadabburOpen),
+                Muted(context.l.tadabburOpenSub(toArabicDigits(page), toArabicDigits(tadabburPages))),
+              ],
+            ),
+          ),
+          Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+        ],
+      ),
     );
   }
 }
@@ -481,7 +535,7 @@ class TravelScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final away = ref.watch(travelProvider).value ?? false;
+    final away = ref.watch(travelProvider).valueOrNull ?? false;
     return AppScreen(
       title: context.l.travelTitle,
       children: [

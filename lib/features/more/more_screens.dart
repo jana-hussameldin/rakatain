@@ -10,6 +10,7 @@ import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
+import 'package:rakatain/features/library/chapters.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
 class _Group {
@@ -41,6 +42,9 @@ class MoreScreen extends ConsumerWidget {
       ]),
       _Group(Ic.calendarCheck, context.l.moreWorship, [
         (context.l.hisnTitle, () => go('/hisn')),
+        (context.l.catIstighfar, () => go('/adhkar/istighfar')),
+        (context.l.catSalawat, () => go('/adhkar/salawat')),
+        (context.l.catTasbih, () => go('/adhkar/tasbih')),
         (context.l.qadaTitle, () => go('/qada')),
         (context.l.excusedTitle, () => go('/excused')),
         (context.l.travelTitle, () => go('/travel')),
@@ -89,7 +93,6 @@ class MoreScreen extends ConsumerWidget {
         (context.l.weekReportTitle, () => go('/week-report')),
         (context.l.savedTitle, () => go('/saved')),
         (context.l.widgetsTitle, () => go('/widgets')),
-        (context.l.yourTimeTitle, () => go('/your-time')),
         (context.l.settingsTitle, () => go('/settings')),
       ]),
     ];
@@ -219,6 +222,8 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen> {
                     children: [Heading(s['title'] as String), Muted(_refs(context, ref, s))],
                   ),
                 ),
+                ReadTick('stories:${s['key']}'),
+                SizedBox(width: 4.u),
                 Muted(context.l.minutesShort(s['minutes']!)),
               ],
             ),
@@ -247,6 +252,7 @@ class StoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(contentProvider).stories.firstWhere((e) => e['key'] == id);
     final refs = (s['refs'] as List).cast<List<dynamic>>();
+    final chapters = ref.watch(chaptersProvider).valueOrNull?['stories']?[id];
     return AppScreen(
       title: s['title'] as String,
       night: true,
@@ -261,14 +267,19 @@ class StoryScreen extends ConsumerWidget {
         },
       ),
       children: [
-        for (final r in refs)
-          AyahCard(
-            surah: r[0] as int,
-            ayah: r[1] as int,
-            to: r[1] == r[2] ? null : r[2] as int,
-            size: 12.5,
-            mark: true,
-          ),
+        if (chapters != null) ...[
+          Muted(context.l.storyChaptersIntro, size: 9.8),
+          ChapterList(chapters),
+        ] else
+          for (final r in refs)
+            AyahCard(
+              surah: r[0] as int,
+              ayah: r[1] as int,
+              to: r[1] == r[2] ? null : r[2] as int,
+              size: 12.5,
+              mark: true,
+            ),
+        ReadToggle('stories:$id'),
         Muted(context.l.noDepiction, center: true),
       ],
     );
@@ -283,7 +294,7 @@ class SeerahScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(contentProvider).seerah;
-    final at = ref.watch(_seerahProgressProvider).value ?? 0;
+    final at = ref.watch(_seerahProgressProvider).valueOrNull ?? 0;
     return AppScreen(
       title: context.l.seerahTitle,
       footer: at < events.length
@@ -434,6 +445,145 @@ void _shahada(BuildContext context) {
   );
 }
 
+/// A playlist of whole surahs or passages, ready-made or built by the reader.
+class ListenTrack {
+  const ListenTrack({required this.title, required this.passages, this.sub, this.source});
+
+  static const key = 'listen_tracks';
+
+  final String title;
+  final String? sub;
+  final String? source;
+  final List<(int, int, int)> passages;
+
+  static List<(int, int, int)> _passages(Object? raw) => [
+    for (final p in (raw as List).cast<List<dynamic>>()) (p[0] as int, p[1] as int, p[2] as int),
+  ];
+
+  factory ListenTrack.fromJson(Json j) => ListenTrack(
+    title: j['title'] as String,
+    sub: j['sub'] as String?,
+    source: j['src'] as String?,
+    passages: _passages(j['passages']),
+  );
+
+  static String encode(List<ListenTrack> list) => jsonEncode([
+    for (final t in list)
+      {
+        'title': t.title,
+        'passages': [for (final (s, a, b) in t.passages) [s, a, b]],
+      },
+  ]);
+}
+
+final _tracksProvider = FutureProvider<List<ListenTrack>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/tracks.json');
+  return [for (final j in (jsonDecode(raw) as List).cast<Json>()) ListenTrack.fromJson(j)];
+});
+
+final _myTracksProvider = storeQuery((s, _) async {
+  final raw = await s.setting(ListenTrack.key);
+  return raw == null ? const <ListenTrack>[] : [for (final j in (jsonDecode(raw) as List).cast<Json>()) ListenTrack.fromJson(j)];
+});
+
+Future<void> _playTrack(BuildContext context, WidgetRef ref, List<(int, int, int)> passages) async {
+  await ref.read(quranAudioProvider).playPassages(context, passages);
+  if (context.mounted) await context.push('/player');
+}
+
+/// The reader names a track and picks its surahs in the order they tap them.
+Future<void> _addTrack(BuildContext context, WidgetRef ref) async {
+  final quran = ref.read(contentProvider).quran;
+  final name = TextEditingController();
+  final picked = <int>[];
+  final ok = await showAppSheet<bool>(
+    context,
+    (sheet) => StatefulBuilder(
+      builder: (sheet, setSheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(sheet.l.trackAdd, size: 13),
+          SizedBox(height: 4.u),
+          TextField(controller: name, maxLength: 40, decoration: InputDecoration(hintText: sheet.l.trackNameHint)),
+          Muted(
+            picked.isEmpty ? sheet.l.trackPick : picked.map((s) => quran.surah(s).name).join(' · '),
+            size: 9.5,
+          ),
+          SizedBox(height: 4.u),
+          SizedBox(
+            height: 260.u,
+            child: SingleChildScrollView(
+              child: Wrap(
+                spacing: 4.u,
+                runSpacing: 4.u,
+                children: [
+                  for (var n = 1; n <= 114; n++)
+                    Pill(
+                      quran.surah(n).name,
+                      selected: picked.contains(n),
+                      onTap: () => setSheet(() => picked.contains(n) ? picked.remove(n) : picked.add(n)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 6.u),
+          AppButton(sheet.l.save, onTap: picked.isEmpty ? null : () => Navigator.pop(sheet, true)),
+        ],
+      ),
+    ),
+  );
+  final title = name.text.trim();
+  name.dispose();
+  if (ok != true || picked.isEmpty || !context.mounted) return;
+  final track = ListenTrack(
+    title: title.isEmpty ? picked.map((s) => quran.surah(s).name).join(' · ') : title,
+    passages: [for (final s in picked) (s, 1, quran.surah(s).count)],
+  );
+  final list = [...ref.read(_myTracksProvider).valueOrNull ?? const <ListenTrack>[], track];
+  await ref.read(storeProvider).setSetting(ListenTrack.key, ListenTrack.encode(list));
+}
+
+class _TrackCard extends StatelessWidget {
+  const _TrackCard({required this.title, required this.onTap, this.sub, this.source, this.onDelete});
+
+  final String title;
+  final String? sub;
+  final String? source;
+  final VoidCallback onTap;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          FeatureArt(Ic.play, size: 12),
+          SizedBox(width: 7.u),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(title),
+                if (sub != null) Muted(sub!),
+                if (source != null) Muted(source!, size: 8.5),
+              ],
+            ),
+          ),
+          if (onDelete != null)
+            IconButton(
+              tooltip: context.l.trackDelete,
+              icon: Icon(Ic.trash, size: 13.u, color: context.tone.muted),
+              onPressed: onDelete,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Screen 32. Anything recorded plays only after its rights are confirmed, so the
 /// list is read from the reviewed table; routes built on the Quran work today.
 class ListenScreen extends ConsumerWidget {
@@ -475,24 +625,31 @@ class ListenScreen extends ConsumerWidget {
             ],
           ),
         ),
-        AppCard(
-          onTap: () async {
-            await ref.read(quranAudioProvider).playRange(context, 18, 1, 110);
-            if (context.mounted) context.push('/player');
-          },
-          child: Row(
-            children: [
-              FeatureArt(Ic.bookOpen, size: 12),
-              SizedBox(width: 7.u),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Heading(context.l.kahfListen), Muted(context.l.kahfListenSub)],
-                ),
-              ),
-            ],
+        for (final t in ref.watch(_tracksProvider).valueOrNull ?? const <ListenTrack>[])
+          _TrackCard(
+            title: t.title,
+            sub: t.sub,
+            source: t.source,
+            onTap: () => _playTrack(context, ref, t.passages),
           ),
+        Row(
+          children: [
+            Expanded(child: Heading(context.l.myTracks)),
+            BarIcon(Ic.plus, label: context.l.trackAdd, onTap: () => _addTrack(context, ref)),
+          ],
         ),
+        if ((ref.watch(_myTracksProvider).valueOrNull ?? const []).isEmpty)
+          Pressable(onTap: () => _addTrack(context, ref), child: Muted(context.l.myTracksEmpty, size: 9.8)),
+        for (final (i, t) in (ref.watch(_myTracksProvider).valueOrNull ?? const <ListenTrack>[]).indexed)
+          _TrackCard(
+            title: t.title,
+            sub: t.passages.map((p) => ref.read(contentProvider).quran.surah(p.$1).name).join(' · '),
+            onTap: () => _playTrack(context, ref, t.passages),
+            onDelete: () async {
+              final list = [...ref.read(_myTracksProvider).valueOrNull ?? const <ListenTrack>[]]..removeAt(i);
+              await ref.read(storeProvider).setSetting(ListenTrack.key, list.isEmpty ? null : ListenTrack.encode(list));
+            },
+          ),
         Heading(context.l.lessonsLabel),
         FutureBuilder(
           future: ref.read(accountServiceProvider).select('audio_lessons', where: {'status': 'approved'}),
@@ -687,7 +844,7 @@ class PiggyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final piggy = ref.watch(_piggyProvider).value ?? const <String, dynamic>{};
+    final piggy = ref.watch(_piggyProvider).valueOrNull ?? const <String, dynamic>{};
     final total = (piggy['total'] as int?) ?? 0;
     return AppScreen(
       title: context.l.piggyTitle,
@@ -745,8 +902,8 @@ class CharitiesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bundled = ref.watch(_bundledCharitiesProvider).value ?? const <Json>[];
-    final logged = ref.watch(_donationsProvider).value ?? 0;
+    final bundled = ref.watch(_bundledCharitiesProvider).valueOrNull ?? const <Json>[];
+    final logged = ref.watch(_donationsProvider).valueOrNull ?? 0;
     return AppScreen(
       title: context.l.charitiesTitle,
       footer: AppButton(context.l.donatedLog, icon: Ic.check, onTap: () => _log(context, ref)),
@@ -858,6 +1015,19 @@ class ReferScreen extends ConsumerWidget {
       children: [
         Heading(context.l.sendToSomeone, size: 13, center: true),
         const HadithCard('dalla', size: 12),
+        Body(context.l.referWhy, size: 10.2),
+        SectionLabel(context.l.referPreview),
+        AppCard(child: Body(context.l.shareText, size: 10.4)),
+        AppButton(
+          context.l.referHadith,
+          icon: Ic.share2,
+          tone: ButtonTone.soft,
+          onTap: () {
+            final h = ref.read(contentProvider).hadith['dalla'];
+            if (h == null || h.sources.isEmpty) return;
+            ref.read(externalServiceProvider).share(context.l.referHadithText(h.text, h.sources.first, context.l.shareText));
+          },
+        ),
         Muted(context.l.betweenYou, center: true),
       ],
     );
@@ -911,7 +1081,7 @@ class KinScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final kin = ref.watch(_kinProvider).value ?? const <DbRow>[];
+    final kin = ref.watch(_kinProvider).valueOrNull ?? const <DbRow>[];
     final now = DateTime.now().millisecondsSinceEpoch;
     return AppScreen(
       title: context.l.kinTitle,
@@ -1046,7 +1216,7 @@ class RamadanScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(minuteProvider).value ?? DateTime.now();
+    final now = ref.watch(minuteProvider).valueOrNull ?? DateTime.now();
     final schedule = ref.watch(scheduleProvider);
     final day = schedule.day(now);
     final hijri = HijriDate.fromGregorian(now);
@@ -1184,7 +1354,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
           ]
         : (cards[keys[_i]] as List).cast<String>();
     final source = !custom && card.length > 2 ? card[2] : null;
-    final me = ref.watch(activeProfileProvider).value?.name;
+    final me = ref.watch(activeProfileProvider).valueOrNull?.name;
     final name = _to.text.trim();
     final text = [card[0], card[1] + (name.isEmpty ? '' : ' $name'), ?source, ?me].join('\n');
     return AppScreen(

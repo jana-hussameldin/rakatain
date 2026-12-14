@@ -56,7 +56,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     super.didChangeDependencies();
     if (_controller != null) return;
     final quran = ref.read(contentProvider).quran;
-    final saved = ref.read(readPositionProvider).value;
+    final saved = ref.read(readPositionProvider).valueOrNull;
     _page =
         widget.page ??
         (widget.surah != null ? quran.pageOf(widget.surah!, widget.ayah ?? 1) : (saved?['page'] as int? ?? 1));
@@ -339,7 +339,7 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
     }
     _recognizers.clear();
     final ink = isNight(context) ? AppColors.nightInk : context.tone.ink;
-    final marked = ref.watch(playingAyahProvider).value ?? widget.highlight;
+    final marked = ref.watch(playingAyahProvider).valueOrNull ?? widget.highlight;
     final markColor = isNight(context) ? AppColors.recitingNight : AppColors.reciting;
     final veil = isNight(context) ? AppColors.nightLine : context.tone.goldSoft;
     final groups = <Widget>[];
@@ -446,7 +446,7 @@ class AyahMenuScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(bookmarksProvider).value?.any((b) => b['id'] == '$surah:$ayah') ?? false;
+    final saved = ref.watch(bookmarksProvider).valueOrNull?.any((b) => b['id'] == '$surah:$ayah') ?? false;
     final quran = ref.watch(contentProvider).quran;
     final actions = [
       (Ic.lightbulb, context.l.actExplain, () => context.push('/ayah/$surah/$ayah/explain')),
@@ -614,7 +614,7 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
           ),
         };
       case 2:
-        final english = ref.watch(englishProvider).value;
+        final english = ref.watch(englishProvider).valueOrNull;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -630,7 +630,7 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
           ],
         );
       default:
-        final text = ref.watch(tafsirProvider(widget.surah)).value?[widget.ayah];
+        final text = ref.watch(tafsirProvider(widget.surah)).valueOrNull?[widget.ayah];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

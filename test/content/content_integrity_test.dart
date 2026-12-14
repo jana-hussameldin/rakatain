@@ -157,6 +157,98 @@ void main() {
     });
   });
 
+  group('study material', () {
+    void checkSpan(List<dynamic> v, String where) {
+      final s = v[0] as int, a = v[1] as int, b = v[2] as int;
+      expect(s, inInclusiveRange(1, 114), reason: where);
+      expect(a, inInclusiveRange(1, quran.surah(s).count), reason: where);
+      expect(b, inInclusiveRange(a, quran.surah(s).count), reason: where);
+    }
+
+    test('every near-repeat group points at real verses in more than one place', () {
+      final data = readJson('assets/content/mutashabihat.json')! as Map<String, dynamic>;
+      final groups = data['groups'] as List;
+      expect(groups.length, greaterThan(600));
+      for (final (i, g) in groups.indexed) {
+        expect((g as List).length, greaterThanOrEqualTo(2), reason: 'group $i');
+        for (final v in g) {
+          checkSpan(v as List, 'group $i');
+        }
+      }
+      for (final st in (data['stories'] as List).cast<Map<String, dynamic>>()) {
+        for (final v in st['refs'] as List) {
+          checkSpan(v as List, st['title'] as String);
+        }
+      }
+    });
+
+    test('the daily reflections cover the mushaf page by page without gaps', () {
+      final pages = ((readJson('assets/content/tadabbur/index.json')! as Map)['pages'] as List).cast<List<dynamic>>();
+      expect(pages.length, 604);
+      var next = (1, 1);
+      for (final (i, p) in pages.indexed) {
+        expect((p[0] as int, p[1] as int), next, reason: 'page ${i + 1}');
+        final (s, a) = (p[2] as int, p[3] as int);
+        next = a == quran.surah(s).count ? (s + 1, 1) : (s, a + 1);
+        final body = readJson('assets/content/tadabbur/${i + 1}.json')! as Map<String, dynamic>;
+        expect((body['pauses'] as List).isNotEmpty, isTrue, reason: 'page ${i + 1}');
+      }
+      expect(next, (115, 1));
+    });
+
+    test('every dhikr has a source and real verses', () {
+      final adhkar = (readJson('assets/content/adhkar.json')! as Map).cast<String, List<dynamic>>();
+      for (final MapEntry(:key, :value) in adhkar.entries) {
+        final ids = <String>{};
+        for (final z in value.cast<Map<String, dynamic>>()) {
+          expect(ids.add(z['id'] as String), isTrue, reason: '$key ${z['id']}');
+          expect((z['src'] as List).isNotEmpty, isTrue, reason: '$key ${z['id']}');
+          final q = z['quran'] as Map<String, dynamic>?;
+          expect(q != null || (z['text'] as String? ?? '').isNotEmpty, isTrue, reason: '$key ${z['id']}');
+          if (q != null) checkSpan([q['s'], q['a'], q['b']], '$key ${z['id']}');
+        }
+      }
+    });
+
+    test('every verse quoted in a quiz is word for word from the mushaf', () {
+      final raw = readJson('assets/content/quran.json')! as Map<String, dynamic>;
+      final verses = [
+        for (final s in (raw['surahs'] as List).cast<Map<String, dynamic>>()) ...(s['ayahs'] as List).cast<String>(),
+      ];
+      for (final q in (readJson('assets/content/quiz.json')! as List).cast<Map<String, dynamic>>()) {
+        for (final m in RegExp('\u{FD3F}([^\u{FD3E}]+)\u{FD3E}', unicode: true).allMatches('${q['q']} ${q['explain']}')) {
+          expect(verses.any((v) => v.contains(m.group(1)!)), isTrue, reason: m.group(1));
+        }
+      }
+    });
+
+    test('story chapters and listening tracks point at real verses', () {
+      final chapters = readJson('assets/content/chapters.json')! as Map<String, dynamic>;
+      for (final kind in chapters.values.cast<Map<String, dynamic>>()) {
+        for (final MapEntry(:key, :value) in kind.entries) {
+          for (final c in (value as List).cast<Map<String, dynamic>>()) {
+            expect((c['b'] as String).trim(), isNotEmpty, reason: key);
+            if (c['q'] case final List<dynamic> q) checkSpan(q, '$key ${c['t']}');
+          }
+        }
+      }
+      for (final t in (readJson('assets/content/tracks.json')! as List).cast<Map<String, dynamic>>()) {
+        for (final p in t['passages'] as List) {
+          checkSpan(p as List, t['key'] as String);
+        }
+      }
+    });
+
+    test('every widespread weak saying is marked weak', () {
+      final weakIds = ((readJson('assets/content/library.json')! as Map)['weak'] as List).cast<String>();
+      expect(weakIds.length, greaterThanOrEqualTo(18));
+      for (final id in weakIds) {
+        final grade = hadith[id]?['grade'] as String? ?? '';
+        expect(grade.contains('ضعيف') || grade.contains('موضوع'), isTrue, reason: id);
+      }
+    });
+  });
+
   group('navigation targets in content', () {
     final patterns = RegExp(r"AppRoute\(\s*'([^']+)'")
         .allMatches(readText('lib/app/routes.dart'))

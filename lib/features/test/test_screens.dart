@@ -19,8 +19,8 @@ class TestHomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final wrong = ref.watch(_wrongProvider).value ?? const [];
-    final items = ref.watch(_learnedForTestProvider).value ?? const <HifzItem>[];
+    final wrong = ref.watch(_wrongProvider).valueOrNull ?? const [];
+    final items = ref.watch(_learnedForTestProvider).valueOrNull ?? const <HifzItem>[];
     final quran = ref.watch(contentProvider).quran;
     final surah = items.firstOrNull?.surah ?? 67;
     return AppScreen(
@@ -28,12 +28,15 @@ class TestHomeScreen extends ConsumerWidget {
       children: [
         Muted(context.l.testPrivate, size: 10),
         AppCard(
-          onTap: () => context.push('/test/quiz'),
+          onTap: () => context.push('/test/topics'),
           child: _row(context, Ic.circleHelp, context.l.testInfo, context.l.testInfoSub),
         ),
         AppCard(
-          onTap: () => context.push('/test/surah?surah=$surah'),
-          child: _row(context, Ic.bookOpen, quran.surah(surah).name, context.l.testSurahSub),
+          onTap: () async {
+            final picked = await pickSurah(context, quran, initial: surah);
+            if (picked != null && context.mounted) context.push('/test/surah?surah=$picked');
+          },
+          child: _row(context, Ic.bookOpen, context.l.testHifzTitle, context.l.testHifzSub(quran.surah(surah).name)),
         ),
         AppCard(
           onTap: () => context.push('/test/meaning'),
@@ -76,13 +79,117 @@ class TestHomeScreen extends ConsumerWidget {
   );
 }
 
+/// A sheet listing every surah; returns the one tapped.
+Future<int?> pickSurah(BuildContext context, QuranData quran, {int? initial}) => showAppSheet<int>(
+  context,
+  (sheet) => ListView(
+    shrinkWrap: true,
+    children: [
+      for (var n = 1; n <= 114; n++)
+        Padding(
+          padding: EdgeInsets.only(bottom: 4.u),
+          child: OptionTile(
+            quran.surah(n).name,
+            sub: sheet.l.ayahCount(quran.surah(n).count),
+            selected: n == initial,
+            onTap: () => Navigator.pop(sheet, n),
+          ),
+        ),
+    ],
+  ),
+);
+
+final _topicStateProvider = storeQuery(
+  (s, _) async => (
+    mastered: await s.masteredQuestions(),
+    today: await s.questionsAnsweredToday(),
+    daily: int.tryParse(await s.setting('quiz_daily') ?? '') ?? 10,
+  ),
+);
+
+/// Every subject of the question bank, how much of it is left, and how many
+/// questions a day the reader wants.
+class QuizTopicsScreen extends ConsumerWidget {
+  const QuizTopicsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bank = ref.watch(contentProvider).quiz;
+    final state = ref.watch(_topicStateProvider).valueOrNull;
+    final topics = <String, int>{};
+    final left = <String, int>{};
+    for (final q in bank) {
+      final t = q['topic'] as String? ?? '';
+      topics[t] = (topics[t] ?? 0) + 1;
+      if (!(state?.mastered.contains(q['q']) ?? false)) left[t] = (left[t] ?? 0) + 1;
+    }
+    final totalLeft = left.values.fold(0, (a, b) => a + b);
+    return AppScreen(
+      title: context.l.testInfo,
+      children: [
+        if (state != null)
+          Muted(context.l.quizTodayCount(toArabicDigits(state.today), toArabicDigits(state.daily)), size: 9.8, center: true),
+        AppCard(
+          onTap: () => context.push('/test/quiz'),
+          child: _TopicRow(context.l.quizAllTopics, totalLeft, bank.length),
+        ),
+        for (final t in topics.keys)
+          AppCard(
+            onTap: () => context.push('/test/quiz?topic=${Uri.encodeComponent(t)}'),
+            child: _TopicRow(t, left[t] ?? 0, topics[t]!),
+          ),
+        AppCard(
+          onTap: () => context.push('/test/meaning'),
+          child: _TopicRow(context.l.meaningQuizTitle, null, null),
+        ),
+        SectionLabel(context.l.quizDailyLabel),
+        Wrap(
+          spacing: 4.u,
+          runSpacing: 5.u,
+          children: [
+            for (final n in const [5, 10, 20, 30])
+              Pill(
+                context.l.quizDailyN(toArabicDigits(n)),
+                selected: state?.daily == n,
+                onTap: () => ref.read(storeProvider).setSetting('quiz_daily', '$n'),
+              ),
+          ],
+        ),
+        Muted(context.l.quizNoRepeat, size: 9.4),
+      ],
+    );
+  }
+}
+
+class _TopicRow extends StatelessWidget {
+  const _TopicRow(this.title, this.left, this.total);
+
+  final String title;
+  final int? left;
+  final int? total;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Heading(title, size: 11)),
+      if (left != null && total != null)
+        Muted(context.l.quizLeftOf(toArabicDigits(left!), toArabicDigits(total!)), size: 9),
+      SizedBox(width: 4.u),
+      Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+    ],
+  );
+}
+
 /// Wrong answers come back at the end of the same run.
 class QuizScreen extends ConsumerStatefulWidget {
-  const QuizScreen({this.retry = false, this.questions, this.topic = 'info', super.key});
+  const QuizScreen({this.retry = false, this.questions, this.topic = 'info', this.subject, super.key});
 
   final bool retry;
   final List<Json>? questions;
   final String topic;
+
+  /// Only questions of this subject, such as fiqh or the Quran; null for all.
+  final String? subject;
 
   @override
   ConsumerState<QuizScreen> createState() => _QuizScreenState();
@@ -98,6 +205,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   bool _ready = false;
   final Set<String> _missedOnce = {};
 
+  /// Today's set number of questions is done; the reader may still ask for more.
+  bool _restingToday = false;
+  bool _allMastered = false;
+  bool _extra = false;
+
   @override
   void initState() {
     super.initState();
@@ -110,8 +222,19 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       final wrong = (await ref.read(storeProvider).wrongAttempts()).map((r) => r['question']).toSet();
       all = all.where((q) => wrong.contains(q['q'])).toList();
     } else if (widget.questions == null) {
-      // The bank is far larger than one sitting, so each round draws afresh.
-      all = (List.of(all)..shuffle()).take(_roundSize).toList();
+      // A question answered correctly once does not come back, and each day
+      // offers only the number of questions the reader chose.
+      final store = ref.read(storeProvider);
+      final mastered = await store.masteredQuestions();
+      final pool = [
+        for (final q in all)
+          if ((widget.subject == null || q['topic'] == widget.subject) && !mastered.contains(q['q'])) q,
+      ];
+      final daily = int.tryParse(await store.setting('quiz_daily') ?? '') ?? _roundSize;
+      final left = _extra ? _roundSize : daily - await store.questionsAnsweredToday();
+      _allMastered = pool.isEmpty;
+      _restingToday = !_allMastered && left <= 0;
+      all = (pool..shuffle()).take(left.clamp(0, _roundSize)).toList();
     }
     if (mounted)
       setState(() {
@@ -150,7 +273,26 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     if (_queue.isEmpty)
       return AppScreen(
         title: context.l.testInfo,
-        children: [EmptyNote(context.l.reviewNone, icon: Ic.partyPopper)],
+        children: [
+          EmptyNote(
+            _restingToday
+                ? context.l.quizRestToday
+                : (_allMastered ? context.l.quizAllMastered : context.l.reviewNone),
+            icon: Ic.partyPopper,
+          ),
+          if (_restingToday)
+            AppButton(
+              context.l.quizMore,
+              tone: ButtonTone.soft,
+              onTap: () {
+                setState(() {
+                  _extra = true;
+                  _ready = false;
+                });
+                _prepare();
+              },
+            ),
+        ],
       );
     final q = _queue[_index];
     final options = (q['options'] as List).cast<String>();

@@ -56,7 +56,7 @@ class _HisnScreenState extends ConsumerState<HisnScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final chapters = ref.watch(hisnProvider).value;
+    final chapters = ref.watch(hisnProvider).valueOrNull;
     final words = normalizeArabic(_filter).split(' ').where((w) => w.isNotEmpty).toList();
     final shown = [
       for (final (i, c) in (chapters ?? const <HisnChapter>[]).indexed)
@@ -111,7 +111,7 @@ class HisnChapterScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final chapters = ref.watch(hisnProvider).value;
+    final chapters = ref.watch(hisnProvider).valueOrNull;
     if (chapters == null || index < 0 || index >= chapters.length) {
       return AppScreen(title: context.l.hisnTitle, children: const [Center(child: CircularProgressIndicator())]);
     }

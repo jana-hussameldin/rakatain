@@ -149,7 +149,7 @@ class CirclesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final circles = ref.watch(circlesProvider);
-    final list = circles.value ?? const <Circle>[];
+    final list = circles.valueOrNull ?? const <Circle>[];
     Widget section(String label, bool kind) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -180,7 +180,7 @@ class CirclesScreen extends ConsumerWidget {
         Muted(memorial ? context.l.memorialIntro : context.l.circlesIntro, size: 10),
         if (circles.isLoading)
           const VerseLoader(),
-        if (circles.hasValue && circles.value == null)
+        if (circles.hasValue && circles.valueOrNull == null)
           InfoCard(color: context.tone.amberLight, child: Body(context.l.circlesNeedAccount, size: 10)),
         if (memorial) section(context.l.memorialTitle, true) else section(context.l.circlesTitle, false),
         if (memorial) section(context.l.circlesTitle, false) else section(context.l.memorialTitle, true),
@@ -239,7 +239,7 @@ class CircleScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.watch(circlesProvider).value?.where((c) => c.id == id).firstOrNull;
+    final c = ref.watch(circlesProvider).valueOrNull?.where((c) => c.id == id).firstOrNull;
     if (c == null) {
       return AppScreen(
         title: context.l.circlesTitle,

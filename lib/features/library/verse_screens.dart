@@ -115,7 +115,7 @@ class VerseTopicScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quran = ref.watch(contentProvider).quran;
-    final library = ref.watch(libraryProvider).value;
+    final library = ref.watch(libraryProvider).valueOrNull;
     final t = library?.topic(topic);
     return LibraryGate(
       title: t?.title ?? context.l.verseForYou,
@@ -191,7 +191,7 @@ class _VerseShareScreenState extends ConsumerState<VerseShareScreen> {
         final v = topic.verses[widget.index.clamp(0, topic.verses.length - 1)];
         final short = verseText(quran, v, slice: true);
         final full = verseText(quran, v);
-        final meaning = ref.watch(tafsirProvider(v.surah)).value?[v.ayah];
+        final meaning = ref.watch(tafsirProvider(v.surah)).valueOrNull?[v.ayah];
         return [
           RepaintBoundary(
             key: _story,

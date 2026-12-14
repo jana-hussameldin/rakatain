@@ -19,7 +19,7 @@ class _RecitersScreenState extends ConsumerState<RecitersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final selected = ref.watch(reciterProvider).value;
+    final selected = ref.watch(reciterProvider).valueOrNull;
     final list =
         reciters
             .where(
@@ -106,8 +106,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Widget build(BuildContext context) {
     final audio = ref.watch(audioServiceProvider);
     final quran = ref.watch(contentProvider).quran;
-    final reciter = ref.watch(reciterProvider).value;
-    final last = ref.watch(_lastAudioProvider).value?.split(':').map(int.parse).toList();
+    final reciter = ref.watch(reciterProvider).valueOrNull;
+    final last = ref.watch(_lastAudioProvider).valueOrNull?.split(':').map(int.parse).toList();
     return StreamBuilder<AudioStatus>(
       stream: audio.status,
       builder: (context, snap) {
@@ -303,7 +303,7 @@ class KhatmaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(khatmaProvider).value;
+    final plan = ref.watch(khatmaProvider).valueOrNull;
     final now = DateTime.now();
     final options = [(30, context.l.oneMonth), (60, context.l.twoMonths), (180, context.l.sixMonths)];
     return AppScreen(
@@ -349,8 +349,8 @@ class SavedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bookmarks = ref.watch(bookmarksProvider).value ?? const [];
-    final notes = ref.watch(notesProvider).value ?? const [];
+    final bookmarks = ref.watch(bookmarksProvider).valueOrNull ?? const [];
+    final notes = ref.watch(notesProvider).valueOrNull ?? const [];
     return AppScreen(
       title: context.l.savedTitle,
       children: [

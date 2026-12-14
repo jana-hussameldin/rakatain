@@ -6,6 +6,8 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/data/broadcasts.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/platform/reminders.dart';
+import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/onboarding/sign_in.dart';
 import 'package:rakatain/features/prayer/permissions_screen.dart';
@@ -66,7 +68,7 @@ class SettingsScreen extends ConsumerWidget {
       (Ic.library, context.l.ourSources, () => context.push('/settings/sources')),
       (Ic.userRound, context.l.accountLabel, () => context.push('/settings/account')),
       (Ic.messageCircle, context.l.settingsMessages, () => context.push('/messages')),
-      if (ref.watch(isAdminProvider).value ?? false)
+      if (ref.watch(isAdminProvider).valueOrNull ?? false)
         (Ic.send, context.l.settingsBroadcast, () => context.push('/admin/broadcast')),
     ];
     return AppScreen(
@@ -115,21 +117,23 @@ class NotificationSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(_notifPrefsProvider).value;
+    final p = ref.watch(_notifPrefsProvider).valueOrNull;
     if (p == null) return const LoadingScreen();
     final store = ref.read(storeProvider);
     final reminders = ref.read(remindersProvider);
     return AppScreen(
       title: context.l.notifQuiet,
       rafiq: false,
+      trailing: BarIcon(Ic.plus, label: context.l.customAdd, onTap: () => addCustomReminder(context, ref)),
       children: [
+        const _CustomReminders(),
         if (ref.watch(webRemindersAvailableProvider))
           OptionTile(
             context.l.pushToggle,
             sub: context.l.pushBody,
             multi: true,
-            selected: ref.watch(webRemindersOnProvider).value ?? false,
-            onTap: () => setWebReminders(context, ref, on: !(ref.read(webRemindersOnProvider).value ?? false)),
+            selected: ref.watch(webRemindersOnProvider).valueOrNull ?? false,
+            onTap: () => setWebReminders(context, ref, on: !(ref.read(webRemindersOnProvider).valueOrNull ?? false)),
           )
         else if (ref.watch(isWebProvider))
           InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoNotifications, size: 10)),
@@ -224,6 +228,140 @@ class NotificationSettingsScreen extends ConsumerWidget {
   }
 }
 
+final _customProvider = storeQuery((s, _) async => CustomReminder.decode(await s.setting(CustomReminder.key)));
+
+Future<void> _saveCustom(WidgetRef ref, AppLocalizations l, List<CustomReminder> list) async {
+  await ref.read(storeProvider).setSetting(CustomReminder.key, list.isEmpty ? null : CustomReminder.encode(list));
+  await ref.read(remindersProvider).planCustom(l);
+}
+
+/// A sheet to write a reminder, pick its time, and say whether it repeats.
+Future<void> addCustomReminder(BuildContext context, WidgetRef ref) async {
+  final l = context.l;
+  final current = ref.read(_customProvider).valueOrNull ?? const <CustomReminder>[];
+  if (current.length >= CustomReminder.limit) {
+    showNote(context, l.customFull);
+    return;
+  }
+  final text = TextEditingController();
+  var time = TimeOfDay.now();
+  var repeat = 'daily';
+  final store = ref.read(storeProvider);
+  final added = await showAppSheet<CustomReminder>(
+    context,
+    (sheet) => StatefulBuilder(
+      builder: (sheet, setSheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(sheet.l.customWhat, size: 13),
+          SizedBox(height: 4.u),
+          TextField(
+            controller: text,
+            maxLength: 120,
+            autofocus: true,
+            decoration: InputDecoration(hintText: sheet.l.customHint),
+          ),
+          SectionLabel(sheet.l.customTime),
+          AppButton(
+            time.format(sheet),
+            icon: Ic.bell,
+            tone: ButtonTone.soft,
+            onTap: () async {
+              final picked = await showTimePicker(context: sheet, initialTime: time);
+              if (picked != null) setSheet(() => time = picked);
+            },
+          ),
+          SizedBox(height: 6.u),
+          Wrap(
+            spacing: 4.u,
+            runSpacing: 5.u,
+            children: [
+              for (final (key, label) in [
+                ('daily', sheet.l.customDaily),
+                ('today', sheet.l.customToday),
+                ('tomorrow', sheet.l.customTomorrow),
+              ])
+                Pill(label, selected: repeat == key, onTap: () => setSheet(() => repeat = key)),
+            ],
+          ),
+          SizedBox(height: 8.u),
+          AppButton(
+            sheet.l.save,
+            onTap: () {
+              final what = text.text.trim();
+              if (what.isEmpty) return;
+              final now = store.now;
+              final date = switch (repeat) {
+                'today' => dateKey(now),
+                'tomorrow' => dateKey(now.add(const Duration(days: 1))),
+                _ => null,
+              };
+              Navigator.pop(sheet, CustomReminder(text: what, minutes: time.hour * 60 + time.minute, date: date));
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+  text.dispose();
+  if (added == null) return;
+  await _saveCustom(ref, l, [...current, added]);
+}
+
+class _CustomReminders extends ConsumerWidget {
+  const _CustomReminders();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(_customProvider).valueOrNull ?? const <CustomReminder>[];
+    final today = dateKey(ref.read(storeProvider).now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(context.l.customTitle),
+        if (list.isEmpty)
+          Pressable(onTap: () => addCustomReminder(context, ref), child: Muted(context.l.customEmpty, size: 9.8))
+        else
+          for (final (i, r) in list.indexed)
+            Padding(
+              padding: EdgeInsets.only(bottom: 5.u),
+              child: AppCard(
+                child: Row(
+                  children: [
+                    FeatureArt(Ic.bell, size: 10),
+                    SizedBox(width: 7.u),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Heading(r.text, size: 10.5),
+                          Muted(
+                            '${TimeOfDay(hour: r.minutes ~/ 60, minute: r.minutes % 60).format(context)} · '
+                            '${r.date == null ? context.l.customDaily : (r.date == today ? context.l.customToday : context.l.customOnce)}',
+                            size: 9,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.l.customDeleted,
+                      icon: Icon(Ic.trash, size: 13.u, color: context.tone.muted),
+                      onPressed: () async {
+                        final l = context.l;
+                        await _saveCustom(ref, l, [...list]..removeAt(i));
+                        if (context.mounted) showNote(context, l.customDeleted);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
 final _displayProvider = storeQuery(
   (s, _) async => (
     theme: await s.setting('theme') ?? 'light',
@@ -236,7 +374,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final d = ref.watch(_displayProvider).value;
+    final d = ref.watch(_displayProvider).valueOrNull;
     final store = ref.read(storeProvider);
     if (d == null) return const LoadingScreen();
     return AppScreen(
@@ -268,7 +406,7 @@ class PrayerSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final place = ref.watch(placeProvider).value;
+    final place = ref.watch(placeProvider).valueOrNull;
     final store = ref.read(storeProvider);
     return AppScreen(
       title: context.l.timesMethod,
@@ -330,8 +468,8 @@ class AccessibilityScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final vibrate = ref.watch(_vibrateProvider).value ?? false;
-    final scale = ref.watch(_displayProvider).value?.scale ?? 1;
+    final vibrate = ref.watch(_vibrateProvider).valueOrNull ?? false;
+    final scale = ref.watch(_displayProvider).valueOrNull?.scale ?? 1;
     final store = ref.read(storeProvider);
     return AppScreen(
       title: context.l.a11yTitle,
@@ -393,7 +531,7 @@ class AccountScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountServiceProvider);
-    final email = ref.watch(_emailProvider).value;
+    final email = ref.watch(_emailProvider).valueOrNull;
     return AppScreen(
       title: context.l.accountLabel,
       rafiq: false,

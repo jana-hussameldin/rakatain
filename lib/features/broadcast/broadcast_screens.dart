@@ -11,7 +11,7 @@ class BroadcastHomeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final item = ref.watch(unseenBroadcastProvider).value;
+    final item = ref.watch(unseenBroadcastProvider).valueOrNull;
     return AnimatedSize(
       duration: Motion.medium,
       curve: Curves.easeOut,
@@ -194,7 +194,7 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final admin = ref.watch(isAdminProvider).value ?? false;
+    final admin = ref.watch(isAdminProvider).valueOrNull ?? false;
     final ready = _body.text.trim().isNotEmpty && !_busy;
     final preview = Broadcast(
       id: 'preview',

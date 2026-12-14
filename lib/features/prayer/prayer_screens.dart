@@ -28,9 +28,9 @@ class WorshipScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(minuteProvider).value ?? DateTime.now();
+    final now = ref.watch(minuteProvider).valueOrNull ?? DateTime.now();
     final schedule = ref.watch(scheduleProvider);
-    final place = ref.watch(placeProvider).value;
+    final place = ref.watch(placeProvider).valueOrNull;
     final day = schedule.day(now);
     final next = schedule.next(now);
     final rows = [
@@ -191,6 +191,19 @@ class QiblaScreen extends ConsumerStatefulWidget {
 
 class _QiblaScreenState extends ConsumerState<QiblaScreen> {
   bool _askedCompass = false;
+  late final Stream<CompassReading>? _readings = ref.read(locationServiceProvider).compass();
+
+  /// The heading the dial shows, unwrapped so that crossing north turns the
+  /// dial a few degrees instead of spinning it all the way round.
+  double? _dial;
+
+  double _follow(double heading) {
+    final last = _dial;
+    if (last == null) return _dial = heading;
+    final step = ((heading - last + 540) % 360) - 180;
+    // Small steps are sensor noise; easing them keeps the needle steady.
+    return _dial = last + (step.abs() < 3 ? step * 0.3 : step);
+  }
 
   Future<void> _allowCompass() async {
     final allowed = await ref.read(locationServiceProvider).allowCompass();
@@ -203,9 +216,8 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
   Widget build(BuildContext context) {
     final location = ref.watch(locationServiceProvider);
     final schedule = ref.watch(scheduleProvider);
-    final place = ref.watch(placeProvider).value;
+    final place = ref.watch(placeProvider).valueOrNull;
     final bearing = schedule.qiblaBearing();
-    final stream = ref.watch(locationServiceProvider).compass();
     return AppScreen(
       title: context.l.qiblaTitle,
       trailing: BarIcon(
@@ -216,10 +228,11 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
       children: [
         Center(child: Pill(context.l.qiblaOffline(place?.city ?? context.l.yourLocation), icon: Ic.mapPin)),
         StreamBuilder<CompassReading>(
-          stream: stream,
+          stream: _readings,
           builder: (context, snapshot) {
             final reading = snapshot.data;
             final heading = reading?.heading;
+            final dial = heading == null ? null : _follow(heading);
             final weak = reading?.accuracy != null && reading!.accuracy! > 25;
             final delta = heading == null ? null : ((bearing - heading + 540) % 360) - 180;
             final aligned = delta != null && delta.abs() <= 4 && !weak;
@@ -230,7 +243,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                   child: Padding(
                     padding: EdgeInsets.all(8.u),
                     child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: heading ?? 0),
+                      tween: Tween(end: dial ?? 0),
                       duration: const Duration(milliseconds: 240),
                       builder:
                           (context, value, _) => CustomPaint(
@@ -515,7 +528,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
   @override
   Widget build(BuildContext context) {
     final days = _range == 0 ? 7 : 30;
-    final logs = ref.watch(_logsProvider(days)).value ?? const <String, PrayerState>{};
+    final logs = ref.watch(_logsProvider(days)).valueOrNull ?? const <String, PrayerState>{};
     final now = DateTime.now();
     final dates = [for (var i = days - 1; i >= 0; i--) now.subtract(Duration(days: i))];
     final schedule = ref.watch(scheduleProvider);
@@ -712,7 +725,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = ref.watch(_progressProvider(const [7, 30, 365][_range])).value;
+    final p = ref.watch(_progressProvider(const [7, 30, 365][_range])).valueOrNull;
     final stats = [
       (p?.fajr ?? 0, context.l.statFajr),
       (p?.onTime ?? 0, context.l.statOnTime),
@@ -813,8 +826,8 @@ class NextStepScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(activeProfileProvider).value?.name;
-    final count = ref.watch(_fajrCountProvider).value ?? 3;
+    final name = ref.watch(activeProfileProvider).valueOrNull?.name;
+    final count = ref.watch(_fajrCountProvider).valueOrNull ?? 3;
     return AppScreen(
       showBar: false,
       rafiq: false,
@@ -897,8 +910,8 @@ class AchievementsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final events =
-        (ref.watch(_todayEventsProvider).value ?? const []).where((e) => e['kind'] != 'app_open').toList();
-    final learned = ref.watch(_learnedProvider).value ?? const <HifzItem>[];
+        (ref.watch(_todayEventsProvider).valueOrNull ?? const []).where((e) => e['kind'] != 'app_open').toList();
+    final learned = ref.watch(_learnedProvider).valueOrNull ?? const <HifzItem>[];
     final quran = ref.watch(contentProvider).quran;
     final bySurah = <int, int>{};
     for (final item in learned) {
@@ -1075,7 +1088,7 @@ class FastingScreen extends ConsumerWidget {
     final tomorrow = now.add(const Duration(days: 1));
     final isSunnah = tomorrow.weekday == DateTime.monday || tomorrow.weekday == DateTime.thursday;
     final day = schedule.day(tomorrow);
-    final planned = ref.watch(_fastPlanProvider).value == dateKey(tomorrow);
+    final planned = ref.watch(_fastPlanProvider).valueOrNull == dateKey(tomorrow);
     return AppScreen(
       title: context.l.fastingTitle,
       footer:
@@ -1319,7 +1332,7 @@ class _BarakahScreenState extends ConsumerState<BarakahScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final now = ref.watch(minuteProvider).value ?? DateTime.now();
+    final now = ref.watch(minuteProvider).valueOrNull ?? DateTime.now();
     final next = ref.watch(scheduleProvider).next(now);
     final remaining = _endsAt?.difference(now);
     final active = remaining != null && !remaining.isNegative;

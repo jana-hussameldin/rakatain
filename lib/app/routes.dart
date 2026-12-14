@@ -30,6 +30,7 @@ import 'package:rakatain/features/test/meaning_quiz.dart';
 import 'package:rakatain/features/tools/circle_screens.dart';
 import 'package:rakatain/features/tools/find_screens.dart';
 import 'package:rakatain/features/tools/self_screens.dart';
+import 'package:rakatain/features/tools/tadabbur_screen.dart';
 import 'package:rakatain/features/tools/widget_screen.dart';
 import 'package:rakatain/features/test/test_screens.dart';
 import 'package:rakatain/features/worship/adhkar_screens.dart';
@@ -137,7 +138,8 @@ final appRoutes = <AppRoute>[
   AppRoute('/test', (s) => const TestHomeScreen()),
   AppRoute('/test/meaning', (s) => const MeaningPickScreen()),
   AppRoute('/test/meaning/:s', (s) => MeaningQuizScreen(surah: s.pi('s'))),
-  AppRoute('/test/quiz', (s) => QuizScreen(retry: s.q('retry') == '1')),
+  AppRoute('/test/topics', (s) => const QuizTopicsScreen()),
+  AppRoute('/test/quiz', (s) => QuizScreen(retry: s.q('retry') == '1', subject: s.q('topic'))),
   AppRoute('/test/surah', (s) => SurahTestScreen(surah: s.qi('surah') ?? 67)),
   AppRoute('/test/recite', (s) => ReciteScreen(surah: s.qi('surah') ?? 67, ayah: s.qi('ayah') ?? 1)),
   AppRoute(
@@ -196,6 +198,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/strengths', (s) => const StrengthsScreen()),
   AppRoute('/search', (s) => const AppSearchScreen()),
   AppRoute('/identify', (s) => const IdentifyScreen()),
+  AppRoute('/tadabbur', (s) => const TadabburScreen()),
   AppRoute('/similar', (s) => SimilarScreen(surah: s.qi('surah'), ayah: s.qi('ayah'))),
   AppRoute('/sleep', (s) => const SleepScreen()),
   AppRoute('/mode/:part', (s) => DaypartModeScreen(part: s.p('part'))),

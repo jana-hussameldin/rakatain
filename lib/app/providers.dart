@@ -82,7 +82,7 @@ final placeProvider = FutureProvider<SavedPlace?>((ref) async {
 });
 
 final scheduleProvider = Provider<PrayerSchedule>((ref) {
-  final place = ref.watch(placeProvider).value;
+  final place = ref.watch(placeProvider).valueOrNull;
   return PrayerSchedule(place?.point ?? cairo, method: place?.method ?? CalcMethod.egyptian);
 });
 
