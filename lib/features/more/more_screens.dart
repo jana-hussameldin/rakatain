@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/data/broadcasts.dart';
 import 'package:rakatain/core/db/local_db.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/hijri.dart';
@@ -96,9 +97,13 @@ class MoreScreen extends ConsumerWidget {
         (context.l.settingsTitle, () => go('/settings')),
       ]),
     ];
+    final admin = ref.watch(isAdminProvider).valueOrNull ?? false;
     return AppScreen(
       back: false,
       title: context.l.tabMore,
+      trailing: admin
+          ? BarIcon(Ic.plus, label: context.l.settingsBroadcast, onTap: () => context.push('/admin/broadcast'))
+          : null,
       children: [
         Pressable(
           onTap: () => go('/search'),

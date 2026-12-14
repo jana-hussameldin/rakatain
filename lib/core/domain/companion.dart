@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/hijri.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
@@ -86,7 +87,13 @@ class CompanionPlanner {
       final titles = (_slots[slot]['titles'] as List).cast<String>();
       final title = _pick(titles, n + salt);
       out.add(
-        CompanionNotice(at: at, slot: slot, title: suffix == null ? title : '$title · $suffix', body: body, route: route),
+        CompanionNotice(
+          at: _fixed.contains(slot) ? at : at.add(Duration(minutes: _drift(n, slot))),
+          slot: slot,
+          title: suffix == null ? title : '$title · $suffix',
+          body: body,
+          route: route,
+        ),
       );
     }
 
@@ -129,6 +136,18 @@ class CompanionPlanner {
           .replaceAll('{surah}', surahName(surah))
           .replaceAll('{minutes}', toArabicDigits(minutesFor(surahWords(surah))));
       add('surah', noon, _withFacts(line, surah), '/mushaf?surah=$surah&visit=1');
+    }
+
+    if (!friday) {
+      // A daily word on sending blessings on the Prophet ﷺ, between noon and asr.
+      final blessing = hadith(_slots['salawatDaily']['hadith'] as String);
+      final line = body('salawatDaily');
+      add(
+        'salawatDaily',
+        times.asr.subtract(const Duration(minutes: 55)),
+        line.contains('{src}') ? line.replaceAll('{src}', blessing?.source ?? '') : line,
+        '/adhkar/salawat',
+      );
     }
 
     add('evening', times.asr.add(const Duration(minutes: 25)), body('evening'), '/adhkar/evening');
@@ -304,7 +323,34 @@ class CompanionPlanner {
   static String _withSource(String line, CompanionHadith? source) =>
       source == null ? line : '$line\n(${source.source})';
 
-  static String _pick(List<String> list, int n) => list[n % list.length];
+  /// Slots whose time carries meaning (the last hour of Friday, the night's
+  /// last third) keep it exactly; the rest move a little from day to day.
+  static const _fixed = {'jumuaHour', 'jumuaLast', 'night', 'qiyam'};
+
+  /// Up to a quarter of an hour either way, different each day and for each slot.
+  static int _drift(int day, String slot) {
+    final seed = slot.codeUnits.fold(day * 31, (a, c) => (a * 17 + c) & 0x7fffffff);
+    return Random(seed).nextInt(31) - 15;
+  }
+
+  /// Walks a list in a fresh shuffled order each round, so the same line does
+  /// not come back on fixed days and two lists of the same length do not move
+  /// in step. A round never starts with the line the previous one ended on.
+  static String _pick(List<String> list, int n) {
+    if (list.length < 3) return list[n % list.length];
+    List<int> order(int round) {
+      final seed = list.first.codeUnits.fold(round * 7919 + list.length, (a, c) => (a * 31 + c) & 0x7fffffff);
+      return List.generate(list.length, (i) => i)..shuffle(Random(seed));
+    }
+
+    final round = n ~/ list.length;
+    final current = order(round);
+    if (round > 0 && current.first == order(round - 1).last) {
+      final first = current.removeAt(0);
+      current.insert(1, first);
+    }
+    return list[current[n % list.length]];
+  }
 
   static DateTime _later(DateTime a, DateTime b) => a.isAfter(b) ? a : b;
 

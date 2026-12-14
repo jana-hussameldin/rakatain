@@ -190,6 +190,10 @@ abstract interface class PushService {
   /// Ends the subscription; returns null when there was nothing to end.
   Future<String?> unsubscribe();
 
+  /// Ties this device to the signed-in account, so a message addressed to
+  /// that account reaches it.
+  Future<void> identify(String userId);
+
   String get timeZone;
 }
 
@@ -201,6 +205,8 @@ class NoPushService implements PushService {
   Future<String?> subscribe(String publicKey) async => null;
   @override
   Future<String?> unsubscribe() async => null;
+  @override
+  Future<void> identify(String userId) async {}
   @override
   String get timeZone => '';
 }

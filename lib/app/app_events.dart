@@ -161,6 +161,10 @@ class AppEvents {
   /// Accounts made before the name and phone were asked for get them here.
   Future<void> _shareContact(AppStore store) async {
     final account = _container.read(accountServiceProvider);
+    final id = account.userId;
+    if (account.status == AccountStatus.signedIn && id != null) {
+      unawaited(_container.read(pushServiceProvider).identify(id));
+    }
     final name = (await store.adultProfile())?.name;
     if (account.status != AccountStatus.signedIn || name == null || name.isEmpty) return;
     await account.saveContact(name: name, phone: await store.setting('phone') ?? '');

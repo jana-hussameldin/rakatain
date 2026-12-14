@@ -5,7 +5,8 @@ import { admin, caller, json, scrub } from "../_shared/http.ts";
 //
 // Secrets: RESEND_API_KEY and BROADCAST_FROM (e.g. "ركعتين <hello@your-domain>").
 // Without them the broadcast is still published in the app and the reply says
-// that no email was sent.
+// that no email was sent. ONESIGNAL_APP_ID and ONESIGNAL_API_KEY add a push
+// notification: to every subscriber, or to the one reader it is addressed to.
 
 const MAX_BODY = 1200;
 const BATCH = 100;
@@ -17,6 +18,7 @@ type Body = {
   body?: string;
   source?: string;
   email?: boolean;
+  to?: string;
   receive?: boolean;
 };
 
@@ -46,11 +48,14 @@ Deno.serve(async (req) => {
   const kind = input?.kind === "message" ? "message" : "dua";
   const title = input?.title?.trim().slice(0, 80) || null;
   const source = input?.source?.trim().slice(0, 160) || null;
-  const wantsEmail = input?.email === true;
+  const to = input?.to?.trim().toLowerCase() || "";
+  const recipient = to ? await userByEmail(db, to) : null;
+  if (to && !recipient) return json({ error: "recipient" }, 404);
+  const wantsEmail = input?.email === true && !recipient;
 
   const inserted = await db
     .from("broadcasts")
-    .insert({ kind, title, body: text, source, by_email: wantsEmail, created_by: user.id })
+    .insert({ kind, title, body: text, source, by_email: wantsEmail, created_by: user.id, to_user: recipient })
     .select("id, created_at")
     .single();
   if (inserted.error) return json({ error: "insert" }, 500);
@@ -72,8 +77,50 @@ Deno.serve(async (req) => {
         .eq("id", inserted.data.id);
     }
   }
-  return json({ id: inserted.data.id, emailed, email: emailStatus });
+  const pushed = await sendPush({ title, body: text, kind }, recipient);
+  return json({ id: inserted.data.id, emailed, email: emailStatus, push: pushed });
 });
+
+async function userByEmail(db: ReturnType<typeof admin>, email: string): Promise<string | null> {
+  for (let page = 1; ; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !data.users.length) return null;
+    const hit = data.users.find((u) => u.email?.toLowerCase() === email);
+    if (hit) return hit.id;
+    if (data.users.length < 1000) return null;
+  }
+}
+
+// The app signs each browser in to OneSignal with the reader's account id,
+// so one reader can be reached by that id.
+async function sendPush(
+  m: { title: string | null; body: string; kind: string },
+  recipient: string | null,
+): Promise<string> {
+  const appId = Deno.env.get("ONESIGNAL_APP_ID");
+  const key = Deno.env.get("ONESIGNAL_API_KEY");
+  if (!appId || !key) return "not_configured";
+  const audience = recipient
+    ? { include_aliases: { external_id: [recipient] } }
+    : { included_segments: ["Total Subscriptions"] };
+  const heading = m.title ?? (m.kind === "dua" ? "دعوة من ركعتين" : "رسالة من ركعتين");
+  const content = m.body.slice(0, 300);
+  const res = await fetch("https://api.onesignal.com/notifications?c=push", {
+    method: "POST",
+    headers: { authorization: `Key ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      app_id: appId,
+      target_channel: "push",
+      ...audience,
+      headings: { en: heading, ar: heading },
+      contents: { en: content, ar: content },
+      url: "https://rakatain-website.vercel.app/#/messages",
+    }),
+  });
+  if (res.ok) return "sent";
+  console.error("onesignal", res.status, scrub(await res.text()));
+  return "failed";
+}
 
 async function sendEmails(
   db: ReturnType<typeof admin>,

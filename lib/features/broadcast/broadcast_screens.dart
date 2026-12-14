@@ -100,8 +100,12 @@ class MessagesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(broadcastsProvider);
     final offline = ref.watch(accountServiceProvider).status == AccountStatus.offline;
+    final admin = ref.watch(isAdminProvider).valueOrNull ?? false;
     return AppScreen(
       title: context.l.messagesTitle,
+      trailing: admin
+          ? BarIcon(Ic.plus, label: context.l.settingsBroadcast, onTap: () => context.push('/admin/broadcast'))
+          : null,
       children: [
         if (offline)
           EmptyNote(context.l.messagesOffline, icon: Ic.messageCircle)
@@ -132,6 +136,7 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
   final _body = TextEditingController();
   final _source = TextEditingController();
   final _title = TextEditingController();
+  final _to = TextEditingController();
   String _kind = 'dua';
   bool _email = false;
   bool _busy = false;
@@ -141,6 +146,7 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
     _body.dispose();
     _source.dispose();
     _title.dispose();
+    _to.dispose();
     super.dispose();
   }
 
@@ -153,7 +159,12 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
         children: [
           Heading(l.broadcastConfirmTitle),
           SizedBox(height: 6.u),
-          Body(_email ? l.broadcastConfirmEmail : l.broadcastConfirmApp, size: 10),
+          Body(
+            _to.text.trim().isNotEmpty
+                ? l.broadcastConfirmOne(_to.text.trim())
+                : (_email ? l.broadcastConfirmEmail : l.broadcastConfirmApp),
+            size: 10,
+          ),
           SizedBox(height: 10.u),
           AppButton(l.broadcastSend, onTap: () => Navigator.of(sheet).pop(true)),
           SizedBox(height: 6.u),
@@ -172,12 +183,17 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
         'body': _body.text.trim(),
         'source': _source.text.trim(),
         'email': _email,
+        'to': _to.text.trim(),
       });
     } on Exception {
       res = null;
     }
     if (!mounted) return;
     setState(() => _busy = false);
+    if (res != null && res['error'] == 'recipient') {
+      showNote(context, l.broadcastNoSuchUser);
+      return;
+    }
     if (res == null || res['id'] == null) {
       showNote(context, l.broadcastFailed);
       return;
@@ -227,6 +243,14 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
             ),
           ],
         ),
+        TextField(
+          controller: _to,
+          keyboardType: TextInputType.emailAddress,
+          textDirection: TextDirection.ltr,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(hintText: context.l.broadcastToHint),
+        ),
+        Muted(context.l.broadcastToNote, size: 9),
         TextField(
           controller: _title,
           maxLength: 80,

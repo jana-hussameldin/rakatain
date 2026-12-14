@@ -67,7 +67,7 @@ void main() {
 
   test('a weekday is spread through the day, never more than about four hours apart while awake', () {
     final day = plan(DateTime(2026, 12, 7));
-    expect(day.map((n) => n.slot).toList(), ['morning', 'dhikr', 'surah', 'evening', 'hadith', 'mulk', 'sleep', 'night']);
+    expect(day.map((n) => n.slot).toList(), ['morning', 'dhikr', 'surah', 'salawatDaily', 'evening', 'hadith', 'mulk', 'sleep', 'night']);
     final mulk = day.firstWhere((n) => n.slot == 'mulk');
     expect(mulk.route, '/mushaf?surah=67&visit=1');
     expect(mulk.at.isBefore(day.firstWhere((n) => n.slot == 'sleep').at), isTrue);

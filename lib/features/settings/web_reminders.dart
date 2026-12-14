@@ -39,6 +39,8 @@ Future<void> setWebReminders(BuildContext context, WidgetRef ref, {required bool
         return;
       }
       await store.setSetting(_onKey, '1');
+      final user = ref.read(accountServiceProvider).userId;
+      if (user != null) unawaited(push.identify(user));
       // Hands the reminder plan to the newly subscribed browser.
       unawaited(ref.read(remindersProvider).replanAll(ref.read(scheduleProvider), l));
       if (context.mounted && !quiet) showNote(context, l.pushOn);

@@ -2693,7 +2693,7 @@
   "broadcastPreviewEmpty": "سيظهر النص هنا",
   "broadcastSend": "أرسل",
   "broadcastConfirmTitle": "إرسالها إلى الجميع؟",
-  "broadcastConfirmApp": "ستظهر لجميع المستخدمين في التطبيق، ولن تستطيع سحبها منهم.",
+  "broadcastConfirmApp": "ستظهر لجميع المستخدمين في التطبيق وتصلهم إشعارًا على أجهزتهم، ولن تستطيع سحبها منهم.",
   "broadcastConfirmEmail": "ستظهر لجميع المستخدمين في التطبيق، وتُرسل بالبريد الإلكتروني أيضًا. البريد المرسل لا يُسترجع.",
   "broadcastFailed": "لم تُرسل. تأكد من الاتصال بالإنترنت ومن أن حسابك مشرف.",
   "broadcastSent": "أُرسلت إلى الجميع.",
@@ -2708,7 +2708,7 @@
   "broadcastSentNoEmail": "أُرسلت في التطبيق. البريد الإلكتروني غير مفعّل على الخادم بعد.",
   "broadcastNotAdmin": "هذه الشاشة للمشرفين فقط.",
   "settingsMessages": "الرسائل",
-  "settingsBroadcast": "أرسل إلى الجميع",
+  "settingsBroadcast": "أرسل دعاءً أو رسالة",
   "emailPrefTitle": "رسائل البريد الإلكتروني",
   "emailPrefSub": "تصلك الدعوات المرسلة للجميع على بريدك الإلكتروني أيضًا",
   "settingsOffline": "القرآن دون إنترنت",
@@ -3294,5 +3294,16 @@
   "storyChaptersIntro": "القصة كما حكاها القرآن، فصلًا فصلًا، ومع كل فصل آياته.",
   "catIstighfar": "ورد الاستغفار",
   "catSalawat": "ورد الصلاة على النبي",
-  "catTasbih": "ورد التسبيح"
+  "catTasbih": "ورد التسبيح",
+  "broadcastToHint": "إلى (اختياري): إيميل شخص معيّن",
+  "broadcastToNote": "اتركه فارغًا ليصل للجميع. وإن كتبت إيميل مستخدم في التطبيق وصل له وحده، في صندوق رسائله وإشعارًا على جهازه.",
+  "broadcastNoSuchUser": "لا يوجد مستخدم في التطبيق بهذا الإيميل",
+  "broadcastConfirmOne": "ستصل الرسالة إلى {email} وحده، في صندوق رسائله وإشعارًا على جهازه.",
+  "@broadcastConfirmOne": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  }
 }

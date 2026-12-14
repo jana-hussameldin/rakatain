@@ -296,6 +296,14 @@
             });
           }).catch(function () { return ''; });
         },
+        // Ties this browser to the reader's account, so a message meant for
+        // them alone can reach every browser they use.
+        identify: function (id) {
+          if (!configured || !id || !('Notification' in window) || Notification.permission !== 'granted') return Promise.resolve('');
+          return sdk().then(function (OneSignal) { return OneSignal.login(id); })
+            .then(function () { return 'ok'; })
+            .catch(function () { return ''; });
+        },
         timeZone: function () {
           try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; }
         }

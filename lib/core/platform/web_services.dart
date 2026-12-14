@@ -432,6 +432,12 @@ class WebPushService implements PushService {
   }
 
   @override
+  Future<void> identify(String userId) async {
+    final bridge = _pushBridge;
+    if (bridge != null) await bridge.identify(userId.toJS).toDart;
+  }
+
+  @override
   String get timeZone => _pushBridge?.timeZone().toDart ?? '';
 }
 
@@ -443,6 +449,7 @@ extension type _PushBridge(JSObject _) implements JSObject {
   external JSPromise<JSString> subscribe();
   external JSPromise<JSString> unsubscribe();
   external JSPromise<JSString> subscription();
+  external JSPromise<JSString> identify(JSString id);
   external JSString timeZone();
 }
 
