@@ -195,7 +195,8 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
       return;
     }
     if (res == null || res['id'] == null) {
-      showNote(context, l.broadcastFailed);
+      final reason = res?['error'];
+      showNote(context, reason == null ? l.broadcastFailed : l.broadcastFailedWhy('$reason'));
       return;
     }
     ref.invalidate(broadcastsProvider);

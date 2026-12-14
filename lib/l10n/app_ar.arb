@@ -3315,5 +3315,13 @@
         "type": "Object"
       }
     }
+  },
+  "broadcastFailedWhy": "لم تُرسل. السبب من السيرفر: {reason}",
+  "@broadcastFailedWhy": {
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
   }
 }

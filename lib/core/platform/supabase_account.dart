@@ -231,8 +231,15 @@ class SupabaseAccountService implements AccountService {
   @override
   Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false}) async {
     if (!public && status != AccountStatus.signedIn) return null;
-    final res = await _client.functions.invoke(name, body: body);
-    return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
+    try {
+      final res = await _client.functions.invoke(name, body: body);
+      return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
+    } on FunctionException catch (e) {
+      // A refusal from the function comes back as data, so callers can say why.
+      final details = e.details;
+      final reason = details is Map && details['error'] != null ? '${details['error']}' : '${e.status}';
+      return {'error': reason, 'status': e.status};
+    }
   }
 }
 
