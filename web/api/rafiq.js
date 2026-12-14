@@ -12,20 +12,20 @@
 // exist for this key rests for a day. GET /api/rafiq reports, per model, what
 // the providers answer right now, without revealing any key.
 
+// Google retires model names over time; the error for a retired one names its
+// successor. The "-latest" aliases follow the newest model of each size.
 const GEMINI_MODELS = list(process.env.GEMINI_MODELS, [
+  "gemini-3.8-flash",
   "gemini-flash-latest",
-  "gemini-2.5-flash",
+  "gemini-3.5-flash-lite",
   "gemini-flash-lite-latest",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
 ]);
 const GROQ_MODELS = list(process.env.GROQ_MODELS, ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]);
 
 const DAILY_LIMIT = 80;
 const MAX_TEXT = 800;
 const DEADLINE_MS = 27000;
-const ATTEMPT_MS = 14000;
+const ATTEMPT_MS = 15000;
 const REST_BUSY_MS = 3 * 60_000;
 const REST_GONE_MS = 24 * 3_600_000;
 const MAX_ACTIONS = 2;
@@ -288,21 +288,32 @@ async function groq(model, system, history, text, timeout) {
   }
 }
 
-// Opening /api/rafiq in a browser shows which keys are set and how each model
-// answers a one-word prompt right now.
+// Opening /api/rafiq in a browser shows which keys are set, how each model
+// answers a one-word prompt right now, and how long it took.
 async function health() {
   const out = { gemini: Boolean(process.env.GEMINI_API_KEY), groq: Boolean(process.env.GROQ_API_KEY), models: [] };
   const probes = [
     ...(out.gemini ? GEMINI_MODELS.map((m) => ["gemini", m]) : []),
     ...(out.groq ? GROQ_MODELS.map((m) => ["groq", m]) : []),
   ];
-  for (const [provider, model] of probes) {
-    const result =
-      provider === "gemini"
-        ? await gemini(model, "Reply with one word.", [], "ping", 8000, false)
-        : await groq(model, "Reply with one word.", [], "ping", 8000);
-    out.models.push({ provider, model, ok: Boolean(result.answer), status: result.status ?? 200, detail: result.detail || "" });
-  }
+  // All at once, so slow models do not push the check past the time limit.
+  out.models = await Promise.all(
+    probes.map(async ([provider, model]) => {
+      const started = Date.now();
+      const result =
+        provider === "gemini"
+          ? await gemini(model, "Reply with one word.", [], "ping", 25000, false)
+          : await groq(model, "Reply with one word.", [], "ping", 25000);
+      return {
+        provider,
+        model,
+        ok: Boolean(result.answer),
+        ms: Date.now() - started,
+        status: result.status ?? 200,
+        detail: result.detail || "",
+      };
+    }),
+  );
   out.working = out.models.some((m) => m.ok);
   return out;
 }
