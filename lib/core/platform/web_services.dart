@@ -186,7 +186,9 @@ class WebNotificationService implements NotificationService {
     try {
       final response = await http
           .post(
-            Uri.base.resolve('api/notices'),
+            Uri.base.host.endsWith('vercel.app')
+                ? Uri.base.resolve('api/notices')
+                : Uri.parse('https://rakatain-website.vercel.app/api/notices'),
             headers: const {'content-type': 'application/json'},
             body: jsonEncode({
               'subscription': subscription,

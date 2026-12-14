@@ -298,7 +298,7 @@ class RafiqButton extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: [BoxShadow(color: AppColors.phoneShadow, blurRadius: 6, offset: Offset(0, 2))],
         ),
-        child: const Breathing(depth: 0.03, child: RafiqArt()),
+        child: const Breathing(depth: 0.03, child: RafiqArt(size: 37)),
       ),
     ),
   );

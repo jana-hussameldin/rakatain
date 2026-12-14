@@ -65,6 +65,6 @@ class AppGuide {
   }
 
   List<Map<String, String>> get map => [
-    for (final e in entries) {'route': e.route, 'title': e.title},
+    for (final e in entries) {'route': e.route, 'title': e.title, 'about': e.about},
   ];
 }

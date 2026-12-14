@@ -11,6 +11,7 @@ import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/data/broadcasts.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
@@ -19,6 +20,7 @@ import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/rafiq/reader_context.dart';
 import 'package:rakatain/features/worship/content_search.dart';
 
 class _Action {
@@ -41,19 +43,24 @@ class _Message {
 /// deployment answers from itself; the phone apps call the published site.
 const _agentUrl = String.fromEnvironment('RAFIQ_URL', defaultValue: 'https://rakatain-website.vercel.app/api/rafiq');
 
-Uri get _agentEndpoint => kIsWeb ? Uri.base.resolve('api/rafiq') : Uri.parse(_agentUrl);
+/// A copy of the site without the API (such as GitHub Pages) asks the main one.
+Uri get _agentEndpoint =>
+    kIsWeb && Uri.base.host.endsWith('vercel.app') ? Uri.base.resolve('api/rafiq') : Uri.parse(_agentUrl);
 
 /// One answer from the model: text, verses to show from the bundled mushaf,
 /// an in-app route, and the pages the answer was grounded on.
 class _AgentAnswer {
-  const _AgentAnswer(this.reply, this.verses, this.route, this.sources);
+  const _AgentAnswer(this.reply, this.verses, this.routes, this.sources);
 
   factory _AgentAnswer.fromJson(Map<String, dynamic> json) => _AgentAnswer(
     json['reply'] as String,
     [
       for (final v in (json['verses'] as List? ?? const []).cast<List<dynamic>>()) (v[0] as int, v[1] as int),
     ],
-    json['route'] as String?,
+    [
+      ...(json['actions'] as List? ?? const []).cast<String>(),
+      if (json['actions'] == null && json['route'] is String) json['route'] as String,
+    ],
     [
       for (final s in (json['sources'] as List? ?? const []).cast<Map<String, dynamic>>())
         (s['title'] as String, s['url'] as String),
@@ -62,7 +69,10 @@ class _AgentAnswer {
 
   final String reply;
   final List<(int, int)> verses;
-  final String? route;
+
+  /// Screens that help act on the answer, offered as buttons and never opened
+  /// on their own.
+  final List<String> routes;
   final List<(String, String)> sources;
 }
 
@@ -108,6 +118,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   bool _thinking = false;
   bool _talking = false;
   Timer? _talkTimer;
+
+  /// Why the last model call failed, kept only for admins.
+  String? _failure;
 
   RafiqMood get _mood => _listening
       ? RafiqMood.listening
@@ -155,14 +168,62 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     });
   }
 
+  /// Every message is answered by the model first, so Rafiq replies to what
+  /// was actually said. Only a few things stay on the device: a call for help,
+  /// logging a prayer, and short explicit commands such as "open Ya-Sin". When
+  /// the model cannot be reached, the on-device answers take over.
   Future<void> _send(String raw) async {
     final text = raw.trim();
     if (text.isEmpty) return;
     _input.clear();
     _add(_Message.mine(text));
     final intent = ref.read(rafiqMatcherProvider).match(text);
+    if (_local.contains(intent.type) || (_commands.contains(intent.type) && _isCommand(text))) {
+      if (await _assist(intent, text)) return;
+      return _respond(intent, text);
+    }
+    final answer = await _fetchAgent(text);
+    if (!mounted) return;
+    if (answer != null) return _showAgent(answer);
     if (await _assist(intent, text)) return;
-    await _respond(intent, text);
+    if (_seeksRuling(text)) return _referToScholars();
+    await _respond(intent, text, askedModel: true);
+  }
+
+  /// Handled on the device whatever the network: safety and the reader's own log.
+  static const _local = {RafiqIntentType.distress, RafiqIntentType.logPrayer};
+
+  /// Commands that open a screen, done at once when they are said briefly.
+  static const _commands = {
+    RafiqIntentType.openSurah,
+    RafiqIntentType.openPage,
+    RafiqIntentType.adhkar,
+    RafiqIntentType.qibla,
+    RafiqIntentType.prayerTimes,
+  };
+
+  static bool _isCommand(String text) => text.split(RegExp(r'\s+')).length <= 4;
+
+  bool _seeksRuling(String text) {
+    final words = ref.read(contentProvider).rafiqLexicon['ruling'];
+    return words is List && words.cast<String>().any(normalizeArabic(text).contains);
+  }
+
+  /// When no model answers a question about a ruling, the reader is pointed
+  /// to the scholars rather than left with a guess.
+  void _referToScholars() {
+    final admin = _failure;
+    _add(
+      _Message.reply(
+        context.l.rafiqAskScholars,
+        extra: admin == null ? null : Muted(context.l.rafiqDiagnostic(admin), size: 8.4),
+        actions: [
+          _Action(context.l.callAzhar, () => ref.read(externalServiceProvider).call('19906')),
+          _Action(context.l.callIfta, () => ref.read(externalServiceProvider).call('107')),
+          _Action(context.l.askTitle, () => context.push('/ask')),
+        ],
+      ),
+    );
   }
 
   static const _private = {
@@ -252,19 +313,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return best;
   }
 
-  /// Intents whose trigger words also open real questions ("what does the
-  /// verse that says ... mean", "a dua for ..."). A sentence longer than the
-  /// bare command goes to the model first; the local answer is the fallback.
-  static const _questionShaped = {RafiqIntentType.explain, RafiqIntentType.dua};
-
-  Future<void> _respond(RafiqIntent intent, String text) async {
+  Future<void> _respond(RafiqIntent intent, String text, {bool askedModel = false}) async {
     final quran = ref.read(contentProvider).quran;
     final store = ref.read(storeProvider);
-    if (_questionShaped.contains(intent.type) && text.trim().split(RegExp(r'\s+')).length > 3) {
-      final answer = await _fetchAgent(text);
-      if (!mounted) return;
-      if (answer != null) return _showAgent(answer);
-    }
     switch (intent.type) {
       case RafiqIntentType.openSurah:
         final s = quran.surah(intent.surah!);
@@ -373,6 +424,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           _Message.reply(
             context.l.rafiqNoFatwa,
             actions: [
+              _Action(context.l.callAzhar, () => ref.read(externalServiceProvider).call('19906')),
               _Action(context.l.callIfta, () => ref.read(externalServiceProvider).call('107')),
               _Action(context.l.askTitle, () => context.push('/ask')),
             ],
@@ -408,7 +460,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           _Message.reply(context.l.rafiqYes, actions: [_Action(context.l.namesTitle, () => context.push('/names'))]),
         );
       case RafiqIntentType.unknown:
-        await _askGateway(text);
+        await _askGateway(text, askedModel: askedModel);
     }
   }
 
@@ -467,20 +519,22 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
   /// Free questions go to the server gateway with identifiers removed, only if
   /// the user allowed it. The answer may reference content ids, never quote text.
-  Future<void> _askGateway(String text) async {
-    // The model reads the whole question, so it answers first; its verses
-    // are shown from the bundled mushaf. The curated subjects, matched on
-    // single words, answer when the model cannot be reached or is turned off.
+  Future<void> _askGateway(String text, {bool askedModel = false}) async {
+    // The curated subjects, matched on single words, answer when the model
+    // cannot be reached or is turned off.
     final local = (await ref.read(localAnswererProvider.future)).answer(text);
     if (!mounted) return;
-    final answer = await _fetchAgent(text);
-    if (!mounted) return;
-    if (answer != null) return _showAgent(answer);
+    if (!askedModel) {
+      final answer = await _fetchAgent(text);
+      if (!mounted) return;
+      if (answer != null) return _showAgent(answer);
+    }
     if (local.subject != null || !local.isEmpty) return _showLocal(local);
     if (_showSearch(text)) return;
     _add(
       _Message.reply(
         context.l.rafiqNotFound,
+        extra: _failure == null ? null : Muted(context.l.rafiqDiagnostic(_failure!), size: 8.4),
         actions: [
           // Outside sources are the reader's call: it opens their browser,
           // and the reply says plainly the results were not reviewed here.
@@ -497,27 +551,35 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
   /// The model's answer, or null when it is turned off or cannot be reached.
   Future<_AgentAnswer?> _fetchAgent(String text) async {
+    _failure = null;
     if (!await ref.read(storeProvider).flag('rafiq_ai', fallback: true) || !mounted) return null;
     setState(() => _thinking = true);
     _AgentAnswer? answer;
+    String? reason;
     try {
       final guide = await ref.read(guideProvider.future);
+      final me = await describeReader(ref);
       final history = [
-        for (final m in _messages.reversed.skip(1).take(6).toList().reversed) {'mine': m.mine, 'text': m.text},
+        for (final m in _messages.reversed.skip(1).take(8).toList().reversed) {'mine': m.mine, 'text': m.text},
       ];
       final response = await http
           .post(
             _agentEndpoint,
             headers: const {'content-type': 'application/json'},
-            body: jsonEncode({'text': scrubPersonalData(text), 'history': history, 'map': guide.map}),
+            body: jsonEncode({'text': scrubPersonalData(text), 'history': history, 'map': guide.map, 'me': me}),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 32));
+      final body = utf8.decode(response.bodyBytes);
       if (response.statusCode == 200) {
-        answer = _AgentAnswer.fromJson(jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>);
+        answer = _AgentAnswer.fromJson(jsonDecode(body) as Map<String, dynamic>);
+      } else {
+        reason = '${response.statusCode} ${body.length > 220 ? body.substring(0, 220) : body}';
       }
-    } on Object {
-      answer = null;
+    } on Object catch (error) {
+      reason = '$error';
     }
+    // The reason a model did not answer is shown to admins only, to diagnose.
+    if (reason != null && (ref.read(isAdminProvider).valueOrNull ?? false)) _failure = reason;
     if (mounted) setState(() => _thinking = false);
     return answer;
   }
@@ -530,7 +592,6 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         if (quran.isValid(surah, ayah)) (surah, ayah),
     ];
     final guide = ref.read(guideProvider).valueOrNull;
-    final target = guide?.entries.where((e) => e.route == answer.route).firstOrNull;
     final sources = answer.sources;
     _add(
       _Message.reply(
@@ -560,7 +621,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 ],
               ),
         actions: [
-          if (target != null) _Action(target.title, () => _visit(target.route)),
+          for (final route in answer.routes)
+            if (guide?.entries.where((e) => e.route == route).firstOrNull case final entry?)
+              _Action(entry.title, () => _visit(entry.route)),
         ],
       ),
     );
