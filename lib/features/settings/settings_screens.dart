@@ -410,14 +410,17 @@ class AccountScreen extends ConsumerWidget {
               if (context.mounted) showNote(context, context.l.verified);
             },
           ),
+        if (account.status == AccountStatus.signedOut) const SocialSignIn(),
         if (account.status == AccountStatus.signedIn) const _EmailPreference(),
         if (account.status == AccountStatus.signedIn)
           AppButton(
             context.l.signOut,
             tone: ButtonTone.outline,
             onTap: () async {
+              // Upload pending changes first: a different account signing in next resets local data.
+              await ref.read(syncServiceProvider).run().timeout(const Duration(seconds: 10), onTimeout: () {});
               await account.signOut();
-              if (context.mounted) context.pop();
+              if (context.mounted) context.go('/signup');
             },
           ),
       ],
