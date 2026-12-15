@@ -23,6 +23,12 @@ class OfflineAccountService implements AccountService {
   @override
   Future<CodeResult> signInWithPassword(String email, String password) async => CodeResult.failed;
   @override
+  Future<bool> sendPasswordReset(String email) async => false;
+  @override
+  Future<bool> updatePassword(String password) async => false;
+  @override
+  Stream<void> get passwordRecovery => const Stream.empty();
+  @override
   Future<void> saveContact({required String name, required String phone}) async {}
   @override
   Future<bool> signInWithGoogle() async => false;
@@ -145,6 +151,30 @@ class SupabaseAccountService implements AccountService {
       return CodeResult.failed;
     }
   }
+
+  @override
+  Future<bool> sendPasswordReset(String email) async {
+    try {
+      await _client.auth.resetPasswordForEmail(email, redirectTo: _redirect);
+      return true;
+    } on Exception {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> updatePassword(String password) async {
+    try {
+      await _client.auth.updateUser(UserAttributes(password: password));
+      return true;
+    } on Exception {
+      return false;
+    }
+  }
+
+  @override
+  Stream<void> get passwordRecovery =>
+      _client.auth.onAuthStateChange.where((s) => s.event == AuthChangeEvent.passwordRecovery);
 
   @override
   Future<void> saveContact({required String name, required String phone}) async {

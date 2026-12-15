@@ -262,6 +262,20 @@ class _EmailPasswordFormState extends ConsumerState<EmailPasswordForm> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Future<void> _forgot() async {
+    final email = _email.text.trim().toLowerCase();
+    final l = context.l;
+    if (!_validEmail.hasMatch(email)) {
+      showNote(context, l.passwordForgotEmail);
+      return;
+    }
+    setState(() => _busy = true);
+    final sent = await ref.read(accountServiceProvider).sendPasswordReset(email);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showNote(context, sent ? l.passwordResetSent : l.networkError);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AutofillGroup(
@@ -300,6 +314,7 @@ class _EmailPasswordFormState extends ConsumerState<EmailPasswordForm> {
           ),
           SizedBox(height: 8.u),
           AppButton(context.l.signIn, busy: _busy, onTap: _submit),
+          AppButton(context.l.passwordForgot, tone: ButtonTone.text, onTap: _busy ? null : _forgot),
         ],
       ),
     );
@@ -400,4 +415,55 @@ class _SocialSignInState extends ConsumerState<SocialSignIn> {
       ],
     );
   }
+}
+
+/// Reached from a password reset link: the reader is signed in and picks a
+/// new password.
+class ResetPasswordScreen extends ConsumerStatefulWidget {
+  const ResetPasswordScreen({super.key});
+
+  @override
+  ConsumerState<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+}
+
+class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
+  final _password = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l = context.l;
+    if (_password.text.length < 6) {
+      showNote(context, l.passwordShort);
+      return;
+    }
+    setState(() => _busy = true);
+    final saved = await ref.read(accountServiceProvider).updatePassword(_password.text);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showNote(context, saved ? l.passwordChanged : l.networkError);
+    if (saved) context.go('/home');
+  }
+
+  @override
+  Widget build(BuildContext context) => AppScreen(
+    title: context.l.passwordNewTitle,
+    children: [
+      Muted(context.l.passwordNewBody, size: 10),
+      TextField(
+        controller: _password,
+        obscureText: true,
+        autofillHints: const [AutofillHints.newPassword],
+        textDirection: TextDirection.ltr,
+        onSubmitted: (_) => _save(),
+        decoration: InputDecoration(hintText: context.l.passwordHint, hintTextDirection: TextDirection.rtl),
+      ),
+      AppButton(context.l.save, busy: _busy, onTap: _save),
+    ],
+  );
 }

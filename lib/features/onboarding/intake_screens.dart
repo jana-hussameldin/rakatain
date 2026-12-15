@@ -7,9 +7,13 @@ import 'package:rakatain/core/ui/ui.dart';
 
 /// Screens 6 and 7: the short core questions, ending with the first plan.
 class IntakeScreen extends ConsumerStatefulWidget {
-  const IntakeScreen({this.single = false, super.key});
+  const IntakeScreen({this.single = false, this.edit = false, super.key});
 
   final bool single;
+
+  /// Opened to change the plan: earlier answers are filled in and the
+  /// encouragement after the first question is not shown again.
+  final bool edit;
 
   @override
   ConsumerState<IntakeScreen> createState() => _IntakeScreenState();
@@ -20,6 +24,30 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
   String? _prayer;
   String? _goal;
   int? _minutes;
+  String? _slot;
+
+  /// The slot question comes from the longer sign-up set, where the plan reads it.
+  static const _slotPart = 'signup';
+  static const _slotIndex = 5;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    final store = ref.read(storeProvider);
+    final core = await store.answers('core');
+    final signup = await store.answers(_slotPart);
+    if (!mounted) return;
+    setState(() {
+      _prayer = core[0];
+      _goal = core[1];
+      _minutes = int.tryParse(core[2] ?? '');
+      _slot = signup[_slotIndex];
+    });
+  }
 
   Future<void> _skip() async => _advance();
 
@@ -27,20 +55,18 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     final store = ref.read(storeProvider);
     if (_step == 0) {
       if (_prayer != null) await store.saveAnswer('core', 0, _prayer!);
-      setState(() => _step = _prayer == null ? 2 : 1);
+      setState(() => _step = _prayer == null || widget.edit ? 2 : 1);
     } else if (_step == 1) {
       setState(() => _step = 2);
     } else {
       if (_goal != null) await store.saveAnswer('core', 1, _goal!);
       if (_minutes != null) await store.saveAnswer('core', 2, '$_minutes');
+      if (_slot != null) await store.saveAnswer(_slotPart, _slotIndex, _slot!);
       await store.setSetting('next_intake_at', null);
+      // The longer sign-up questions are no longer asked; these answers are enough.
+      await store.setFlag('flow_signup', true);
       if (!mounted) return;
-      final then = widget.single ? '/home' : '/plan';
-      if (await store.flag('flow_signup')) {
-        if (mounted) context.pushReplacement(then);
-      } else {
-        if (mounted) context.pushReplacement('/flow/signup?then=${Uri.encodeComponent(then)}');
-      }
+      context.pushReplacement(widget.single ? '/home' : '/plan');
     }
   }
 
@@ -125,8 +151,25 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
         ],
       ),
       Muted(minutes['hint'] as String, size: 10),
+      if (_slotQuestion() case final slot?) ...[
+        SizedBox(height: 6.u),
+        Heading(slot.text, size: 13),
+        Wrap(
+          spacing: 6.u,
+          runSpacing: 6.u,
+          children: [
+            for (final o in slot.options)
+              Pill(o, size: 11, selected: _slot == o, onTap: () => setState(() => _slot = o)),
+          ],
+        ),
+      ],
     ],
   );
+
+  FlowQuestion? _slotQuestion() {
+    final questions = ref.read(contentProvider).parts[_slotPart]?.questions;
+    return questions != null && questions.length > _slotIndex ? questions[_slotIndex] : null;
+  }
 
   Widget _footer(bool enabled) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -176,7 +219,7 @@ class FirstPlanScreen extends ConsumerWidget {
     if (context.mounted)
       context.push(
         plan.focus == PlanFocus.fajr
-            ? '/flow/alarm?then=${Uri.encodeComponent('/alarm/setup?next=/permissions')}'
+            ? '/alarm/setup?next=/permissions'
             : '/permissions',
       );
   }
@@ -195,7 +238,7 @@ class FirstPlanScreen extends ConsumerWidget {
           AppButton(
             context.l.planEdit,
             tone: ButtonTone.text,
-            onTap: () => context.pushReplacement('/intake'),
+            onTap: () => context.pushReplacement('/intake?edit=1'),
           ),
         ],
       ),

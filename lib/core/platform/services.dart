@@ -269,6 +269,14 @@ abstract interface class AccountService {
   /// address with a different password comes back as [CodeResult.wrong].
   Future<CodeResult> signInWithPassword(String email, String password);
 
+  /// Emails a link that signs the reader in to choose a new password.
+  Future<bool> sendPasswordReset(String email);
+
+  Future<bool> updatePassword(String password);
+
+  /// Fires when the reader arrives from a password reset link.
+  Stream<void> get passwordRecovery;
+
   /// Keeps the reader's name and phone on their account, so they show in the
   /// dashboard and can address them in account emails.
   Future<void> saveContact({required String name, required String phone});

@@ -7,7 +7,15 @@ import 'package:rakatain/core/ui/ui.dart';
 /// Opens [destination], first walking through the section's questions the first
 /// time the user reaches it. Skipped questions never come back on their own.
 extension SectionIntro on BuildContext {
+  /// Sections whose answers shape what the screen shows. The others open
+  /// straight away: their questions only delayed the reader.
+  static const _shaping = {'hifz', 'childhabit'};
+
   Future<void> openWithIntro(WidgetRef ref, String part, String destination) async {
+    if (!_shaping.contains(part)) {
+      push(destination);
+      return;
+    }
     final seen = await ref.read(storeProvider).flag('flow_$part');
     if (!mounted) return;
     push(seen ? destination : '/flow/$part?then=${Uri.encodeComponent(destination)}');
@@ -118,7 +126,7 @@ class _FlowScreenState extends ConsumerState<FlowScreen> {
               onTap:
                   () => setState(() {
                     if (question.multi) {
-                      if (!_selected.remove(option) && _selected.length < 2) _selected.add(option);
+                      if (!_selected.remove(option)) _selected.add(option);
                     } else {
                       _selected
                         ..clear()

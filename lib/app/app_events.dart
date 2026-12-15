@@ -85,7 +85,10 @@ class AppEvents {
     if (payload != null) _go(payload);
   }
 
+  StreamSubscription<void>? _recovery;
+
   Future<void> afterLaunch() async {
+    _recovery ??= _container.read(accountServiceProvider).passwordRecovery.listen((_) => _go('/reset-password'));
     final store = _container.read(storeProvider);
     if (!await store.flag('onboarded')) return;
     await _container.read(placeProvider.future);

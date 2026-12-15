@@ -18,6 +18,7 @@ import 'package:rakatain/features/learn/learn_screens.dart';
 import 'package:rakatain/features/more/community_screens.dart';
 import 'package:rakatain/features/more/more_screens.dart';
 import 'package:rakatain/features/onboarding/intake_screens.dart';
+import 'package:rakatain/features/onboarding/sign_in.dart';
 import 'package:rakatain/features/onboarding/welcome_screens.dart';
 import 'package:rakatain/features/prayer/permissions_screen.dart';
 import 'package:rakatain/features/prayer/prayer_screens.dart';
@@ -74,7 +75,8 @@ final appRoutes = <AppRoute>[
   AppRoute('/signup', (s) => const SignupScreen()),
   AppRoute('/signup/email', (s) => EmailScreen(existing: s.q('existing') == '1')),
   AppRoute('/audience', (s) => const AudienceScreen()),
-  AppRoute('/intake', (s) => IntakeScreen(single: s.q('single') == '1')),
+  AppRoute('/reset-password', (s) => const ResetPasswordScreen()),
+  AppRoute('/intake', (s) => IntakeScreen(single: s.q('single') == '1', edit: s.q('edit') == '1')),
   AppRoute('/plan', (s) => const FirstPlanScreen()),
   AppRoute('/permissions', (s) => const PermissionsScreen()),
   AppRoute('/who', (s) => const WhoScreen()),
