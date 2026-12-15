@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rakatain/features/broadcast/admin_dashboard_screen.dart';
 import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/alarm/alarm_screens.dart';
 import 'package:rakatain/features/alarm/qiyam_screens.dart';
@@ -9,6 +10,7 @@ import 'package:rakatain/features/hifz/hifz_screens.dart';
 import 'package:rakatain/features/offline/offline_screen.dart';
 import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/home/home_screen.dart';
+import 'package:rakatain/features/kid/kid_learn.dart';
 import 'package:rakatain/features/kid/kid_screens.dart';
 import 'package:rakatain/features/library/people_screens.dart';
 import 'package:rakatain/features/library/sunnah_screens.dart';
@@ -233,6 +235,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/your-time', (s) => const YourTimeScreen()),
   AppRoute('/messages', (s) => const MessagesScreen()),
   AppRoute('/admin/broadcast', (s) => const BroadcastComposeScreen()),
+  AppRoute('/admin/stats', (s) => const AdminDashboardScreen()),
   AppRoute('/settings', (s) => const SettingsScreen()),
   AppRoute('/settings/notifications', (s) => const NotificationSettingsScreen()),
   AppRoute('/settings/display', (s) => const DisplaySettingsScreen()),
@@ -245,6 +248,8 @@ final appRoutes = <AppRoute>[
   AppRoute('/child/:id/avatar', (s) => AvatarScreen(childId: s.p('id'), after: s.q('after'))),
   AppRoute('/child-habit/summary', (s) => const ChildHabitSummaryScreen()),
   AppRoute('/kid', (s) => const KidShell()),
+  AppRoute('/kid/value', (s) => KidValueScreen(index: int.tryParse(s.q('i') ?? ''))),
+  AppRoute('/kid/review', (s) => const KidReviewScreen()),
   AppRoute('/parents/gate', (s) => const ParentGateScreen()),
   AppRoute('/parents', (s) => const ParentDashboardScreen()),
 ];

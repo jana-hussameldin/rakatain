@@ -1,8 +1,8 @@
-import { admin, caller, json } from "../_shared/http.ts";
+import { admin, caller, json, serve } from "../_shared/http.ts";
 
 // Every user table references auth.users with cascade, so removing the auth user
 // removes all of their rows. The test in supabase/tests proves it.
-Deno.serve(async (req) => {
+serve(async (req) => {
   const db = admin();
   const user = await caller(req, db);
   if (!user) return json({ error: "unauthorized" }, 401);

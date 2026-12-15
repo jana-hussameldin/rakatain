@@ -1,4 +1,4 @@
-import { admin, caller, json, scrub } from "../_shared/http.ts";
+import { admin, caller, json, scrub, serve } from "../_shared/http.ts";
 
 // Sends a dua or a short message to everyone. The row is what the app shows in
 // its inbox; email goes out only when asked and only when a provider is set.
@@ -22,7 +22,7 @@ type Body = {
   receive?: boolean;
 };
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const db = admin();
   const user = await caller(req, db);
@@ -78,6 +78,7 @@ Deno.serve(async (req) => {
     }
   }
   const pushed = await sendPush({ title, body: text, kind }, recipient);
+  await db.from("broadcasts").update({ push_status: pushed }).eq("id", inserted.data.id);
   return json({ id: inserted.data.id, emailed, email: emailStatus, push: pushed });
 });
 

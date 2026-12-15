@@ -105,6 +105,8 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
       _asking = false;
       _notifications = result == PermissionResult.granted;
     });
+    await ref.read(storeProvider).setSetting('native_notices', _notifications ? '1' : null);
+    if (!mounted) return;
     if (!_notifications) showNote(context, context.l.permNotificationsDenied);
   }
 

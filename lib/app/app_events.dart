@@ -167,10 +167,20 @@ class AppEvents {
     final id = account.userId;
     if (account.status == AccountStatus.signedIn && id != null) {
       unawaited(_container.read(pushServiceProvider).identify(id));
+      unawaited(_markActive(store, account));
     }
     final name = (await store.adultProfile())?.name;
     if (account.status != AccountStatus.signedIn || name == null || name.isEmpty) return;
     await account.saveContact(name: name, phone: await store.setting('phone') ?? '');
+  }
+
+  /// Counts this launch for the admin dashboard, with whether notifications
+  /// are on here.
+  Future<void> _markActive(AppStore store, AccountService account) async {
+    final web = _container.read(isWebProvider);
+    final push = web ? await store.setting('web_push') == '1' : await store.setting('native_notices') == '1';
+    final platform = web ? 'web' : defaultTargetPlatform.name;
+    await account.rpc('mark_active', {'p_platform': platform, 'p_push': push});
   }
 
   /// A dua sent to everyone shows once as a notification on the next launch;

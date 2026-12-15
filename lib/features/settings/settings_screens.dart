@@ -70,6 +70,8 @@ class SettingsScreen extends ConsumerWidget {
       (Ic.messageCircle, context.l.settingsMessages, () => context.push('/messages')),
       if (ref.watch(isAdminProvider).valueOrNull ?? false)
         (Ic.send, context.l.settingsBroadcast, () => context.push('/admin/broadcast')),
+      if (ref.watch(isAdminProvider).valueOrNull ?? false)
+        (Ic.gauge, context.l.adminDashTitle, () => context.push('/admin/stats')),
     ];
     return AppScreen(
       title: context.l.settingsTitle,

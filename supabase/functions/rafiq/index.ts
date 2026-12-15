@@ -1,4 +1,4 @@
-import { admin, caller, json, scrub, sha256 } from "../_shared/http.ts";
+import { admin, caller, json, scrub, sha256, serve } from "../_shared/http.ts";
 
 const DAILY_LIMIT = 5;
 const TIMEOUT_MS = 8000;
@@ -30,7 +30,7 @@ function parseReply(raw: string, routes: Set<string>): Reply | null {
   }
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   const db = admin();
   const user = await caller(req, db);
   if (!user) return json({ error: "unauthorized" }, 401);

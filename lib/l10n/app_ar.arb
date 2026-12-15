@@ -1,4 +1,67 @@
 {
+  "kidValueToday": "قيمة اليوم",
+  "kidValueOpen": "قصة قصيرة وسؤال ونجمة",
+  "kidReviewTitle": "مراجعة",
+  "kidReviewSub": "أسئلة عن قيم الأيام اللي فاتت",
+  "kidTellMe": "احكِ لي",
+  "kidStopTelling": "أوقف الحكاية",
+  "kidVoiceMissing": "لا يوجد صوت عربي على هذا الجهاز. اقرأها مع بابا أو ماما.",
+  "kidHearAyah": "اسمع الآية بصوت القارئ",
+  "kidProphetSaid": "قال النبي صلى الله عليه وسلم",
+  "kidTodayTask": "مهمتك اليوم",
+  "kidReadAgain": "اقرأها مرة أخرى",
+  "kidAyahMeaning": "معنى الآية",
+  "kidMeaningSource": "من التفسير الميسر",
+  "kidHearMeaning": "اسمع المعنى",
+  "kidHadithSource": "رواه {source}",
+  "@kidHadithSource": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "adminDashTitle": "لوحة المتابعة",
+  "adminDashError": "تعذّر تحميل الأرقام. تأكد من الاتصال، وأن تحديث قاعدة البيانات الأخير مطبّق.",
+  "adminDashUsers": "المستخدمون",
+  "adminDashAccounts": "كل الحسابات",
+  "adminDashNew7": "حسابات جديدة آخر ٧ أيام",
+  "adminDashActiveToday": "فتحوا التطبيق اليوم",
+  "adminDashActive7": "نشطون آخر ٧ أيام",
+  "adminDashActive30": "نشطون آخر ٣٠ يومًا",
+  "adminDashOpens30": "مرات الفتح آخر ٣٠ يومًا",
+  "adminDashDaily": "الاستخدام اليومي آخر أسبوعين",
+  "adminDashBarsHint": "عدد من فتح التطبيق كل يوم",
+  "adminDashNoData": "لا توجد بيانات بعد",
+  "adminDashNotices": "الإشعارات",
+  "adminDashPushOn": "فعّلوا الإشعارات",
+  "adminDashPushOff": "أوقفوا الإشعارات",
+  "adminDashBroadcasts": "رسائل أرسلتها",
+  "adminDashDevices": "أجهزة مشتركة في التذكير القديم",
+  "adminDashPlatforms": "الأجهزة آخر ٣٠ يومًا",
+  "adminDashWeb": "الموقع",
+  "adminDashFeatures": "استخدام الأقسام آخر ٣٠ يومًا",
+  "adminDashFeaturePrayers": "صلوات سُجّلت",
+  "adminDashFeatureReading": "مواضع قراءة حُفظت",
+  "adminDashFeatureAdhkar": "جلسات أذكار",
+  "adminDashFeatureHabits": "أيام عادات",
+  "adminDashFeatureHifz": "مراجعات حفظ",
+  "adminDashFeatureNotes": "ملاحظات على الآيات",
+  "adminDashHistory": "ما أُرسل للمستخدمين",
+  "adminDashToAll": "للجميع",
+  "adminDashPushSent": "وصل لخدمة الإشعارات",
+  "adminDashPushFailed": "فشل إرسال الإشعار",
+  "adminDashPushMissing": "الإشعار غير مُعدّ، ظهرت داخل التطبيق فقط",
+  "adminDashPushUnknown": "داخل التطبيق",
+  "adminDashNote": "الأرقام تحسب أصحاب الحسابات فقط، وتبدأ من يوم هذا التحديث. التذكيرات اليومية تُجهَّز على هاتف كل مستخدم، فلا تظهر هنا.",
+  "adminDashToOne": "إلى {email}",
+  "@adminDashToOne": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
   "a11yHuge": "خط كبير جدًا",
   "a11yHugeSub": "لكبار السن",
   "a11yReader": "لكل زر وصف يقرؤه قارئ الشاشة في هاتفك.",
@@ -808,7 +871,7 @@
   "kidMissions": "مهام لتنجزها",
   "kidMyTrait": "صفتي هذا الأسبوع",
   "kidNextWord": "ما الكلمة التالية؟",
-  "kidPlayTale": "شغّل الحكاية",
+  "kidPlayTale": "اسمع آيات الحكاية بصوت القارئ",
   "kidRepeatTogether": "نكرر معًا",
   "kidSaidIt": "قلتُه الليلة",
   "kidSay": "قل",
@@ -1412,6 +1475,31 @@
   "qiblaOpen": "القبلة",
   "qiblaTitle": "اتجاه القبلة",
   "qiblaTurn": "أدر الهاتف نحو الكعبة",
+  "qiblaHeadingNow": "اتجاه هاتفك الآن من الشمال",
+  "qiblaBearingIs": "القبلة عند {degrees}° من الشمال",
+  "@qiblaBearingIs": {
+    "placeholders": {
+      "degrees": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiblaTurnRight": "أدر الهاتف يمينًا {degrees}°",
+  "@qiblaTurnRight": {
+    "placeholders": {
+      "degrees": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiblaTurnLeft": "أدر الهاتف يسارًا {degrees}°",
+  "@qiblaTurnLeft": {
+    "placeholders": {
+      "degrees": {
+        "type": "Object"
+      }
+    }
+  },
   "qiblaWeak": "دقة البوصلة ضعيفة. اضبطها",
   "qiyamCall": "ركعتان فقط، والدنيا هادئة.",
   "qiyamCallNamed": "ركعتان فقط يا {name}، والدنيا هادئة.",

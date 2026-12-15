@@ -270,4 +270,48 @@ void main() {
       }
     });
   });
+
+  group('children', () {
+    final values = (readJson('assets/content/kid_values.json')! as List).cast<Map<String, dynamic>>();
+    final tales = (readJson('assets/content/kid_tales.json')! as Map).cast<String, Map<String, dynamic>>();
+
+    void checkQuiz(Map<String, dynamic> q, String where) {
+      final options = (q['o'] as List).cast<String>();
+      expect(options.length, greaterThanOrEqualTo(2), reason: where);
+      expect(options.toSet().length, options.length, reason: where);
+      expect(q['a'], inInclusiveRange(0, options.length - 1), reason: where);
+    }
+
+    test('every value has art, a quiz, and a verse or a sourced hadith', () {
+      expect(values.length, greaterThanOrEqualTo(30));
+      expect(values.map((v) => v['key']).toSet().length, values.length);
+      for (final v in values) {
+        final key = v['key'] as String;
+        expect(File('assets/kid_art/${v['art']}.svg').existsSync(), isTrue, reason: key);
+        checkQuiz(v['quiz'] as Map<String, dynamic>, key);
+        final ayah = (v['ayah'] as List?)?.cast<int>();
+        final h = v['hadith'] as Map<String, dynamic>?;
+        expect(ayah != null || h != null, isTrue, reason: key);
+        if (ayah != null) {
+          final words = quran.ayah(ayah[0], ayah[1]).split(' ');
+          expect(ayah[2], inInclusiveRange(0, words.length - 1), reason: key);
+          expect(ayah[3], inInclusiveRange(ayah[2] + 1, words.length), reason: key);
+        } else {
+          final cited = RegExp(r'^(البخاري|مسلم|الترمذي|النسائي|أبو داود|ابن ماجه) \d+');
+          expect(cited.hasMatch(h!['src'] as String), isTrue, reason: key);
+        }
+      }
+    });
+
+    test('every tale for children has its told version', () {
+      final stories = (readJson('assets/content/stories.json')! as List).cast<Map<String, dynamic>>();
+      for (final s in stories.where((s) => s['cat'] != 'quran')) {
+        final t = tales[s['key']];
+        expect(t, isNotNull, reason: s['key'] as String);
+        expect(File('assets/kid_art/${t!['art']}.svg').existsSync(), isTrue, reason: s['key'] as String);
+        expect((t['tell'] as List).isNotEmpty, isTrue);
+        checkQuiz(t['quiz'] as Map<String, dynamic>, s['key'] as String);
+      }
+    });
+  });
 }

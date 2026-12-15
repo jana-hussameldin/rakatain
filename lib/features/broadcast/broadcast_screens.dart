@@ -107,6 +107,18 @@ class MessagesScreen extends ConsumerWidget {
           ? BarIcon(Ic.plus, label: context.l.settingsBroadcast, onTap: () => context.push('/admin/broadcast'))
           : null,
       children: [
+        if (admin)
+          AppCard(
+            onTap: () => context.push('/admin/stats'),
+            child: Row(
+              children: [
+                FeatureArt(Ic.gauge, size: 9),
+                SizedBox(width: 6.u),
+                Expanded(child: Heading(context.l.adminDashTitle, size: 10.5)),
+                Icon(Ic.chevronLeft, size: 12.u, color: context.tone.muted),
+              ],
+            ),
+          ),
         if (offline)
           EmptyNote(context.l.messagesOffline, icon: Ic.messageCircle)
         else

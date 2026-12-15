@@ -1,4 +1,4 @@
-import { admin, caller, json } from "../_shared/http.ts";
+import { admin, caller, json, serve } from "../_shared/http.ts";
 
 const MAX_MEMBERS = { memorial: 300, sohba: 12 } as const;
 const MAX_CIRCLES_PER_USER = 20;
@@ -8,7 +8,7 @@ const code = () => crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCa
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[<>]/g, "").trim().slice(0, max) : "");
 const isUuid = (v: unknown) => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   const db = admin();
   const user = await caller(req, db);
   if (!user) return json({ error: "unauthorized" }, 401);

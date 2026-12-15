@@ -1,4 +1,4 @@
-import { admin, json } from "../_shared/http.ts";
+import { admin, json, serve } from "../_shared/http.ts";
 
 // Saves or forgets a browser's push subscription. Works without an account:
 // the subscription itself identifies nothing but the browser.
@@ -18,7 +18,7 @@ const validZone = (zone: string) => {
   }
 };
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const input = (await req.json().catch(() => null)) as Body | null;
   const db = admin();

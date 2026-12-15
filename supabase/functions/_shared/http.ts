@@ -1,7 +1,25 @@
 import { createClient, SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 
+// The web app calls these functions from the browser, which first sends a
+// preflight and then refuses any answer that lacks these headers.
+export const corsHeaders: Record<string, string> = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-methods": "POST, GET, OPTIONS",
+};
+
 export const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "content-type": "application/json" } });
+
+/** Deno.serve with the browser preflight answered and CORS on every reply. */
+export function serve(handler: (req: Request) => Promise<Response> | Response): void {
+  Deno.serve(async (req) => {
+    if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+    const res = await handler(req);
+    for (const [k, v] of Object.entries(corsHeaders)) res.headers.set(k, v);
+    return res;
+  });
+}
 
 export const admin = (): SupabaseClient =>
   createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });

@@ -54,6 +54,8 @@ class OfflineAccountService implements AccountService {
   @override
   Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false}) async =>
       null;
+  @override
+  Future<Object?> rpc(String name, [Map<String, Object?> params = const {}]) async => null;
 }
 
 class SupabaseAccountService implements AccountService {
@@ -269,6 +271,18 @@ class SupabaseAccountService implements AccountService {
       final details = e.details;
       final reason = details is Map && details['error'] != null ? '${details['error']}' : '${e.status}';
       return {'error': reason, 'status': e.status};
+    }
+  }
+
+  @override
+  Future<Object?> rpc(String name, [Map<String, Object?> params = const {}]) async {
+    if (status != AccountStatus.signedIn) return null;
+    try {
+      return await _client.rpc<Object?>(name, params: params);
+    } on PostgrestException {
+      return null;
+    } on Exception {
+      return null;
     }
   }
 }

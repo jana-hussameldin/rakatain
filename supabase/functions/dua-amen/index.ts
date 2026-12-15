@@ -1,6 +1,6 @@
-import { admin, caller, json } from "../_shared/http.ts";
+import { admin, caller, json, serve } from "../_shared/http.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   const db = admin();
   const user = await caller(req, db);
   if (!user) return json({ error: "unauthorized" }, 401);

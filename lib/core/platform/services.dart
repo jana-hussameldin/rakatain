@@ -298,4 +298,8 @@ abstract interface class AccountService {
   /// Calls a server function as the signed-in user. Functions that work for
   /// anyone, such as registering for reminders, pass [public].
   Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false});
+
+  /// Runs a database function as the signed-in user. Null when it failed or
+  /// there is no account.
+  Future<Object?> rpc(String name, [Map<String, Object?> params = const {}]);
 }

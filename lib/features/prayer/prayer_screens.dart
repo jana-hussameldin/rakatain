@@ -260,11 +260,21 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                     ),
                   ),
                 ),
-                Text(
-                  '${toArabicDigits(bearing.round())}°',
-                  style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: context.tone.pine),
-                ),
-                Muted(context.l.qiblaFromNorth, center: true),
+                if (heading != null) ...[
+                  Text(
+                    '${toArabicDigits(heading.round() % 360)}°',
+                    style: TextStyle(fontSize: 26.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+                  ),
+                  Muted(context.l.qiblaHeadingNow, center: true),
+                  SizedBox(height: 4.u),
+                  Muted(context.l.qiblaBearingIs(toArabicDigits(bearing.round())), center: true),
+                ] else ...[
+                  Text(
+                    '${toArabicDigits(bearing.round())}°',
+                    style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+                  ),
+                  Muted(context.l.qiblaFromNorth, center: true),
+                ],
                 SizedBox(height: 5.u),
                 if (heading == null && location.compassNeedsPermission && !_askedCompass)
                   AppButton(context.l.compassAllow, icon: Ic.compass, onTap: _allowCompass)
@@ -277,7 +287,11 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                   )
                 else
                   Pill(
-                    aligned ? context.l.qiblaAligned : context.l.qiblaTurn,
+                    aligned
+                        ? context.l.qiblaAligned
+                        : delta! > 0
+                        ? context.l.qiblaTurnRight(toArabicDigits(delta.abs().round()))
+                        : context.l.qiblaTurnLeft(toArabicDigits(delta.abs().round())),
                     icon: aligned ? Ic.check : Ic.rotateCw,
                     selected: aligned,
                   ),

@@ -11,6 +11,7 @@ import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/recitation.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/kid/kid_learn.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
 const _skins = ['light', 'medium', 'tan', 'deep'];
@@ -671,6 +672,8 @@ class _MissionTab extends ConsumerWidget {
             ],
           ),
         ),
+        const KidValueTodayCard(),
+        const KidReviewCard(),
         _KidCard(
           onTap: resume == null ? null : () => onQuran(resume!),
           child: Row(
@@ -949,6 +952,7 @@ class _QuranTabState extends ConsumerState<_QuranTab> {
             style: TextStyle(fontFamily: AppFonts.quran, fontSize: 18.u, height: 2.1, color: AppColors.kidPlum),
           ),
         ),
+        KidAyahMeaning(surah: s, ayah: a),
         _KidText(saidBefore ? context.l.kidSaidBefore : context.l.kidHearThenSay, center: true),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1083,8 +1087,7 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
       return _KidList(
         children: [
           _KidTitle(_open!['title'] as String),
-          Center(child: FanousArt(size: 60)),
-          if (_open!['kidLine'] != null) _KidCard(child: _KidText(_open!['kidLine'] as String, center: true)),
+          KidTaleExtras(taleKey: _open!['key'] as String, profileId: widget.profile.id),
           KidButton(
             context.l.kidPlayTale,
             icon: Ic.play,
