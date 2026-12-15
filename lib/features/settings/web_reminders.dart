@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
 
 const _onKey = 'web_push';
@@ -41,6 +43,7 @@ Future<void> setWebReminders(BuildContext context, WidgetRef ref, {required bool
       await store.setSetting(_onKey, '1');
       final user = ref.read(accountServiceProvider).userId;
       if (user != null) unawaited(push.identify(user));
+      unawaited(registerBackupPush(push, ref.read(accountServiceProvider)));
       // Hands the reminder plan to the newly subscribed browser.
       unawaited(ref.read(remindersProvider).replanAll(ref.read(scheduleProvider), l));
       if (context.mounted && !quiet) showNote(context, l.pushOn);
@@ -50,6 +53,24 @@ Future<void> setWebReminders(BuildContext context, WidgetRef ref, {required bool
     }
   } on Object {
     if (context.mounted && !quiet) showNote(context, l.networkError);
+  }
+}
+
+const _vapidPublicKey = String.fromEnvironment('VAPID_PUBLIC_KEY');
+
+/// Keeps a second subscription with our own server, which sends in OneSignal's
+/// place whenever OneSignal fails. Quietly does nothing without a key.
+Future<void> registerBackupPush(PushService push, AccountService account) async {
+  if (_vapidPublicKey.isEmpty || !push.supported) return;
+  try {
+    final subscription = await push.backup(_vapidPublicKey);
+    if (subscription == null) return;
+    await account.callFunction('push-subscribe', {
+      'subscription': jsonDecode(subscription),
+      'timeZone': push.timeZone,
+    }, public: true);
+  } on Object {
+    // The OneSignal subscription still works; the backup is tried next launch.
   }
 }
 

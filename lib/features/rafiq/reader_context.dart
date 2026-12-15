@@ -13,8 +13,10 @@ Future<String> describeReader(WidgetRef ref) async {
   final now = store.now;
   final lines = <String>[];
   try {
-    final name = (await store.adultProfile())?.name?.trim().split(' ').first;
-    if (name != null && name.isNotEmpty) lines.add('first name: $name');
+    final profile = await store.adultProfile();
+    final name = profile?.name?.trim().split(' ').first;
+    if (name != null && name.isNotEmpty) lines.add('first name (use exactly as written): $name');
+    if (profile?.gender case 'f' || 'm') lines.add('address as: ${profile!.gender == 'f' ? 'female' : 'male'}');
 
     final hijri = HijriDate.fromGregorian(now);
     lines.add(

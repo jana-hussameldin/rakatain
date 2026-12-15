@@ -306,6 +306,29 @@
         },
         timeZone: function () {
           try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; }
+        },
+        // A second subscription on the app's own worker, kept by our server,
+        // so messages still arrive if OneSignal stops. Returns it as JSON.
+        backup: function (publicKey) {
+          if (!publicKey || !('serviceWorker' in navigator) || !('PushManager' in window)) return Promise.resolve('');
+          if (!('Notification' in window) || Notification.permission !== 'granted') return Promise.resolve('');
+          function key(base64) {
+            var padded = (base64 + '===='.slice((base64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+            var raw = atob(padded);
+            var out = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+            return out;
+          }
+          var scope = new URL('./', document.baseURI).href;
+          return navigator.serviceWorker.getRegistration(scope)
+            .then(function (found) { return found || navigator.serviceWorker.register('sw.js'); })
+            .then(function (registration) {
+              return registration.pushManager.getSubscription().then(function (existing) {
+                return existing || registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(publicKey) });
+              });
+            })
+            .then(function (subscription) { return JSON.stringify(subscription); })
+            .catch(function () { return ''; });
         }
       };
     })();

@@ -194,6 +194,10 @@ abstract interface class PushService {
   /// that account reaches it.
   Future<void> identify(String userId);
 
+  /// A second subscription held by our own server as a fallback, as JSON, or
+  /// null where there is none.
+  Future<String?> backup(String publicKey);
+
   String get timeZone;
 }
 
@@ -207,6 +211,8 @@ class NoPushService implements PushService {
   Future<String?> unsubscribe() async => null;
   @override
   Future<void> identify(String userId) async {}
+  @override
+  Future<String?> backup(String publicKey) async => null;
   @override
   String get timeZone => '';
 }

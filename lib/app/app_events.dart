@@ -12,6 +12,7 @@ import 'package:rakatain/core/data/broadcasts.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/reminders.dart';
+import 'package:rakatain/features/settings/web_reminders.dart';
 import 'package:rakatain/l10n/gen/app_localizations.dart';
 
 /// Routes taps on notifications and ringing alarms into the app, and keeps the
@@ -181,6 +182,7 @@ class AppEvents {
     final push = web ? await store.setting('web_push') == '1' : await store.setting('native_notices') == '1';
     final platform = web ? 'web' : defaultTargetPlatform.name;
     await account.rpc('mark_active', {'p_platform': platform, 'p_push': push});
+    if (web && push) await registerBackupPush(_container.read(pushServiceProvider), account);
   }
 
   /// A dua sent to everyone shows once as a notification on the next launch;

@@ -235,7 +235,9 @@ class _SentRow extends StatelessWidget {
     final dua = row['kind'] == 'dua';
     final at = DateTime.tryParse('${row['created_at']}')?.toLocal();
     final to = row['to_email'] as String?;
+    final status = '${row['push_status'] ?? ''}';
     final push = switch (row['push_status']) {
+      _ when status.startsWith('backup:') => l.adminDashPushBackup(toArabicDigits(status.substring(7))),
       'sent' => l.adminDashPushSent,
       'failed' => l.adminDashPushFailed,
       'not_configured' => l.adminDashPushMissing,

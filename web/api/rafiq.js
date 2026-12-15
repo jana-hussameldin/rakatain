@@ -26,6 +26,8 @@ const DAILY_LIMIT = 80;
 const MAX_TEXT = 800;
 const DEADLINE_MS = 27000;
 const ATTEMPT_MS = 15000;
+// How long one model may think before the next is asked as well.
+const HEDGE_MS = 5000;
 const REST_BUSY_MS = 3 * 60_000;
 const REST_GONE_MS = 24 * 3_600_000;
 const MAX_ACTIONS = 2;
@@ -41,6 +43,7 @@ HOW TO ANSWER
 - Answer the question itself first, directly and completely. Never reply only with "go to this screen".
 - Then, when it helps, give one practical next step the user can do today, and one sincere line of encouragement.
 - You know the user's day (see "User today"). Use it naturally to encourage: mention what they did well; suggest the next small step. Never shame or guilt the user.
+- The user's name: use only the first name given in "User today", copied letter for letter. Never guess, translate, complete or change a name, and never call the user by any other name. If no name is given, do not use a name at all. Address the user as male or female only as "User today" says; if it does not say, use wording that fits both.
 - You know the whole app (see "App map"). When a screen would help the user act on your answer, add at the very end up to two lines "ACTION: /route" using routes from the map only. The app shows them as buttons; it never opens them by itself.
 - Length: usually 60 to 200 words. Short paragraphs or lines starting with "•". No markdown headings, no bold, no tables.
 
@@ -178,36 +181,91 @@ module.exports = async function handler(req, res) {
   const wantsSearch = SEEKS_EVIDENCE.test(text);
   const timeLeft = () => DEADLINE_MS - (Date.now() - started);
 
+  // The first model starts at once; if it has not answered within a few
+  // seconds the next starts alongside it, and the first good answer wins.
+  // A model that fails hands over immediately.
+  const tries = [];
   if (process.env.GEMINI_API_KEY) {
     for (const model of GEMINI_MODELS) {
       if (resting(`gemini:${model}`)) continue;
-      if (timeLeft() < 4000) break;
-      let result = await gemini(model, system, history, text, Math.min(timeLeft(), ATTEMPT_MS), wantsSearch);
-      // The free tier often refuses the search tool; the same model answers without it.
-      if (!result.answer && wantsSearch && result.status !== 404 && result.status !== 403 && timeLeft() > 4000) {
-        result = await gemini(model, system, history, text, Math.min(timeLeft(), ATTEMPT_MS), false);
-      }
-      attempts.push(`${model}:${result.status ?? 200}`);
-      if (result.answer) return reply(res, result.answer, routes, model);
-      rest(`gemini:${model}`, result);
-      if (/API_KEY|PERMISSION_DENIED|API key/i.test(result.detail || "")) break;
+      tries.push({
+        name: model,
+        rest: (r) => rest(`gemini:${model}`, r),
+        run: async (signal) => {
+          let result = await gemini(model, system, history, text, Math.min(timeLeft(), ATTEMPT_MS), wantsSearch, signal);
+          // The free tier often refuses the search tool; the same model answers without it.
+          if (!result.answer && wantsSearch && result.status !== 404 && result.status !== 403 && timeLeft() > 4000) {
+            result = await gemini(model, system, history, text, Math.min(timeLeft(), ATTEMPT_MS), false, signal);
+          }
+          return result;
+        },
+      });
     }
   }
-
   if (process.env.GROQ_API_KEY) {
     for (const model of GROQ_MODELS) {
       if (resting(`groq:${model}`)) continue;
-      if (timeLeft() < 3000) break;
-      const result = await groq(model, system, history, text, Math.min(timeLeft(), ATTEMPT_MS));
-      attempts.push(`groq/${model}:${result.status ?? 200}`);
-      if (result.answer) return reply(res, result.answer, routes, `groq/${model}`);
-      rest(`groq:${model}`, result);
+      tries.push({
+        name: `groq/${model}`,
+        rest: (r) => rest(`groq:${model}`, r),
+        run: (signal) => groq(model, system, history, text, Math.min(timeLeft(), ATTEMPT_MS), signal),
+      });
     }
   }
+
+  const won = await hedge(tries, HEDGE_MS, DEADLINE_MS - (Date.now() - started), attempts);
+  if (won) return reply(res, won.answer, routes, won.name);
 
   console.warn(`rafiq: no answer (${attempts.join(", ")})`);
   return res.status(503).json({ error: "busy", reason: attempts.join(", ") || "all models resting" });
 };
+
+// Runs the tries one after another, starting the next early when the
+// current one is slow. Resolves with the first answer, or null when all fail
+// or time runs out; the losers are cancelled.
+function hedge(tries, gapMs, deadlineMs, log) {
+  return new Promise((resolve) => {
+    let next = 0;
+    let running = 0;
+    let done = false;
+    let timer;
+    const controllers = [];
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearTimeout(deadline);
+      for (const c of controllers) c.abort();
+      resolve(value);
+    };
+    const deadline = setTimeout(() => finish(null), Math.max(deadlineMs, 0));
+    const launch = () => {
+      if (done) return;
+      clearTimeout(timer);
+      if (next >= tries.length) {
+        if (running === 0) finish(null);
+        return;
+      }
+      const attempt = tries[next++];
+      const controller = new AbortController();
+      controllers.push(controller);
+      running++;
+      timer = setTimeout(launch, gapMs);
+      attempt
+        .run(controller.signal)
+        .catch((error) => ({ status: 0, detail: String(error) }))
+        .then((result) => {
+          running--;
+          if (done) return;
+          log.push(`${attempt.name}:${result.status ?? 200}`);
+          if (result.answer) return finish({ name: attempt.name, answer: result.answer });
+          attempt.rest(result);
+          launch();
+        });
+    };
+    launch();
+  });
+}
 
 function reply(res, raw, routes, model) {
   const answer = parse(raw.text, routes);
@@ -224,7 +282,7 @@ function rest(key, result) {
   if (ms) restingUntil.set(key, Date.now() + ms);
 }
 
-async function gemini(model, system, history, text, timeout, search) {
+async function gemini(model, system, history, text, timeout, search, stop) {
   const contents = [
     ...history.map((m) => ({ role: m.mine ? "user" : "model", parts: [{ text: m.text }] })),
     { role: "user", parts: [{ text }] },
@@ -232,7 +290,7 @@ async function gemini(model, system, history, text, timeout, search) {
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
-      signal: AbortSignal.timeout(timeout),
+      signal: stop ? AbortSignal.any([stop, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout),
       headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
@@ -257,11 +315,11 @@ async function gemini(model, system, history, text, timeout, search) {
   }
 }
 
-async function groq(model, system, history, text, timeout) {
+async function groq(model, system, history, text, timeout, stop) {
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      signal: AbortSignal.timeout(timeout),
+      signal: stop ? AbortSignal.any([stop, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout),
       headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY}` },
       body: JSON.stringify({
         model,

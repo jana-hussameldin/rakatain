@@ -1,7 +1,7 @@
-import { admin, json, serve } from "../_shared/http.ts";
+import { admin, caller, json, serve } from "../_shared/http.ts";
 
-// Saves or forgets a browser's push subscription. Works without an account:
-// the subscription itself identifies nothing but the browser.
+// Saves or forgets a browser's backup push subscription. Works without an
+// account; with one, the browser is linked to it.
 
 type Body = {
   subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
@@ -34,9 +34,15 @@ serve(async (req) => {
   if (!endpoint.startsWith("https://") || !p256dh || !auth) return json({ error: "subscription" }, 400);
   const zone = input?.timeZone && validZone(input.timeZone) ? input.timeZone : "Africa/Cairo";
 
+  // Signed-in readers are linked, so a message meant for them alone reaches
+  // this browser too; a bad or missing token just leaves it unlinked.
+  const user = req.headers.get("authorization") ? await caller(req, db) : null;
   const saved = await db
     .from("push_subscriptions")
-    .upsert({ endpoint, p256dh, auth, time_zone: zone, failures: 0 }, { onConflict: "endpoint" });
+    .upsert(
+      { endpoint, p256dh, auth, time_zone: zone, failures: 0, ...(user ? { user_id: user.id } : {}) },
+      { onConflict: "endpoint" },
+    );
   if (saved.error) return json({ error: "save" }, 500);
   return json({ saved: true });
 });

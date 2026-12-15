@@ -1,4 +1,12 @@
 {
+  "adminDashPushBackup": "أرسلها النظام الاحتياطي إلى {count} جهاز",
+  "@adminDashPushBackup": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
   "kidValueToday": "قيمة اليوم",
   "kidValueOpen": "قصة قصيرة وسؤال ونجمة",
   "kidReviewTitle": "مراجعة",
@@ -37,7 +45,7 @@
   "adminDashPushOn": "فعّلوا الإشعارات",
   "adminDashPushOff": "أوقفوا الإشعارات",
   "adminDashBroadcasts": "رسائل أرسلتها",
-  "adminDashDevices": "أجهزة مشتركة في التذكير القديم",
+  "adminDashDevices": "أجهزة في النظام الاحتياطي",
   "adminDashPlatforms": "الأجهزة آخر ٣٠ يومًا",
   "adminDashWeb": "الموقع",
   "adminDashFeatures": "استخدام الأقسام آخر ٣٠ يومًا",

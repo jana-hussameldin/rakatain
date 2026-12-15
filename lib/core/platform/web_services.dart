@@ -440,6 +440,14 @@ class WebPushService implements PushService {
   }
 
   @override
+  Future<String?> backup(String publicKey) async {
+    final bridge = _pushBridge;
+    if (bridge == null || publicKey.isEmpty) return null;
+    final json = (await bridge.backup(publicKey.toJS).toDart).toDart;
+    return json.isEmpty ? null : json;
+  }
+
+  @override
   String get timeZone => _pushBridge?.timeZone().toDart ?? '';
 }
 
@@ -453,6 +461,7 @@ extension type _PushBridge(JSObject _) implements JSObject {
   external JSPromise<JSString> subscription();
   external JSPromise<JSString> identify(JSString id);
   external JSString timeZone();
+  external JSPromise<JSString> backup(JSString publicKey);
 }
 
 @JS('rakatainCompass')

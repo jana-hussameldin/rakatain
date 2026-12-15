@@ -1,4 +1,5 @@
 import { admin, caller, json, scrub, serve } from "../_shared/http.ts";
+import { sendMany, type Subscription, vapidReady } from "../_shared/webpush.ts";
 
 // Sends a dua or a short message to everyone. The row is what the app shows in
 // its inbox; email goes out only when asked and only when a provider is set.
@@ -77,7 +78,21 @@ serve(async (req) => {
         .eq("id", inserted.data.id);
     }
   }
-  const pushed = await sendPush({ title, body: text, kind }, recipient);
+  let pushed = await sendPush({ title, body: text, kind }, recipient);
+  // OneSignal missing or failing: our own subscriptions carry the message.
+  if (pushed !== "sent" && vapidReady()) {
+    let query = db.from("push_subscriptions").select("endpoint, p256dh, auth, failures");
+    if (recipient) query = query.eq("user_id", recipient);
+    const { data } = await query;
+    const heading = title ?? (kind === "dua" ? "دعوة من ركعتين" : "رسالة من ركعتين");
+    const count = await sendMany(db, (data ?? []) as Subscription[], {
+      title: heading,
+      body: text.slice(0, 300),
+      route: "/messages",
+      tag: `broadcast-${inserted.data.id}`,
+    }, 86_400);
+    pushed = `backup:${count}`;
+  }
   await db.from("broadcasts").update({ push_status: pushed }).eq("id", inserted.data.id);
   return json({ id: inserted.data.id, emailed, email: emailStatus, push: pushed });
 });
