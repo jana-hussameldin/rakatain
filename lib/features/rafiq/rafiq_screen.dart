@@ -189,6 +189,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (await _guideAnswer(text)) return;
     if (!mounted) return;
 
+    // "Which surahs mention Lut's people": every verse that names them, found in
+    // the mushaf itself, so the list is complete and never guessed.
+    if (await _mentionAnswer(text)) return;
+    if (!mounted) return;
+
     // "دعاء للمذاكرة", "دعاء السفر": the app's own sourced duas for that
     // situation, never a model's recollection of one.
     if (_situationDuas(text)) return;
@@ -211,7 +216,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // Nothing answered: the best the device has, then an honest miss. A
     // greeting is greeted back, never answered with a text that shares a word.
     if (rafiqGreeting(text)) return _add(_Message.reply(context.l.rafiqGreetBack));
-    if (!local.isEmpty && rafiqConfident(local)) return _showLocal(local, text);
+    // A question gets no text that merely shares a word with it: an honest
+    // "not now" is better than a hadith about something else.
+    if (!asksWhy && !local.isEmpty && rafiqConfident(local)) return _showLocal(local, text);
     if (!asksWhy && _showSearch(text)) return;
     if (_seeksRuling(text)) return _referToScholars();
     _showMiss(text);
@@ -684,6 +691,78 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             _Action(entry.title, () => _visit(entry.route)),
       ];
     });
+  }
+
+  Future<bool> _mentionAnswer(String text) async {
+    final words = normalizeArabic(text).split(' ');
+    if (!words.any((w) => rafiqWhereWords.contains(rafiqStem(w)) || rafiqWhereWords.contains(w))) return false;
+    final mentions = await ref.read(_mentionsProvider.future);
+    if (!mounted) return false;
+    final stems = {for (final w in words) rafiqStem(w), ...words};
+    // صالح and عاد are also everyday words, so they count only beside a word
+    // that makes them a prophet or a people.
+    const ambiguous = {'صالح', 'عاد'};
+    final prophetic = stems.any(const {'نبي', 'سيدنا', 'قوم', 'ثمود', 'رسول'}.contains);
+    final hit =
+        mentions.values
+            .where(
+              (m) => (m['match'] as List).cast<String>().any(
+                (name) => stems.contains(name) && (!ambiguous.contains(name) || prophetic),
+              ),
+            )
+            .firstOrNull;
+    if (hit == null) return false;
+
+    final quran = ref.read(contentProvider).quran;
+    final bySurah = <int, List<int>>{};
+    for (final p in (hit['places'] as List).cast<List>()) {
+      bySurah.putIfAbsent(p[0] as int, () => []).add(p[1] as int);
+    }
+    _add(
+      _Message.reply(
+        context.l.rafiqMentionedIn(hit['name'] as String, toArabicDigits(bySurah.length)),
+        extra: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final MapEntry(key: surah, value: ayahs) in bySurah.entries)
+              Padding(
+                padding: EdgeInsets.only(bottom: 4.u),
+                child: Pressable(
+                  onTap: () => context.push('/mushaf?surah=$surah&ayah=${ayahs.first}&visit=1'),
+                  child: AppCard(
+                    child: Row(
+                      children: [
+                        Expanded(child: Heading(context.l.surahNamed(quran.surah(surah).name), size: 10.5)),
+                        Muted(context.l.rafiqAyahList(_ranges(ayahs)), size: 9),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Muted(context.l.rafiqMentionNote, center: true, size: 8.6),
+          ],
+        ),
+      ),
+    );
+    return true;
+  }
+
+  /// 77، 78، 79، 81 becomes ٧٧–٧٩، ٨١.
+  static String _ranges(List<int> ayahs) {
+    final parts = <String>[];
+    var start = ayahs.first;
+    var prev = start;
+    void flush() => parts.add(start == prev ? toArabicDigits(start) : '${toArabicDigits(start)}–${toArabicDigits(prev)}');
+    for (final a in ayahs.skip(1)) {
+      if (a == prev + 1) {
+        prev = a;
+        continue;
+      }
+      flush();
+      start = prev = a;
+    }
+    flush();
+    return parts.join('، ');
   }
 
   /// Shows the bundled duas for a situation the reader names after asking for
@@ -1163,3 +1242,10 @@ class _DhikrCard extends StatelessWidget {
     );
   }
 }
+
+/// Every verse that names a prophet or people, worked out from the mushaf
+/// text when the content was built.
+final _mentionsProvider = FutureProvider<Map<String, Json>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/quran_mentions.json');
+  return (jsonDecode(raw) as Map<String, dynamic>).cast<String, Json>();
+});

@@ -445,7 +445,15 @@ function event(res, name, data) {
 module.exports = async function handler(req, res) {
   applyCors(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method === "GET") return res.status(200).json(status());
+  if (req.method === "GET") {
+    // ?probe=1 asks each configured model one short question and reports how
+    // it went, to find out why answers fail. It spends a few requests, so it
+    // only runs when asked.
+    if (String(req.query?.probe || new URL(req.url, "http://x").searchParams.get("probe") || "") !== "1") {
+      return res.status(200).json(status());
+    }
+    return res.status(200).json({ ...status(), probe: await probe() });
+  }
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
 
   let body = req.body || {};
@@ -714,7 +722,16 @@ async function streamOpenai(provider, model, opts) {
       messages,
     }),
   });
-  if (!response.ok) throw failure(provider, response.status, (await response.text()).replace(/\s+/g, " "));
+  if (!response.ok) {
+    const detail = (await response.text()).replace(/\s+/g, " ");
+    // A model that does not take the thinking setting refuses the whole call;
+    // the same request without it is still a good answer.
+    if (response.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(detail)) {
+      delete generationConfig.thinkingConfig;
+      return streamGemini(model, { ...opts, noThinking: true });
+    }
+    throw failure(provider, response.status, detail);
+  }
   if (!response.body) throw failure(provider, 0, "no body");
 
   const reader = response.body.getReader();
@@ -760,7 +777,9 @@ async function streamGemini(model, opts) {
   // Thinking is billed from the same budget as the answer. Gemini 3 takes a
   // level, 2.5 takes a budget; sending the wrong one is a 400, so it is chosen
   // from the model name rather than sent blindly.
-  if (/gemini-[3-9]/i.test(model)) generationConfig.thinkingConfig = { thinkingLevel: "low" };
+  if (opts.noThinking) {
+    // Retried without it, below.
+  } else if (/gemini-[3-9]/i.test(model)) generationConfig.thinkingConfig = { thinkingLevel: "low" };
   else if (/gemini-2\.5/i.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
   const response = await fetch(
@@ -781,7 +800,16 @@ async function streamGemini(model, opts) {
       }),
     },
   );
-  if (!response.ok) throw failure(provider, response.status, (await response.text()).replace(/\s+/g, " "));
+  if (!response.ok) {
+    const detail = (await response.text()).replace(/\s+/g, " ");
+    // A model that does not take the thinking setting refuses the whole call;
+    // the same request without it is still a good answer.
+    if (response.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(detail)) {
+      delete generationConfig.thinkingConfig;
+      return streamGemini(model, { ...opts, noThinking: true });
+    }
+    throw failure(provider, response.status, detail);
+  }
   if (!response.body) throw failure(provider, 0, "no body");
 
   const reader = response.body.getReader();
@@ -819,6 +847,41 @@ async function streamGemini(model, opts) {
 
 // Opening /api/rafiq shows which lanes are configured. It never calls a model:
 // a health check must not spend the free quota it is checking on.
+async function probe() {
+  const out = [];
+  for (const provider of Object.values(PROVIDERS)) {
+    if (!process.env[provider.keyEnv]) continue;
+    for (const tier of ["cheap", "deep"]) {
+      const model = provider.models[tier];
+      const started = Date.now();
+      try {
+        const result = await run(provider, model, {
+          system: "Answer in one short Arabic sentence.",
+          history: [],
+          text: "قل: السلام عليكم",
+          tier,
+          search: false,
+          budget: 9000,
+          deadline: Date.now() + 15000,
+          onDelta: () => {},
+        });
+        out.push({ provider: provider.id, tier, model, ok: Boolean(result.text), ms: Date.now() - started });
+      } catch (error) {
+        out.push({
+          provider: provider.id,
+          tier,
+          model,
+          ok: false,
+          ms: Date.now() - started,
+          status: error && error.status,
+          detail: String((error && (error.detail || error.message)) || error).slice(0, 220),
+        });
+      }
+    }
+  }
+  return out;
+}
+
 function status() {
   return {
     ok: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.CEREBRAS_API_KEY || process.env.OPENROUTER_API_KEY),

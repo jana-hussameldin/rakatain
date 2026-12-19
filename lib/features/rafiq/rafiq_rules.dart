@@ -136,3 +136,23 @@ String rafiqStem(String word) {
   }
   return word;
 }
+
+/// Words that ask where something is in the Quran.
+const rafiqWhereWords = {
+  'سور',
+  'سوره',
+  'ايات',
+  'ايه',
+  'اين',
+  'فين',
+  'ذكر',
+  'ذكرت',
+  'اتذكر',
+  'مذكور',
+  'وردت',
+  'ورد',
+  'جت',
+  'جاءت',
+  'تتكلم',
+  'بتتكلم',
+};

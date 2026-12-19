@@ -1,4 +1,24 @@
 {
+  "rafiqMentionedIn": "ورد ذكر «{name}» صراحةً في {count} سورة، وهذه مواضعه:",
+  "@rafiqMentionedIn": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqAyahList": "الآيات {list}",
+  "@rafiqAyahList": {
+    "placeholders": {
+      "list": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqMentionNote": "هذه الآيات التي ورد فيها الاسم بنصه، وقد تمتد القصة في الآيات المجاورة. اضغط على السورة لتفتحها في المصحف.",
   "rafiqStudyDuas": "دي أدعية المذاكرة والامتحان الثابتة في القرآن والسنة الصحيحة:",
   "rafiqOpenStudyAdhkar": "افتح أذكار المذاكرة",
   "rafiqDuasFor": "دي الأدعية الثابتة في موضوع «{topic}»:",

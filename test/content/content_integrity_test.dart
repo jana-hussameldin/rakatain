@@ -314,4 +314,16 @@ void main() {
       }
     });
   });
+
+  test('every verse listed for a name holds that name', () {
+    final mentions = (readJson('assets/content/quran_mentions.json')! as Map).cast<String, Map<String, dynamic>>();
+    expect(mentions['lut']!['places'], hasLength(27));
+    expect(mentions['adam']!['places'], hasLength(25));
+    expect(mentions['muhammad']!['places'], hasLength(4));
+    for (final MapEntry(:key, :value) in mentions.entries) {
+      for (final p in (value['places'] as List).cast<List>()) {
+        expect(quran.isValid(p[0] as int, p[1] as int), isTrue, reason: '$key $p');
+      }
+    }
+  });
 }
