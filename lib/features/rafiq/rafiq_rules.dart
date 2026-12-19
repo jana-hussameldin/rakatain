@@ -14,6 +14,57 @@ bool rafiqAsksQuestion(String text) {
   return _phrases.any(folded.contains);
 }
 
+/// Greetings, thanks and small talk. A word search would answer "صباح الخير"
+/// with any hadith that holds the word خير, so these never go to it.
+const _greetings = [
+  'صباح الخير',
+  'صباح النور',
+  'مساء الخير',
+  'مساء النور',
+  'السلام عليكم',
+  'اهلا',
+  'هاي',
+  'ازيك',
+  'عامل ايه',
+  'عامله ايه',
+  'شكرا',
+  'جزاك الله',
+  'تسلم',
+];
+
+bool rafiqGreeting(String text) {
+  final folded = normalizeArabic(text);
+  return folded.split(' ').length <= 5 && _greetings.any(folded.contains);
+}
+
+/// A message about the reader's own day or a request for advice: "ماذا أفعل
+/// اليوم"، "عندي امتحان"، "انصحني". These want a conversation, not a list of
+/// texts that happen to share a word.
+const _personal = [
+  'ماذا',
+  'لماذا',
+  'كيف',
+  'ايه',
+  'اعمل',
+  'افعل',
+  'انصحني',
+  'نصيحه',
+  'عايز',
+  'عايزه',
+  'عاوز',
+  'محتاج',
+  'محتاجه',
+  'انا',
+  'عندي',
+  'حاسس',
+  'حاسه',
+];
+
+bool rafiqConversational(String text) {
+  if (rafiqGreeting(text)) return true;
+  return normalizeArabic(text).split(' ').any(_personal.contains);
+}
+
 /// Whether a device answer is strong enough to be shown as the answer, rather
 /// than offered after the model had its turn.
 bool rafiqConfident(LocalAnswer answer) {

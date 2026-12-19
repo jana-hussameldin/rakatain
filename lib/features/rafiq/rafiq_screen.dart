@@ -194,7 +194,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // word search, so it goes on to the model.
     final local = (await ref.read(localAnswererProvider.future)).answer(text);
     if (!mounted) return;
-    final asksWhy = rafiqAsksQuestion(text);
+    final asksWhy = rafiqAsksQuestion(text) || rafiqConversational(text);
     if (!local.isEmpty && rafiqConfident(local) && (!asksWhy || local.subject != null)) {
       return _showLocal(local, text);
     }
@@ -204,8 +204,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (await _askModel(text)) return;
     if (!mounted) return;
 
-    // Nothing answered: the best the device has, then an honest miss.
-    if (!local.isEmpty) return _showLocal(local, text);
+    // Nothing answered: the best the device has, then an honest miss. A
+    // greeting is greeted back, never answered with a text that shares a word.
+    if (rafiqGreeting(text)) return _add(_Message.reply(context.l.rafiqGreetBack));
+    if (!local.isEmpty && rafiqConfident(local)) return _showLocal(local, text);
     if (!asksWhy && _showSearch(text)) return;
     if (_seeksRuling(text)) return _referToScholars();
     _showMiss(text);
