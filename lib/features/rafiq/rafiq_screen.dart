@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/core/content/answers.dart';
-import 'package:rakatain/core/content/quran_data.dart';
+import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/data/broadcasts.dart';
@@ -188,6 +188,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // "Where do I find ..." is a lookup in the app map.
     if (await _guideAnswer(text)) return;
     if (!mounted) return;
+
+    // "دعاء للمذاكرة", "دعاء السفر": the app's own sourced duas for that
+    // situation, never a model's recollection of one.
+    if (_situationDuas(text)) return;
 
     // The curated subjects and the mushaf's own words, when they are sure of
     // themselves; a question of "why" or "is it allowed" is not settled by a
@@ -682,6 +686,67 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     });
   }
 
+  /// Shows the bundled duas for a situation the reader names after asking for
+  /// a dua or dhikr. Study and exams use the study adhkar, which carry every
+  /// source; other situations use the dua topics. Reports whether it did.
+  bool _situationDuas(String text) {
+    final words = normalizeArabic(text).split(' ');
+    if (!words.any(rafiqDuaRequest.contains)) return false;
+    final stems = {for (final w in words) rafiqStem(w)}..removeWhere((w) => w.length < 3);
+    final content = ref.read(contentProvider);
+
+    if (stems.any(rafiqStudyWords.contains)) {
+      final items = content.adhkar['study'] ?? const <Dhikr>[];
+      if (items.isEmpty) return false;
+      _add(
+        _Message.reply(
+          context.l.rafiqStudyDuas,
+          extra: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final z in items) _DhikrCard(z)],
+          ),
+          actions: [_Action(context.l.rafiqOpenStudyAdhkar, () => _visit('/adhkar/study'))],
+        ),
+      );
+      return true;
+    }
+
+    for (final topic in content.duas) {
+      final key = topic['key'] as String;
+      final keyStems = {for (final w in normalizeArabic(key).split(' ')) rafiqStem(w)}..removeWhere((w) => w.length < 3);
+      final named = stems.any((w) => keyStems.contains(w) || keyStems.contains(rafiqSynonyms[w]));
+      if (!named) continue;
+      final items = (topic['items'] as List).cast<Json>();
+      _add(
+        _Message.reply(
+          context.l.rafiqDuasFor(key),
+          extra: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final item in items) _duaItem(item)],
+          ),
+          actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
+        ),
+      );
+      return true;
+    }
+    return false;
+  }
+
+  Widget _duaItem(Json item) {
+    final quran = item['quran'] as Json?;
+    if (quran == null) return HadithCard(item['hadith'] as String, size: 12.5);
+    final ayah = quran['a'] as int;
+    final last = quran['b'] as int? ?? ayah;
+    return AyahCard(
+      surah: quran['s'] as int,
+      ayah: ayah,
+      to: last == ayah ? null : last,
+      from: quran['from'] as int? ?? 0,
+      until: quran['until'] as int?,
+      size: 13,
+    );
+  }
+
   /// Looks the words up across every dua, dhikr and sound hadith. Shows what
   /// it found, or offers the corrected spelling, and reports whether it did.
   bool _showSearch(String text) {
@@ -1058,6 +1123,43 @@ class SupportScreen extends ConsumerWidget {
         ),
         Muted(context.l.hotlineAbroad),
       ],
+    );
+  }
+}
+
+/// One dhikr as the adhkar screens show it: the verse from the mushaf, or the
+/// text with its sources, and its virtue when it has one.
+class _DhikrCard extends StatelessWidget {
+  const _DhikrCard(this.z);
+
+  final Dhikr z;
+
+  @override
+  Widget build(BuildContext context) {
+    final surah = z.surah;
+    return Padding(
+      padding: EdgeInsets.only(bottom: 6.u),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (surah != null)
+            AyahCard(surah: surah, ayah: z.from!, to: z.from == z.to ? null : z.to, size: 13)
+          else
+            AppCard(
+              child: Column(
+                children: [
+                  Text(
+                    z.text!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 13.u, height: 1.9, color: context.tone.pine),
+                  ),
+                  if (z.sources.isNotEmpty) RefLine(context.citation(z.sources)),
+                ],
+              ),
+            ),
+          if (z.virtue != null) Muted(z.virtue!, center: true, size: 8.8),
+        ],
+      ),
     );
   }
 }

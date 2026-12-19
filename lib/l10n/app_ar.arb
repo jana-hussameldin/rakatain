@@ -1,4 +1,14 @@
 {
+  "rafiqStudyDuas": "دي أدعية المذاكرة والامتحان الثابتة في القرآن والسنة الصحيحة:",
+  "rafiqOpenStudyAdhkar": "افتح أذكار المذاكرة",
+  "rafiqDuasFor": "دي الأدعية الثابتة في موضوع «{topic}»:",
+  "@rafiqDuasFor": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
   "adminDashPushBackup": "أرسلها النظام الاحتياطي إلى {count} جهاز",
   "@adminDashPushBackup": {
     "placeholders": {

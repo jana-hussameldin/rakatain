@@ -82,3 +82,57 @@ bool rafiqConfident(LocalAnswer answer) {
   // term, so a hit is already the tightest match there is.
   return answer.verses.isNotEmpty || answer.hadith.isNotEmpty;
 }
+
+/// Words that ask for a dua or dhikr: "دعاء ...", "أذكار ...", "أقول إيه ...".
+const rafiqDuaRequest = {'دعاء', 'الدعاء', 'ادعيه', 'دعا', 'ذكر', 'اذكار', 'ادعي', 'اقول'};
+
+/// Study and exams, after [rafiqStem].
+const rafiqStudyWords = {
+  'مذاكره',
+  'ذاكر',
+  'اذاكر',
+  'دراسه',
+  'مدرسه',
+  'جامعه',
+  'حفظ',
+  'فهم',
+  'علم',
+  'امتحان',
+  'امتحانات',
+  'امتحاني',
+  'اختبار',
+  'اختبارات',
+  'تعلم',
+};
+
+/// Everyday words for situations whose dua topic is named differently.
+const rafiqSynonyms = {
+  'كرب': 'ضيق',
+  'هم': 'ضيق',
+  'قلق': 'خوف',
+  'رعب': 'خوف',
+  'طعام': 'اكل',
+  'اكلت': 'اكل',
+  'تعبان': 'مرض',
+  'مرضت': 'مرض',
+  'شفاء': 'مرض',
+  'مسافر': 'سفر',
+  'نمت': 'نوم',
+  'زعلان': 'حزن',
+  'زعلانه': 'حزن',
+  'ابويا': 'والدين',
+  'امي': 'والدين',
+  'ابي': 'والدين',
+};
+
+/// A normalised word without its leading article or prepositions: للمذاكره
+/// and المذاكره both become مذاكره.
+String rafiqStem(String word) {
+  for (final prefix in const ['وبال', 'وال', 'بال', 'فال', 'كال', 'لل', 'ال']) {
+    if (word.startsWith(prefix) && word.length - prefix.length >= 3) return word.substring(prefix.length);
+  }
+  if (word.length >= 4 && (word.startsWith('ل') || word.startsWith('ب') || word.startsWith('و'))) {
+    return word.substring(1);
+  }
+  return word;
+}
