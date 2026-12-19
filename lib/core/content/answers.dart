@@ -1,6 +1,11 @@
 import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 
+/// A word as the indexes compare it: without its definite article. "الصبر" and
+/// "صبر" are the same word to a search.
+String bareWord(String word) =>
+    word.length > 3 && word.startsWith('\u0627\u0644') ? word.substring(2) : word;
+
 /// A subject with hand-picked verses, checked against the mushaf when the
 /// index was built. Keys are matched against the question after folding.
 class VerseSubject {
@@ -27,6 +32,8 @@ class LocalAnswer {
     required this.verses,
     required this.hadith,
     this.subject,
+    this.subjectKeyLength = 0,
+    this.subjectKeys = 0,
     this.terms = const [],
     this.go = const [],
     this.wantsHabit = false,
@@ -34,6 +41,12 @@ class LocalAnswer {
 
   /// Set when the verses come from the curated index rather than a word search.
   final String? subject;
+
+  /// How strong the subject hit was: the length of the longest key that matched
+  /// and how many of the subject's keys matched at all. Rafiq shows a subject
+  /// answer only when this says the match was not a coincidence.
+  final int subjectKeyLength;
+  final int subjectKeys;
   final List<(int surah, int from, int to)> verses;
   final List<String> hadith;
 
@@ -72,7 +85,14 @@ class LocalAnswerer {
   final Set<String> _commit;
   List<List<String>>? _ayahWords;
 
-  static String _bare(String word) => word.length > 3 && word.startsWith('\u0627\u0644') ? word.substring(2) : word;
+  static String _bare(String word) => bareWord(word);
+
+  /// Gives the answerer a word index that was built off the UI isolate at
+  /// startup, so the first local search does not build it while the reader
+  /// waits.
+  void primeMushafIndex(List<List<String>> words) {
+    _ayahWords = words;
+  }
 
   LocalAnswer answer(String question) {
     final text = normalizeArabic(question);
@@ -86,7 +106,10 @@ class LocalAnswerer {
 
     VerseSubject? best;
     var bestScore = 0;
+    var bestKeys = 0;
     for (final s in subjects) {
+      var matched = 0;
+      var longest = 0;
       for (final key in s.keys) {
         final hit =
             padded.contains(' $key ') ||
@@ -98,10 +121,15 @@ class LocalAnswerer {
                   (stem.length >= 3 && word.startsWith(stem)) ||
                   (word.length >= 3 && stem.startsWith(word) && stem.length - word.length <= 1);
             });
-        if (hit && key.length > bestScore) {
-          best = s;
-          bestScore = key.length;
+        if (hit) {
+          matched++;
+          if (key.length > longest) longest = key.length;
         }
+      }
+      if (matched > 0 && longest > bestScore) {
+        best = s;
+        bestScore = longest;
+        bestKeys = matched;
       }
     }
 
@@ -109,6 +137,8 @@ class LocalAnswerer {
     if (best != null) {
       return LocalAnswer(
         subject: best.title,
+        subjectKeyLength: bestScore,
+        subjectKeys: bestKeys,
         verses: best.verses.take(3).toList(),
         hadith: hadithIds,
         go: best.go,

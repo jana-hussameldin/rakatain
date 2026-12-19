@@ -10,8 +10,23 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!--
+      Exact alarms are for the adhan and Fajr wake-up only, which is what
+      SCHEDULE_EXACT_ALARM is for: it is a normal permission up to Android 12
+      and a user-granted one from 12 on, so the app asks on the permissions
+      screen. USE_EXACT_ALARM is not declared: Play grants it only to alarm
+      clock and calendar apps, and the home screen widget no longer needs it,
+      because its countdown ticks in the widget itself and its boundary alarm
+      uses setAndAllowWhileIdle.
+    -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!--
+      Any plugin that declares USE_EXACT_ALARM merges it into this manifest,
+      which would put the Play restriction back even though nothing here uses
+      it. Removed explicitly, the same way the advertising ID is; the marker is
+      harmless when no plugin declares it.
+    -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- No ads and no tracking: keep any library from adding the advertising ID. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
@@ -51,10 +66,40 @@
             </intent-filter>
         </activity>
         <meta-data android:name="flutterEmbedding" android:value="2"/>
+
+        <!-- Home screen widget, 4x2 and 2x2. -->
         <receiver android:name=".PrayerWidgetProvider" android:exported="false" android:label="@string/widget_name">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info"/>
         </receiver>
+        <receiver android:name=".PrayerWidgetSmallProvider" android:exported="false" android:label="@string/widget_name_small">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info_small"/>
+        </receiver>
+        <activity
+            android:name=".WidgetConfigureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+        <!-- The next prayer's boundary: redraw, then re-arm for the one after. -->
+        <receiver android:name=".WidgetAlarmReceiver" android:exported="false"/>
+        <!-- Reboot, clock change, timezone change, app update. -->
+        <receiver android:name=".WidgetSystemReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+
         <service android:name="com.ryanheise.audioservice.AudioService" android:foregroundServiceType="mediaPlayback" android:exported="true">
             <intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter>
         </service>

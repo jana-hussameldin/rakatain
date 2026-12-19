@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/ui/battery_card.dart';
 import 'package:rakatain/core/ui/ui.dart';
 
 class City {
@@ -198,6 +199,9 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
             ],
           ),
         ),
+        // Shown only once notifications are on: this is the moment a late
+        // adhan becomes her problem, and the fix is on her phone, not here.
+        if (_notifications) const BatteryCard(),
         SectionLabel(context.l.permFollowup),
         for (final (level, label, sub) in [
           (1, context.l.levelCalm, context.l.levelCalmSub),

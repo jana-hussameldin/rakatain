@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:alarm/alarm.dart';
 import 'package:alarm/utils/alarm_set.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
@@ -12,6 +13,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:rakatain/core/content/quran_data.dart';
+import 'package:rakatain/core/platform/battery_guidance.dart' as battery;
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:record/record.dart';
@@ -71,6 +73,7 @@ class DeviceAlarmService implements AlarmService {
 
   @override
   Future<void> schedule(AlarmRequest request) async {
+    if (!request.at.isAfter(DateTime.now())) return;
     await Alarm.set(
       alarmSettings: AlarmSettings(
         id: request.id,
@@ -102,6 +105,11 @@ class DeviceAlarmService implements AlarmService {
 class DeviceNotificationService implements NotificationService {
   final _plugin = FlutterLocalNotificationsPlugin();
 
+  /// The few Android questions the plugins do not answer: whether exact
+  /// alarms are allowed, and whether the phone's battery saver is likely to
+  /// hold reminders back.
+  static const _system = MethodChannel('rakatain/system');
+
   static const _channels = {
     'adhan': ('Adhan', Importance.max),
     'daily': ('Daily', Importance.defaultImportance),
@@ -128,20 +136,70 @@ class DeviceNotificationService implements NotificationService {
     if (launch?.didNotificationLaunchApp == true && response != null) onSelect(response.payload, response.actionId);
   }
 
+  /// Asks for notifications, then for the exact-alarm grant that pins the
+  /// adhan to its minute. The exact-alarm screen is a separate trip out of the
+  /// app from Android 12 on, and its refusal is not a refusal of
+  /// notifications: the two grants are reported and recorded separately, so a
+  /// refused exact alarm leaves the reminders working at inexact times instead
+  /// of leaving the app thinking notifications are off.
   @override
   Future<PermissionResult> requestPermission() async {
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-    final granted =
-        await android?.requestNotificationsPermission() ??
-        await ios?.requestPermissions(alert: true, badge: true, sound: true) ??
-        false;
-    await android?.requestExactAlarmsPermission();
+    var granted = false;
+    try {
+      granted =
+          await android?.requestNotificationsPermission() ??
+          await ios?.requestPermissions(alert: true, badge: true, sound: true) ??
+          false;
+    } on PlatformException {
+      granted = false;
+    }
+    if (android != null && granted) {
+      try {
+        await android.requestExactAlarmsPermission();
+      } on PlatformException {
+        // No settings screen on this build: reminders stay inexact.
+      }
+    }
     return granted ? PermissionResult.granted : PermissionResult.denied;
   }
 
+  /// Whether the adhan can be pinned to its minute. When false, reminders are
+  /// still scheduled, at times the system may delay in Doze.
+  Future<bool> exactAlarmsAllowed() async {
+    try {
+      return await _system.invokeMethod<bool>('exactAlarms') ?? true;
+    } on PlatformException {
+      return true;
+    } on MissingPluginException {
+      return true;
+    }
+  }
+
+  /// What to tell someone whose phone is known to silence background apps,
+  /// and where to send them. Null on a phone that does not need it.
+  Future<battery.BatteryGuidance?> batteryGuidance() => battery.readBatteryGuidance();
+
+  /// Opens the phone maker's own battery screen for this app.
+  Future<bool> openBatterySettings() => battery.openBatterySettings();
+
   @override
   Future<void> schedule(LocalNotice notice) async {
+    // A time that has already gone cannot be scheduled, and asking the plugin
+    // to do it throws. The planner runs again on every launch and picks it up.
+    if (!notice.at.isAfter(DateTime.now())) return;
+    try {
+      await _scheduleAt(notice, exact: true);
+    } on PlatformException {
+      // Most often exact_alarms_not_permitted: the reader never gave the
+      // adhan its exact-alarm grant, or a clock app took it away. Late by a
+      // few minutes beats not arriving at all.
+      await _scheduleAt(notice, exact: false);
+    }
+  }
+
+  Future<void> _scheduleAt(LocalNotice notice, {required bool exact}) async {
     final channel = _channels[notice.channel] ?? _channels['reminders']!;
     await _plugin.zonedSchedule(
       id: notice.id,
@@ -149,14 +207,17 @@ class DeviceNotificationService implements NotificationService {
       body: forSystemFont(notice.body),
       payload: notice.payload,
       scheduledDate: tz.TZDateTime.from(notice.at.toUtc(), tz.UTC),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           notice.channel,
           channel.$1,
           importance: channel.$2,
           priority: channel.$2 == Importance.max ? Priority.max : Priority.defaultPriority,
-          category: notice.channel == 'adhan' ? AndroidNotificationCategory.reminder : null,
+          category: switch (notice.channel) {
+            'adhan' => AndroidNotificationCategory.alarm,
+            _ => null,
+          },
           actions: [
             for (final a in notice.actions)
               AndroidNotificationAction(a.id, a.label, showsUserInterface: a.id != 'later'),

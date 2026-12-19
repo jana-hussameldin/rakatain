@@ -3,12 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:rakatain/core/content/quran_data.dart';
 
+/// One prayer as the widget receives it: a name to draw and the instant it
+/// happens. The clock time is formatted on the device at render time, so a
+/// timezone or daylight-saving change cannot leave a stale time on screen.
 class WidgetPrayer {
-  const WidgetPrayer(this.name, this.time, this.at);
+  const WidgetPrayer(this.name, this.at);
   final String name;
-  final String time;
   final DateTime at;
 }
 
@@ -19,17 +22,54 @@ class HomeWidgetBridge {
 
   static const _channel = MethodChannel('rakatain/widget');
 
+  /// Bumped whenever the payload shape changes, so a widget installed by an
+  /// older build is re-rendered rather than read as if it were current.
+  static const payloadVersion = 2;
+
+  static Future<void> Function(String route)? _onRoute;
+
+  /// The route the widget asked for when it launched a cold start, or null.
+  static String? initialRoute() {
+    if (kIsWeb || !Platform.isAndroid) return null;
+    final route = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    return route.isEmpty || route == '/' ? null : route;
+  }
+
+  /// Routes the widget asks for while the app is already running. The activity
+  /// is singleTop, so a tap arrives as a new intent instead of a new engine.
+  static void listenRoutes(Future<void> Function(String route) onRoute) {
+    if (kIsWeb || !Platform.isAndroid) return;
+    _onRoute = onRoute;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'open') return null;
+      final route = call.arguments as String?;
+      final handler = _onRoute;
+      if (route == null || route.isEmpty || handler == null) return null;
+      await handler(route);
+      return null;
+    });
+  }
+
+  static void stopListening() {
+    if (kIsWeb || !Platform.isAndroid) return;
+    _onRoute = null;
+    _channel.setMethodCallHandler(null);
+  }
+
   Future<void> update({
-    required String label,
+    required String locationLabel,
+    required String calcMethod,
     required List<WidgetPrayer> prayers,
     required String verse,
     required String reference,
   }) async {
     if (kIsWeb || !Platform.isAndroid) return;
     final data = jsonEncode({
-      'label': label,
+      'version': payloadVersion,
+      'locationLabel': locationLabel,
+      'calcMethod': calcMethod,
       'prayers': [
-        for (final p in prayers) {'name': p.name, 'time': p.time, 'at': p.at.millisecondsSinceEpoch},
+        for (final p in prayers) {'name': p.name, 'at': p.at.millisecondsSinceEpoch},
       ],
       'verse': forSystemFont(verse),
       'ref': reference,

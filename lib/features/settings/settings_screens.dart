@@ -8,6 +8,7 @@ import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/core/domain/planning.dart';
+import 'package:rakatain/core/ui/battery_card.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/onboarding/sign_in.dart';
 import 'package:rakatain/features/prayer/permissions_screen.dart';
@@ -128,6 +129,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
       rafiq: false,
       trailing: BarIcon(Ic.plus, label: context.l.customAdd, onTap: () => addCustomReminder(context, ref)),
       children: [
+        const BatteryCard(),
         const _CustomReminders(),
         if (ref.watch(webRemindersAvailableProvider))
           OptionTile(

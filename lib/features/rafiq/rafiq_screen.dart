@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/core/content/answers.dart';
@@ -20,6 +20,8 @@ import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/rafiq/rafiq_rules.dart';
+import 'package:rakatain/features/rafiq/rafiq_stream.dart';
 import 'package:rakatain/features/rafiq/reader_context.dart';
 import 'package:rakatain/features/worship/content_search.dart';
 
@@ -34,53 +36,16 @@ class _Message {
   _Message.reply(this.text, {this.actions = const [], this.extra}) : mine = false;
 
   final bool mine;
-  final String text;
-  final List<_Action> actions;
-  final Widget? extra;
-}
-
-/// Where Rafiq's model answers from. The web app calls its own host, so a
-/// deployment answers from itself; the phone apps call the published site.
-const _agentUrl = String.fromEnvironment('RAFIQ_URL', defaultValue: 'https://rakatain-website.vercel.app/api/rafiq');
-
-/// A copy of the site without the API (such as GitHub Pages) asks the main one.
-Uri get _agentEndpoint =>
-    kIsWeb && Uri.base.host.endsWith('vercel.app') ? Uri.base.resolve('api/rafiq') : Uri.parse(_agentUrl);
-
-/// One answer from the model: text, verses to show from the bundled mushaf,
-/// an in-app route, and the pages the answer was grounded on.
-class _AgentAnswer {
-  const _AgentAnswer(this.reply, this.verses, this.routes, this.sources);
-
-  factory _AgentAnswer.fromJson(Map<String, dynamic> json) => _AgentAnswer(
-    json['reply'] as String,
-    [
-      for (final v in (json['verses'] as List? ?? const []).cast<List<dynamic>>()) (v[0] as int, v[1] as int),
-    ],
-    [
-      ...(json['actions'] as List? ?? const []).cast<String>(),
-      if (json['actions'] == null && json['route'] is String) json['route'] as String,
-    ],
-    [
-      for (final s in (json['sources'] as List? ?? const []).cast<Map<String, dynamic>>())
-        (s['title'] as String, s['url'] as String),
-    ],
-  );
-
-  final String reply;
-  final List<(int, int)> verses;
-
-  /// Screens that help act on the answer, offered as buttons and never opened
-  /// on their own.
-  final List<String> routes;
-  final List<(String, String)> sources;
+  String text;
+  List<_Action> actions;
+  Widget? extra;
 }
 
 /// Answers from the reviewed topics, the mushaf and sound hadith only.
 final localAnswererProvider = FutureProvider((ref) async {
   final content = ref.watch(contentProvider);
   final index = jsonDecode(await ref.read(assetBundleProvider).loadString('assets/content/topics.json')) as Json;
-  return LocalAnswerer(
+  final answerer = LocalAnswerer(
     subjects: [for (final j in (index['subjects'] as List).cast<Json>()) VerseSubject.fromJson(j)],
     quran: content.quran,
     soundHadith: {
@@ -90,7 +55,21 @@ final localAnswererProvider = FutureProvider((ref) async {
     filler: (index['filler'] as List).cast<String>(),
     commit: (index['commit'] as List? ?? const []).cast<String>(),
   );
+  // The word index over the whole mushaf is built once, in a background
+  // isolate, instead of on the UI isolate during the first local search.
+  answerer.primeMushafIndex(
+    await compute(_mushafWords, [
+      for (final s in content.quran.surahs)
+        for (var a = 1; a <= s.count; a++) content.quran.ayah(s.number, a),
+    ]),
+  );
+  return answerer;
 });
+
+/// The normalised, article-free words of every verse, in mushaf order.
+List<List<String>> _mushafWords(List<String> ayahs) => [
+  for (final ayah in ayahs) [for (final word in normalizeArabic(ayah).split(' ')) bareWord(word)],
+];
 
 final rafiqMatcherProvider = Provider((ref) {
   final content = ref.watch(contentProvider);
@@ -122,6 +101,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Why the last model call failed, kept only for admins.
   String? _failure;
 
+  /// The id this install is known by when nobody is signed in.
+  String? _device;
+
   RafiqMood get _mood => _listening
       ? RafiqMood.listening
       : _thinking
@@ -135,6 +117,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   @override
   void initState() {
     super.initState();
+    // The device answerer (with its mushaf index) and the reader snapshot are
+    // prepared while the reader types, not while they wait for a reply.
+    unawaited(ref.read(localAnswererProvider.future));
+    unawaited(ref.read(readerFactsProvider.future));
     final ask = widget.ask?.trim();
     if (ask != null && ask.isNotEmpty && ask.length <= 200) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -168,26 +154,61 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     });
   }
 
-  /// Every message is answered by the model first, so Rafiq replies to what
-  /// was actually said. Only a few things stay on the device: a call for help,
-  /// logging a prayer, and short explicit commands such as "open Ya-Sin". When
-  /// the model cannot be reached, the on-device answers take over.
+  /// The reader's question is answered on the device first: the fixed commands,
+  /// the curated subjects, the app map and the content search all answer here.
+  /// The model is the last resort, and only for what the rules could not settle.
   Future<void> _send(String raw) async {
     final text = raw.trim();
     if (text.isEmpty) return;
     _input.clear();
     _add(_Message.mine(text));
     final intent = ref.read(rafiqMatcherProvider).match(text);
-    if (_local.contains(intent.type) || (_commands.contains(intent.type) && _isCommand(text))) {
-      if (await _assist(intent, text)) return;
+
+    // Safety and the reader's own log never leave the device.
+    if (_local.contains(intent.type)) return _respond(intent, text);
+
+    // A ruling is the one question where the model adds what the bundled
+    // content cannot: it is asked with evidence search, and the scholars are
+    // offered when it cannot answer.
+    if (intent.type == RafiqIntentType.needsHuman) {
+      if (await _askModel(text)) return;
+      if (mounted) _referToScholars();
+      return;
+    }
+
+    // A divine name written in full is an exact lookup, whatever else is said.
+    if (await _nameAnswer(intent, text)) return;
+    if (!mounted) return;
+
+    // Every fixed command, and every intent that has an answer of its own.
+    if (intent.type != RafiqIntentType.unknown && (!_commands.contains(intent.type) || _isCommand(text))) {
       return _respond(intent, text);
     }
-    final answer = await _fetchAgent(text);
+
+    // "Where do I find ..." is a lookup in the app map.
+    if (await _guideAnswer(text)) return;
     if (!mounted) return;
-    if (answer != null) return _showAgent(answer);
-    if (await _assist(intent, text)) return;
+
+    // The curated subjects and the mushaf's own words, when they are sure of
+    // themselves; a question of "why" or "is it allowed" is not settled by a
+    // word search, so it goes on to the model.
+    final local = (await ref.read(localAnswererProvider.future)).answer(text);
+    if (!mounted) return;
+    final asksWhy = rafiqAsksQuestion(text);
+    if (!local.isEmpty && rafiqConfident(local) && (!asksWhy || local.subject != null)) {
+      return _showLocal(local, text);
+    }
+    if (!asksWhy && _showSearch(text)) return;
+
+    // What the rules could not settle is what the model is for.
+    if (await _askModel(text)) return;
+    if (!mounted) return;
+
+    // Nothing answered: the best the device has, then an honest miss.
+    if (!local.isEmpty) return _showLocal(local, text);
+    if (!asksWhy && _showSearch(text)) return;
     if (_seeksRuling(text)) return _referToScholars();
-    await _respond(intent, text, askedModel: true);
+    _showMiss(text);
   }
 
   /// Handled on the device whatever the network: safety and the reader's own log.
@@ -234,40 +255,32 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     RafiqIntentType.weakHadith,
   };
 
-  /// Commands that already know their screen; the app map must not reroute them.
-  static const _handledDirectly = {
-    RafiqIntentType.openSurah,
-    RafiqIntentType.openPage,
-    RafiqIntentType.adhkar,
-    RafiqIntentType.qibla,
-    RafiqIntentType.whatNow,
-    RafiqIntentType.testMe,
-  };
-
-  /// Answers the "what does this name mean" and "where do I find" questions
-  /// on the device. Safety matches always pass through untouched.
-  Future<bool> _assist(RafiqIntent intent, String text) async {
+  /// A divine name written in full is answered on the device with its meaning.
+  /// Safety matches always pass through untouched.
+  Future<bool> _nameAnswer(RafiqIntent intent, String text) async {
     if (_private.contains(intent.type)) return false;
     const nameTypes = {RafiqIntentType.explain, RafiqIntentType.unknown, RafiqIntentType.namesHelp};
     final name = nameTypes.contains(intent.type) ? _nameIn(text) : null;
-    if (name != null) {
-      final n = ref.read(contentProvider).names[name];
-      final s = n['s'] as int?;
-      _add(
-        _Message.reply(
-          context.l.rafiqNameMeaning(n['name'] as String, n['meaning'] as String),
-          extra: s == null ? null : AyahCard(surah: s, ayah: n['a'] as int, size: 12),
-          actions: [_Action(context.l.open, () => context.push('/names/$name'))],
-        ),
-      );
-      return true;
-    }
+    if (name == null) return false;
+    final n = ref.read(contentProvider).names[name];
+    final s = n['s'] as int?;
+    _add(
+      _Message.reply(
+        context.l.rafiqNameMeaning(n['name'] as String, n['meaning'] as String),
+        extra: s == null ? null : AyahCard(surah: s, ayah: n['a'] as int, size: 12),
+        actions: [_Action(context.l.open, () => context.push('/names/$name'))],
+      ),
+    );
+    return true;
+  }
+
+  /// "Where do I find ..." is answered from the app map, which knows every
+  /// screen. A question about a subject is not turned into a trip to whichever
+  /// screen shares a word with it.
+  Future<bool> _guideAnswer(String text) async {
+    final lexicon = ref.read(contentProvider).rafiqLexicon;
     final asksWhere =
-        ref.read(contentProvider).rafiqLexicon['where'] is List &&
-        (ref.read(contentProvider).rafiqLexicon['where'] as List).cast<String>().any(normalizeArabic(text).contains);
-    if (_handledDirectly.contains(intent.type)) return false;
-    // A question about a subject ("what is the virtue of ...") is answered,
-    // not turned into a trip to whichever screen shares a word with it.
+        lexicon['where'] is List && (lexicon['where'] as List).cast<String>().any(normalizeArabic(text).contains);
     if (!asksWhere && !_asksToGo(text)) return false;
     final guide = await ref.read(guideProvider.future);
     final hit = guide.best(text);
@@ -313,7 +326,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return best;
   }
 
-  Future<void> _respond(RafiqIntent intent, String text, {bool askedModel = false}) async {
+  Future<void> _respond(RafiqIntent intent, String text) async {
     final quran = ref.read(contentProvider).quran;
     final store = ref.read(storeProvider);
     switch (intent.type) {
@@ -460,7 +473,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           _Message.reply(context.l.rafiqYes, actions: [_Action(context.l.namesTitle, () => context.push('/names'))]),
         );
       case RafiqIntentType.unknown:
-        await _askGateway(text, askedModel: askedModel);
+        _showMiss(text);
     }
   }
 
@@ -517,20 +530,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     );
   }
 
-  /// Free questions go to the server gateway with identifiers removed, only if
-  /// the user allowed it. The answer may reference content ids, never quote text.
-  Future<void> _askGateway(String text, {bool askedModel = false}) async {
-    // The curated subjects, matched on single words, answer when the model
-    // cannot be reached or is turned off.
-    final local = (await ref.read(localAnswererProvider.future)).answer(text);
-    if (!mounted) return;
-    if (!askedModel) {
-      final answer = await _fetchAgent(text);
-      if (!mounted) return;
-      if (answer != null) return _showAgent(answer);
-    }
-    if (local.subject != null || !local.isEmpty) return _showLocal(local);
-    if (_showSearch(text)) return;
+  /// The honest miss: nothing in the app, and nothing from the model.
+  void _showMiss(String text) {
     _add(
       _Message.reply(
         context.l.rafiqNotFound,
@@ -549,84 +550,134 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     );
   }
 
-  /// The model's answer, or null when it is turned off or cannot be reached.
-  Future<_AgentAnswer?> _fetchAgent(String text) async {
+  /// Asks the model with identifiers removed, writing the answer into the chat
+  /// as it arrives. Returns whether anything came back, so the caller can fall
+  /// back to the device.
+  Future<bool> _askModel(String text) async {
     _failure = null;
-    if (!await ref.read(storeProvider).flag('rafiq_ai', fallback: true) || !mounted) return null;
+    if (!await ref.read(storeProvider).flag('rafiq_ai', fallback: true) || !mounted) return false;
+    final token = rafiqAccessToken();
+    final device = await _deviceId();
+    if (!mounted) return false;
+
+    final history = [
+      for (final m in _messages.reversed.skip(1).take(8).toList().reversed) {'mine': m.mine, 'text': m.text},
+    ];
+    final guide = await ref.read(guideProvider.future);
+    final facts = await ref.read(readerFactsProvider.future);
+    final me = describeReader(facts, now: ref.read(storeProvider).now, schedule: ref.read(scheduleProvider));
+    if (!mounted) return false;
+
+    final message = _Message.reply('');
+    _add(message);
     setState(() => _thinking = true);
-    _AgentAnswer? answer;
+
+    var painted = '';
+    var written = false;
+    var finished = false;
+    var lastPaint = DateTime.fromMillisecondsSinceEpoch(0);
     String? reason;
-    try {
-      final guide = await ref.read(guideProvider.future);
-      final me = await describeReader(ref);
-      final history = [
-        for (final m in _messages.reversed.skip(1).take(8).toList().reversed) {'mine': m.mine, 'text': m.text},
-      ];
-      final response = await http
-          .post(
-            _agentEndpoint,
-            headers: const {'content-type': 'application/json'},
-            body: jsonEncode({'text': scrubPersonalData(text), 'history': history, 'map': guide.map, 'me': me}),
-          )
-          .timeout(const Duration(seconds: 32));
-      final body = utf8.decode(response.bodyBytes);
-      if (response.statusCode == 200) {
-        answer = _AgentAnswer.fromJson(jsonDecode(body) as Map<String, dynamic>);
-      } else {
-        reason = '${response.statusCode} ${body.length > 220 ? body.substring(0, 220) : body}';
+
+    await for (final event in askRafiq(
+      text: scrubPersonalData(text),
+      history: history,
+      map: guide.map,
+      me: me,
+      device: device,
+      token: token,
+    )) {
+      if (!mounted) return finished;
+      switch (event) {
+        case RafiqDelta(text: final chunk):
+          painted += chunk;
+          written = true;
+          if (_thinking) setState(() => _thinking = false);
+          // Repainting on every token is what makes a stream feel slow.
+          final tick = DateTime.now();
+          if (tick.difference(lastPaint) > const Duration(milliseconds: 60)) {
+            lastPaint = tick;
+            setState(() => message.text = painted);
+          }
+        case RafiqReset():
+          painted = '';
+          written = false;
+          setState(() => message.text = '');
+        case RafiqDone(:final answer):
+          finished = true;
+          _finish(message, answer, painted);
+        case RafiqFailure(reason: final why):
+          reason = why;
       }
-    } on Object catch (error) {
-      reason = '$error';
     }
+
+    if (mounted) setState(() => _thinking = false);
     // The reason a model did not answer is shown to admins only, to diagnose.
     if (reason != null && (ref.read(isAdminProvider).valueOrNull ?? false)) _failure = reason;
-    if (mounted) setState(() => _thinking = false);
-    return answer;
+    if (finished) return true;
+    // A partial answer is still an answer; an empty bubble is taken away and
+    // the device answers instead.
+    if (written && message.text.trim().length >= 40) return true;
+    if (mounted) setState(() => _messages.remove(message));
+    return false;
   }
 
-  void _showAgent(_AgentAnswer answer) {
-    final reply = answer.reply;
+  /// The id this install is known by when nobody is signed in: made once,
+  /// stored on the device, never shown to the reader. The endpoint hashes it
+  /// again before it reaches the database.
+  Future<String> _deviceId() async {
+    final known = _device;
+    if (known != null) return known;
+    final store = ref.read(storeProvider);
+    final saved = await store.setting('rafiq_device');
+    if (saved != null && saved.length >= 16) return _device = saved;
+    final random = Random.secure();
+    final made = [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+    await store.setSetting('rafiq_device', made);
+    return _device = made;
+  }
+
+  /// The finished answer: the parsed text replaces what was painted, and the
+  /// verses, sources and buttons the server worked out are added below it.
+  void _finish(_Message message, RafiqAnswer answer, String painted) {
     final quran = ref.read(contentProvider).quran;
     final verses = [
       for (final (surah, ayah) in answer.verses)
         if (quran.isValid(surah, ayah)) (surah, ayah),
     ];
-    final guide = ref.read(guideProvider).valueOrNull;
     final sources = answer.sources;
-    _add(
-      _Message.reply(
-        reply,
-        extra: verses.isEmpty && sources.isEmpty
-            ? null
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (surah, ayah) in verses)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 5.u),
-                      child: AyahCard(surah: surah, ayah: ayah, size: 12),
-                    ),
-                  if (sources.isNotEmpty) ...[
-                    Muted(context.l.rafiqSources, size: 8.6),
-                    SizedBox(height: 3.u),
-                    Wrap(
-                      spacing: 4.u,
-                      runSpacing: 4.u,
-                      children: [
-                        for (final (title, url) in sources)
-                          Pill(title, icon: Ic.bookOpen, size: 9, onTap: () => ref.read(externalServiceProvider).open(url)),
-                      ],
-                    ),
-                  ],
+    final guide = ref.read(guideProvider).valueOrNull;
+    setState(() {
+      message.text = answer.reply.isEmpty ? painted : answer.reply;
+      message.extra = verses.isEmpty && sources.isEmpty
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (surah, ayah) in verses)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 5.u),
+                    child: AyahCard(surah: surah, ayah: ayah, size: 12),
+                  ),
+                if (sources.isNotEmpty) ...[
+                  Muted(context.l.rafiqSources, size: 8.6),
+                  SizedBox(height: 3.u),
+                  Wrap(
+                    spacing: 4.u,
+                    runSpacing: 4.u,
+                    children: [
+                      for (final (title, url) in sources)
+                        Pill(title, icon: Ic.bookOpen, size: 9, onTap: () => ref.read(externalServiceProvider).open(url)),
+                    ],
+                  ),
                 ],
-              ),
-        actions: [
-          for (final route in answer.routes)
-            if (guide?.entries.where((e) => e.route == route).firstOrNull case final entry?)
-              _Action(entry.title, () => _visit(entry.route)),
-        ],
-      ),
-    );
+              ],
+            );
+      message.actions = [
+        for (final route in answer.routes)
+          if (guide?.entries.where((e) => e.route == route).firstOrNull case final entry?)
+            _Action(entry.title, () => _visit(entry.route)),
+      ];
+    });
   }
 
   /// Looks the words up across every dua, dhikr and sound hadith. Shows what
@@ -644,13 +695,16 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           limit: 3,
           onSituation: (_) => context.push('/duas'),
         ),
-        actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
+        actions: [
+          _Action(context.l.rafiqAskMore, () => _askModel(text)),
+          _Action(context.l.anotherDua, () => context.push('/duas')),
+        ],
       ),
     );
     return true;
   }
 
-  void _showLocal(LocalAnswer local) {
+  void _showLocal(LocalAnswer local, String text) {
     final subject = local.subject;
     final first = local.verses.firstOrNull;
     _add(
@@ -678,6 +732,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           if (first != null)
             _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=${first.$1}&ayah=${first.$2}&visit=1')),
           if (first != null) _Action(context.l.rafiqExplainVerse, () => context.push('/ayah/${first.$1}/${first.$2}')),
+          // The rules answered; the reader can still ask the model for more.
+          _Action(context.l.rafiqAskMore, () => _askModel(text)),
         ],
       ),
     );

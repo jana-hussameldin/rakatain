@@ -15,6 +15,7 @@ import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/shared_services.dart';
 import 'package:rakatain/core/platform/supabase_account.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/rafiq/rafiq_screen.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabaseKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -54,6 +55,10 @@ Future<void> main() async {
       pushServiceProvider.overrideWithValue(platform.push),
     ],
   );
+
+  // Rafiq's mushaf word index is built in an isolate at launch, so the first
+  // local search never builds it while the reader waits.
+  unawaited(container.read(localAnswererProvider.future));
 
   final events = AppEvents(container);
   await notifications.init(events.onNotification);

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/library_content.dart';
@@ -84,21 +85,37 @@ class Reminders {
   static const _hadithLength = 220;
   static const fajrAttempts = [0, 5, 12, 22, 57];
 
+  /// Rebuilds every scheduled reminder.
+  ///
+  /// Each group is planned on its own: a refusal or a plugin error in one
+  /// group must not stop the ones after it. Before, a single throw - an
+  /// ungranted exact-alarm permission was the common one - aborted the rest of
+  /// the plan, so the adhan might be planned and everything after it silently
+  /// left unscheduled.
   Future<void> replanAll(PrayerSchedule schedule, AppLocalizations l) async {
-    await planAdhan(schedule, l);
-    await planAfterPrayer(schedule, l);
-    await planPrayerNudges(schedule, l);
-    await planFajrAlarm(schedule, l);
-    await planQiyam(schedule, l);
-    await planDailyName(l);
-    await planDailyVerse(l);
-    await planQada(l);
-    await planHabit(l);
-    await planMissedDay(l);
-    await cancelComeback();
-    await planCompanion(schedule);
-    await planWird();
-    await planCustom(l);
+    final steps = <Future<void> Function()>[
+      () => planAdhan(schedule, l),
+      () => planAfterPrayer(schedule, l),
+      () => planPrayerNudges(schedule, l),
+      () => planFajrAlarm(schedule, l),
+      () => planQiyam(schedule, l),
+      () => planDailyName(l),
+      () => planDailyVerse(l),
+      () => planQada(l),
+      () => planHabit(l),
+      () => planMissedDay(l),
+      cancelComeback,
+      () => planCompanion(schedule),
+      planWird,
+      () => planCustom(l),
+    ];
+    for (final step in steps) {
+      try {
+        await step();
+      } on Exception catch (e) {
+        debugPrint('Reminder planning step failed: ${e.runtimeType}');
+      }
+    }
   }
 
   static const _wirdFrom = 9;
@@ -462,6 +479,7 @@ class Reminders {
     for (var i = 0; i < fajrAttempts.length; i++) {
       await alarms.cancel(NoticeIds.fajrAlarm + i);
     }
+    await notifications.cancelRange(NoticeIds.fajrAlarm, NoticeIds.fajrAlarm + fajrAttempts.length - 1);
     if (!await store.flag('fajr_alarm', fallback: false)) return;
     final now = store.now;
     var day = schedule.day(now);
@@ -471,15 +489,32 @@ class Reminders {
     for (var i = 0; i < fajrAttempts.length; i++) {
       final at = day.fajr.add(Duration(minutes: fajrAttempts[i] - advance));
       if (at.isAfter(day.sunrise) || at.isBefore(now)) continue;
-      await alarms.schedule(
-        AlarmRequest(
-          id: NoticeIds.fajrAlarm + i,
-          at: at,
-          title: l.noticeFajrTitle,
-          body: l.noticeFajrBody,
-          vibrateOnly: vibrate,
-        ),
-      );
+      try {
+        await alarms.schedule(
+          AlarmRequest(
+            id: NoticeIds.fajrAlarm + i,
+            at: at,
+            title: l.noticeFajrTitle,
+            body: l.noticeFajrBody,
+            vibrateOnly: vibrate,
+          ),
+        );
+      } on Exception {
+        // The alarm clock path needs the exact-alarm grant. Without it the
+        // Fajr wake-up would simply not exist, so the same minute gets a loud
+        // notification instead: it cannot take over the screen, but it rings.
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.fajrAlarm + i,
+            at: at,
+            title: l.noticeFajrTitle,
+            body: l.noticeFajrBody,
+            channel: 'adhan',
+            fullSound: true,
+            payload: '/prayer/log',
+          ),
+        );
+      }
     }
   }
 
@@ -497,9 +532,23 @@ class Reminders {
       };
       final at = schedule.lastThirdStart(night);
       if (eligible && at.isAfter(now)) {
-        await alarms.schedule(
-          AlarmRequest(id: NoticeIds.qiyamAlarm, at: at, title: l.noticeQiyamTitle, body: l.noticeQiyamBody),
-        );
+        try {
+          await alarms.schedule(
+            AlarmRequest(id: NoticeIds.qiyamAlarm, at: at, title: l.noticeQiyamTitle, body: l.noticeQiyamBody),
+          );
+        } on Exception {
+          await _schedule(
+            LocalNotice(
+              id: NoticeIds.qiyamAlarm,
+              at: at,
+              title: l.noticeQiyamTitle,
+              body: l.noticeQiyamBody,
+              channel: 'adhan',
+              fullSound: true,
+              payload: '/qiyam',
+            ),
+          );
+        }
         return;
       }
     }

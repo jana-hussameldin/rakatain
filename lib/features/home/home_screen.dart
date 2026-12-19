@@ -8,6 +8,7 @@ import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/hijri.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
+import 'package:rakatain/core/platform/home_widget.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/features/library/verse_screens.dart';
 import 'package:rakatain/core/ui/format.dart';
@@ -25,6 +26,32 @@ class NextStep {
   final String title;
   final int minutes;
   final String route;
+}
+
+/// The home screen is where a launch lands, so it is where a tap on the home
+/// screen widget is turned into a screen. The widget asks for `/prayer/log`;
+/// without this the app would open on whatever was last on screen.
+BuildContext? _lastContext;
+bool _routesWired = false;
+String? _openedRoute;
+
+void _wireWidgetRoutes() {
+  if (_routesWired) return;
+  _routesWired = true;
+  // A tap while the app is already running arrives as a new intent, which the
+  // activity forwards here.
+  HomeWidgetBridge.listenRoutes((route) async => _openWidgetRoute(route));
+}
+
+void _openWidgetRoute(String? route, {bool once = false}) {
+  if (route == null) return;
+  // A launch route is the same on every rebuild, so it is opened once. A tap
+  // while the app is running always opens, even to the screen it is already on.
+  if (once && route == _openedRoute) return;
+  final context = _lastContext;
+  if (context == null || !context.mounted) return;
+  if (once) _openedRoute = route;
+  openRoute(context, route);
 }
 
 class HomeScreen extends ConsumerWidget {
@@ -57,10 +84,13 @@ class HomeScreen extends ConsumerWidget {
     final excused = ref.watch(excusedSinceProvider).valueOrNull;
     final away = ref.watch(travelProvider).valueOrNull ?? false;
     final qada = ref.watch(qadaProvider).valueOrNull;
+    _lastContext = context;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
       unawaited(syncHomeWidget(context, ref));
       if (excused != null) unawaited(_markExcusedToday(ref));
+      _wireWidgetRoutes();
+      _openWidgetRoute(HomeWidgetBridge.initialRoute(), once: true);
     });
 
     return AppScreen(

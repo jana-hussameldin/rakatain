@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">ركعتين: الصلاة الجاية وآية اليوم</string>
+    <string name="widget_name_small">ركعتين: الصلاة الجاية</string>
+    <string name="widget_description">الصلاة القادمة والوقت الباقي للأذان، ومواقيت اليوم الخمسة.</string>
+    <string name="widget_description_small">الصلاة القادمة والوقت الباقي للأذان.</string>
 </resources>
