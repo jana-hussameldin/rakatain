@@ -23,7 +23,8 @@
 //   RAFIQ_ANON_DAILY     8       answers per device per day, 0 turns it off
 //   RAFIQ_GLOBAL_DAILY   20000   model calls per day for the whole deployment
 //   RAFIQ_ORIGINS        *       comma separated origins allowed by CORS
-//   CEREBRAS_MODEL, GROQ_MODEL, GROQ_FAST_MODEL, OPENROUTER_MODEL, GEMINI_MODELS
+//   CEREBRAS_MODEL, GROQ_MODEL, GROQ_FAST_MODEL, OPENROUTER_MODEL, GEMINI_MODELS,
+//   GEMINI_CHEAP_MODEL
 //
 // GET /api/rafiq reports which lanes are configured. It never calls a model.
 
@@ -41,8 +42,8 @@ const MAX_MAP = 120;
 // One attempt, one retry, then the device answers. The client waits 9s for the
 // first token and 20s for the whole answer, so the server stops well inside that.
 const CHEAP_MS = 3600;
-const DEEP_MS = 5200;
-const TOTAL_MS = 12000;
+const DEEP_MS = 7000;
+const TOTAL_MS = 18000;
 const DB_MS = 1500;
 const AUTH_MS = 2500;
 const REST_BUSY_MS = 3 * 60_000;
@@ -131,8 +132,10 @@ const PROVIDERS = {
     keyEnv: "GEMINI_API_KEY",
     models: {
       deep: list(process.env.GEMINI_MODELS, ["gemini-3.8-flash", "gemini-flash-latest"])[0],
-      // flash-lite-latest took 25 s in the health check; 3.5-flash-lite under one.
-      cheap: list(process.env.GEMINI_MODELS, ["gemini-3.8-flash", "gemini-3.5-flash-lite"]).slice(-1)[0],
+      // Everyday questions want the fastest model; it is named on its own so
+      // a long GEMINI_MODELS list cannot put a slow one here (flash-lite-latest
+      // took 25 s in the health check, 3.5-flash-lite under one).
+      cheap: process.env.GEMINI_CHEAP_MODEL || "gemini-3.5-flash-lite",
     },
   },
 };
@@ -493,7 +496,17 @@ module.exports = async function handler(req, res) {
 
   // The stream opens before the first lane is asked, so the reader's client is
   // never waiting on headers while a provider thinks.
-  if (wantsStream) openStream(res);
+  if (wantsStream) {
+    openStream(res);
+    // A comment line every few seconds keeps the client's idle timer from
+    // firing while one lane gives way to the next.
+    const ping = setInterval(() => res.write(": ping\n\n"), 4000);
+    const end = res.end.bind(res);
+    res.end = (...args) => {
+      clearInterval(ping);
+      return end(...args);
+    };
+  }
 
   let streamed = false;
   const onDelta = (chunk) => {
@@ -566,16 +579,21 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
     .filter((lane) => lane.provider && process.env[lane.provider.keyEnv])
     .filter((lane) => !(resting.has(lane.name) && resting.get(lane.name) > Date.now()))
     .slice(0, 2);
+  // Gemini alone still gets a retry: the other tier's model.
+  if (lanes.length === 1 && lanes[0].name === "gemini") {
+    const other = tier === "deep" ? "cheap" : "deep";
+    lanes.push({ name: "gemini", provider: PROVIDERS.gemini, tier: other });
+  }
 
   const failures = [];
   let streamed = false;
   let last = "";
 
-  for (const { name, provider } of lanes) {
+  for (const { name, provider, tier: laneTier } of lanes) {
     if (Date.now() > deadline - 900) break;
     if (streamed) break;
 
-    const model = provider.models[tier] || provider.models.cheap;
+    const model = provider.models[laneTier || tier] || provider.models.cheap;
     const budget = Math.min(provider.id === "gemini" ? DEEP_MS : CHEAP_MS, Math.max(1200, deadline - Date.now() - 400));
     try {
       const out = await run(provider, model, {
@@ -583,7 +601,8 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
         history,
         text,
         tier,
-        search: tier === "deep" && provider.id === "gemini",
+        search: tier === "deep" && !laneTier && provider.id === "gemini",
+        deadline,
         budget,
         signal,
         onDelta: (chunk) => {
@@ -631,15 +650,26 @@ function failure(provider, status, detail) {
   return error;
 }
 
+// The budget covers the wait for the first words. Once the answer is flowing
+// it is not cut off half way: it may run on until the request's deadline.
 async function run(provider, model, opts) {
   const local = new AbortController();
-  const timer = setTimeout(() => local.abort(), Math.max(1200, opts.budget));
+  let timer = setTimeout(() => local.abort(), Math.max(1200, opts.budget));
+  let flowing = false;
+  const onDelta = (chunk) => {
+    if (!flowing) {
+      flowing = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => local.abort(), Math.max(1000, (opts.deadline || Date.now() + 8000) - Date.now() - 300));
+    }
+    opts.onDelta(chunk);
+  };
   const signal = opts.signal ? AbortSignal.any([opts.signal, local.signal]) : local.signal;
   try {
     if (provider.id === "gemini") {
-      return await streamGemini(model, { ...opts, signal });
+      return await streamGemini(model, { ...opts, onDelta, signal });
     }
-    return await streamOpenai(provider, model, { ...opts, signal });
+    return await streamOpenai(provider, model, { ...opts, onDelta, signal });
   } finally {
     clearTimeout(timer);
   }

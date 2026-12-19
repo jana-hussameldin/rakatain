@@ -62,7 +62,12 @@ const _personal = [
 
 bool rafiqConversational(String text) {
   if (rafiqGreeting(text)) return true;
-  return normalizeArabic(text).split(' ').any(_personal.contains);
+  final words = normalizeArabic(text).split(' ');
+  if (words.any(_personal.contains)) return true;
+  // "دعاء للمذاكرة" asks for one particular dua. The curated subject on dua in
+  // general would match its first word and miss the point of the rest.
+  const asksFor = ['دعاء', 'الدعاء', 'ادعيه', 'ذكر', 'اذكار'];
+  return words.length >= 2 && asksFor.contains(words.first);
 }
 
 /// Whether a device answer is strong enough to be shown as the answer, rather
