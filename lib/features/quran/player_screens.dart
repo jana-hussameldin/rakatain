@@ -5,6 +5,8 @@ import 'package:rakatain/core/content/reciters.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/core/platform/recitation_library.dart';
+import 'package:rakatain/features/library/recitation_screens.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
 class RecitersScreen extends ConsumerStatefulWidget {
@@ -120,6 +122,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         // Repeat restarts from the verse being heard, never from an older range.
         final inRange = last != null && last[0] == surah && last[1] <= ayah && last[2] >= ayah;
         final to = inRange ? last[2] : ayah;
+        final server = ref.watch(playingMoshafProvider);
+        final timings = whole && server != null ? ref.watch(ayahTimingsProvider((server, surah))).valueOrNull : null;
         final progress =
             status.duration == null || status.duration!.inMilliseconds == 0
                 ? 0.0
@@ -145,7 +149,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               switchInCurve: Motion.swapIn,
               switchOutCurve: Motion.swapOut,
               child:
-                  whole
+                  whole && timings != null
+                      ? _FollowAlong(
+                        key: ValueKey('follow:$surah'),
+                        surah: surah,
+                        timings: timings,
+                        position: status.position,
+                      )
+                      : whole
                       ? AyahCard(
                         key: ValueKey('surah:$surah'),
                         surah: surah,
@@ -240,6 +251,66 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 }
 
 final _lastAudioProvider = storeQuery((s, _) => s.setting('last_audio'));
+
+/// The surah's text with the verse being recited marked, moving with the
+/// recording. A long surah shows a few verses around the current one.
+class _FollowAlong extends ConsumerWidget {
+  const _FollowAlong({required this.surah, required this.timings, required this.position, super.key});
+
+  final int surah;
+  final List<AyahTiming> timings;
+  final Duration position;
+
+  static const _highlight = Color(0xFFFFE08A);
+  static const _shortSurah = 12;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quran = ref.watch(contentProvider).quran;
+    final count = quran.surah(surah).count;
+    var current = timings.first.ayah;
+    for (final t in timings) {
+      if (t.start > position) break;
+      current = t.ayah;
+    }
+    final first = count <= _shortSurah ? 1 : (current - 1).clamp(1, count);
+    final last = count <= _shortSurah ? count : (current + 4).clamp(1, count);
+    final night = isNight(context);
+    final style = TextStyle(
+      fontFamily: AppFonts.quran,
+      height: 2.05,
+      leadingDistribution: TextLeadingDistribution.even,
+      fontSize: 13.5.u,
+      color: night ? AppColors.nightInk : context.tone.ink,
+    );
+    return AppCard(
+      child: Column(
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                for (var a = first; a <= last; a++)
+                  TextSpan(
+                    text: '${quran.ayah(surah, a)} \u06DD${toArabicDigits(a)} ',
+                    style:
+                        a == current
+                            ? TextStyle(
+                              backgroundColor: night ? _highlight.withValues(alpha: 0.35) : _highlight.withValues(alpha: 0.75),
+                            )
+                            : null,
+                  ),
+              ],
+            ),
+            style: style,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+          ),
+          RefLine(context.ayahLabel(surah, current)),
+        ],
+      ),
+    );
+  }
+}
 
 /// Reads a queue tag: `surah:ayah` for a verse, `surah:n` for a whole-surah recording.
 class _NowPlaying {

@@ -137,6 +137,7 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
         ),
     ];
     final audio = ref.read(audioServiceProvider);
+    ref.read(playingMoshafProvider.notifier).state = moshaf.server;
     await audio.setQueue(items);
     await audio.play();
     await ref.read(storeProvider).logEvent('surah_listen', ref: '$surah');
@@ -248,3 +249,12 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
     );
   }
 }
+
+/// The recording whose whole surahs are in the queue, so the player can look
+/// up where each verse falls in it.
+final playingMoshafProvider = StateProvider<Uri?>((ref) => null);
+
+final ayahTimingsProvider = FutureProvider.family<List<AyahTiming>?, (Uri, int)>((ref, key) async {
+  final library = await ref.watch(recitationLibraryProvider.future);
+  return library.timings(key.$1, key.$2);
+});

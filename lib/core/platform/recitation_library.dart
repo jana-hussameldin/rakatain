@@ -27,6 +27,15 @@ class LibraryReciter {
   final List<Moshaf> moshafs;
 }
 
+/// Where one verse starts and ends inside a whole-surah recording.
+class AyahTiming {
+  const AyahTiming(this.ayah, this.start, this.end);
+
+  final int ayah;
+  final Duration start;
+  final Duration end;
+}
+
 /// Full-surah recordings from the mp3quran catalogue, with offline copies.
 ///
 /// Only https URLs on the catalogue's own hosts are accepted, both for the
@@ -46,6 +55,56 @@ class RecitationLibrary {
 
   List<LibraryReciter>? _reciters;
   final _active = <String, StreamController<double>>{};
+
+  static final _timingReadsUrl = Uri.https('mp3quran.net', '/api/v3/ayat_timing/reads');
+  Map<String, int>? _timingReads;
+  final _timings = <String, List<AyahTiming>>{};
+
+  /// Verse timings for a recording, for the mushafs mp3quran has timed. Null
+  /// when this recording has none, so the player shows the text unmarked.
+  Future<List<AyahTiming>?> timings(Uri server, int surah) async {
+    final folder = _folderKey(server);
+    final cacheKey = '$folder|$surah';
+    if (_timings[cacheKey] case final known?) return known;
+    try {
+      final reads = _timingReads ??= await _fetchTimingReads();
+      final read = reads[folder];
+      if (read == null) return null;
+      final url = Uri.https('mp3quran.net', '/api/v3/ayat_timing', {'surah': '$surah', 'read': '$read'});
+      final response = await _client.get(url).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return null;
+      final rows = jsonDecode(utf8.decode(response.bodyBytes));
+      if (rows is! List) return null;
+      final list = <AyahTiming>[
+        for (final r in rows)
+          if (r is Map && r['ayah'] is int && (r['ayah'] as int) >= 1 && r['start_time'] is num && r['end_time'] is num)
+            AyahTiming(
+              r['ayah'] as int,
+              Duration(milliseconds: (r['start_time'] as num).round()),
+              Duration(milliseconds: (r['end_time'] as num).round()),
+            ),
+      ]..sort((a, b) => a.start.compareTo(b.start));
+      if (list.isEmpty) return null;
+      return _timings[cacheKey] = list;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<Map<String, int>> _fetchTimingReads() async {
+    final response = await _client.get(_timingReadsUrl).timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) return const {};
+    final rows = jsonDecode(utf8.decode(response.bodyBytes));
+    if (rows is! List) return const {};
+    return {
+      for (final r in rows)
+        if (r is Map && r['id'] is int && r['folder_url'] is String) _folderKey(Uri.parse(r['folder_url'] as String)): r['id'] as int,
+    };
+  }
+
+  /// The folder of a recording, without scheme, server number or trailing
+  /// slash, so the catalogue's server and the timing list's folder compare equal.
+  static String _folderKey(Uri uri) => uri.path.replaceAll(RegExp(r'/+$'), '').toLowerCase();
 
   static bool isTrustedHost(Uri uri) =>
       uri.scheme == 'https' && (uri.host == 'mp3quran.net' || uri.host.endsWith('.mp3quran.net'));
