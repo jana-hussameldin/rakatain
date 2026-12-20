@@ -75,14 +75,16 @@ class RecitationLibrary {
       if (response.statusCode != 200) return null;
       final rows = jsonDecode(utf8.decode(response.bodyBytes));
       if (rows is! List) return null;
+      num? number(Object? v) => v is num ? v : num.tryParse('$v');
       final list = <AyahTiming>[
         for (final r in rows)
-          if (r is Map && r['ayah'] is int && (r['ayah'] as int) >= 1 && r['start_time'] is num && r['end_time'] is num)
-            AyahTiming(
-              r['ayah'] as int,
-              Duration(milliseconds: (r['start_time'] as num).round()),
-              Duration(milliseconds: (r['end_time'] as num).round()),
-            ),
+          if (r is Map)
+            if ((number(r['ayah']), number(r['start_time']), number(r['end_time'])) case (
+              final ayah?,
+              final start?,
+              final end?,
+            ) when ayah >= 1)
+              AyahTiming(ayah.toInt(), Duration(milliseconds: start.round()), Duration(milliseconds: end.round())),
       ]..sort((a, b) => a.start.compareTo(b.start));
       if (list.isEmpty) return null;
       return _timings[cacheKey] = list;

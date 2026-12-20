@@ -155,6 +155,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                         surah: surah,
                         timings: timings,
                         position: status.position,
+                        duration: status.duration,
                       )
                       : whole
                       ? AyahCard(
@@ -255,11 +256,29 @@ final _lastAudioProvider = storeQuery((s, _) => s.setting('last_audio'));
 /// The surah's text with the verse being recited marked, moving with the
 /// recording. A long surah shows a few verses around the current one.
 class _FollowAlong extends ConsumerWidget {
-  const _FollowAlong({required this.surah, required this.timings, required this.position, super.key});
+  const _FollowAlong({
+    required this.surah,
+    required this.timings,
+    required this.position,
+    required this.duration,
+    super.key,
+  });
 
   final int surah;
   final List<AyahTiming> timings;
   final Duration position;
+  final Duration? duration;
+
+  /// The timings are trusted when they end close to where the recording
+  /// ends. When they do not (a list in seconds read as milliseconds, or kept
+  /// for a slightly different edit of the file), they are stretched to fit.
+  double get _scale {
+    final total = duration?.inMilliseconds ?? 0;
+    final end = timings.last.end.inMilliseconds;
+    if (total <= 0 || end <= 0) return 1;
+    final ratio = total / end;
+    return ratio > 0.85 && ratio < 1.15 ? 1 : ratio;
+  }
 
   static const _highlight = Color(0xFFFFE08A);
   static const _shortSurah = 12;
@@ -269,8 +288,10 @@ class _FollowAlong extends ConsumerWidget {
     final quran = ref.watch(contentProvider).quran;
     final count = quran.surah(surah).count;
     var current = timings.first.ayah;
+    final scale = _scale;
+    final at = position.inMilliseconds / scale;
     for (final t in timings) {
-      if (t.start > position) break;
+      if (t.start.inMilliseconds > at) break;
       current = t.ayah;
     }
     final first = count <= _shortSurah ? 1 : (current - 1).clamp(1, count);

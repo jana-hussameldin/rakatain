@@ -78,7 +78,6 @@ class HomeScreen extends ConsumerWidget {
     final step = _step(context, now, schedule);
     final name = profile?.name;
     final greeting = now.hour < 12 ? context.l.greetMorning : context.l.greetEvening;
-    final remaining = next.at.difference(now);
     final intakeDue = ref.watch(intakeDueProvider).valueOrNull ?? false;
     final habitDay = ref.watch(_habitDayProvider).valueOrNull ?? 0;
     final excused = ref.watch(excusedSinceProvider).valueOrNull;
@@ -140,13 +139,12 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
               children: [
                 Text(context.l.nextPrayer, style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF))),
+                SizedBox(height: 4.u),
+                PrayerCountdown(schedule: schedule, nameOf: (p) => prayerName(context, p)),
+                SizedBox(height: 4.u),
                 Text(
-                  '${prayerName(context, next.prayer)} ${clock(next.at)}',
-                  style: TextStyle(fontSize: 20.u, fontWeight: FontWeight.w700, color: Colors.white),
-                ),
-                Text(
-                  context.l.inDuration(durationText(context, remaining)),
-                  style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF)),
+                  '${prayerName(context, next.prayer)} ${clock(next.at)} ${clockPeriod(context, next.at)}',
+                  style: TextStyle(fontSize: 10.u, color: const Color(0xCCFFFFFF)),
                 ),
               ],
             ),

@@ -156,3 +156,41 @@ const rafiqWhereWords = {
   'تتكلم',
   'بتتكلم',
 };
+
+/// Words that introduce a quoted verse: "ورد قوله ..."، "آية ...".
+const rafiqVerseCues = {
+  'قول',
+  'قوله',
+  'تعالي',
+  'الايه',
+  'ايه',
+  'ايات',
+  'الايات',
+  'كلمه',
+  'جمله',
+  'ورد',
+  'وردت',
+  'تقول',
+  'بتقول',
+  'يقول',
+  'اللي',
+};
+
+/// Question words around a quoted verse, dropped before it is looked up.
+const rafiqVerseFiller = {
+  'في',
+  'فين',
+  'اين',
+  'اي',
+  'سوره',
+  'السوره',
+  'هي',
+  'دي',
+  'ده',
+  'موجوده',
+  'موجود',
+  'مكتوبه',
+  'فيها',
+  'رقم',
+  'كام',
+};

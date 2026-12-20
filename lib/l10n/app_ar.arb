@@ -1,4 +1,40 @@
 {
+  "capFindVerse": "ألاقيلك أي آية",
+  "capFindVerseSub": "اكتب كلمات منها وأقولك سورتها ورقمها",
+  "capFindVerseAsk": "في أي سورة: لكي لا تأسوا على ما فاتكم",
+  "capWhere": "أين ذُكر",
+  "capWhereSub": "كل المواضع التي ذُكر فيها نبي أو قوم",
+  "capWhereAsk": "أين ذُكر قوم لوط في القرآن؟",
+  "capDuas": "أدعية المواقف",
+  "capDuasSub": "الأدعية الثابتة للمذاكرة والسفر والمرض وغيرها",
+  "capDuasAsk": "دعاء للمذاكرة",
+  "rafiqVerseFoundOne": "هذه الآية في سورة {surah}، آية {ayah}:",
+  "@rafiqVerseFoundOne": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqVerseFoundMany": "وردت في {count} مواضع من القرآن:",
+  "@rafiqVerseFoundMany": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqVerseMore": "و{count} مواضع أخرى، اضغط على أي آية لتفتحها في المصحف",
+  "@rafiqVerseMore": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
   "rafiqMentionedIn": "ورد ذكر «{name}» صراحةً في {count} سورة، وهذه مواضعه:",
   "@rafiqMentionedIn": {
     "placeholders": {

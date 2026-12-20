@@ -9,6 +9,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/content/verse_locator.dart';
 import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/data/broadcasts.dart';
@@ -193,6 +194,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // the mushaf itself, so the list is complete and never guessed.
     if (await _mentionAnswer(text)) return;
     if (!mounted) return;
+
+    // A phrase from the Quran, typed from memory: where it is, from the mushaf.
+    if (_verseAnswer(text)) return;
 
     // "دعاء للمذاكرة", "دعاء السفر": the app's own sourced duas for that
     // situation, never a model's recollection of one.
@@ -747,6 +751,79 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return true;
   }
 
+  /// Finds the verse a reader quotes, with or without a question around it:
+  /// "في أي سورة ورد قوله لكي لا تأسوا على ما فاتكم", or just the words. With a
+  /// question word one word is enough; bare text must be a few words long so
+  /// ordinary sentences are not mistaken for verses.
+  bool _verseAnswer(String text) {
+    final words = text.replaceAll(RegExp('[«»"“”؟?!.,،:]'), ' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return false;
+    final folded = [for (final w in words) normalizeArabic(w)];
+    final asksWhere = folded.any(rafiqVerseCues.contains) || folded.any(rafiqWhereWords.contains);
+
+    final candidates = <String>[];
+    final quoted = RegExp('[«"“](.+?)[»"”]').firstMatch(text)?.group(1);
+    if (quoted != null) candidates.add(quoted);
+    final lastCue = folded.lastIndexWhere(rafiqVerseCues.contains);
+    if (lastCue >= 0 && lastCue < words.length - 1) {
+      candidates.add(
+        [
+          for (var i = lastCue + 1; i < words.length; i++)
+            if (!rafiqVerseFiller.contains(folded[i])) words[i],
+        ].join(' '),
+      );
+    }
+    candidates.add(
+      [
+        for (var i = 0; i < words.length; i++)
+          if (!rafiqVerseCues.contains(folded[i]) && !rafiqVerseFiller.contains(folded[i])) words[i],
+      ].join(' '),
+    );
+
+    final locator = ref.read(_verseLocatorProvider);
+    for (final phrase in candidates) {
+      final hits = locator.find(phrase, minLetters: asksWhere ? 3 : 10);
+      if (hits.isEmpty) continue;
+      _showVerseHits(phrase, hits);
+      return true;
+    }
+    return false;
+  }
+
+  void _showVerseHits(String phrase, List<VersePlace> hits) {
+    final quran = ref.read(contentProvider).quran;
+    const shown = 6;
+    final first = hits.first;
+    _add(
+      _Message.reply(
+        hits.length == 1
+            ? context.l.rafiqVerseFoundOne(quran.surah(first.surah).name, toArabicDigits(first.ayah))
+            : context.l.rafiqVerseFoundMany(toArabicDigits(hits.length)),
+        extra: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final h in hits.take(shown))
+              Padding(
+                padding: EdgeInsets.only(bottom: 5.u),
+                child: Pressable(
+                  onTap: () => context.push('/mushaf?surah=${h.surah}&ayah=${h.ayah}&visit=1'),
+                  child: AyahCard(surah: h.surah, ayah: h.ayah, size: 13),
+                ),
+              ),
+            if (hits.length > shown) Muted(context.l.rafiqVerseMore(toArabicDigits(hits.length - shown)), center: true),
+          ],
+        ),
+        actions: [
+          _Action(
+            context.l.openInMushaf,
+            () => context.push('/mushaf?surah=${first.surah}&ayah=${first.ayah}&visit=1'),
+          ),
+          _Action(context.l.rafiqExplainVerse, () => context.push('/ayah/${first.surah}/${first.ayah}')),
+        ],
+      ),
+    );
+  }
+
   /// 77، 78، 79، 81 becomes ٧٧–٧٩، ٨١.
   static String _ranges(List<int> ayahs) {
     final parts = <String>[];
@@ -1069,6 +1146,9 @@ class _Capabilities extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       (context.l.capDo, context.l.capDoSub, context.l.sugOpenYasin),
+      (context.l.capFindVerse, context.l.capFindVerseSub, context.l.capFindVerseAsk),
+      (context.l.capWhere, context.l.capWhereSub, context.l.capWhereAsk),
+      (context.l.capDuas, context.l.capDuasSub, context.l.capDuasAsk),
       (context.l.capGuide, context.l.capGuideSub, context.l.sugWhatNow),
       (context.l.capExplain, context.l.capExplainSub, context.l.capExplainAsk),
       (context.l.capTest, context.l.capTestSub, context.l.sugTest),
@@ -1249,3 +1329,5 @@ final _mentionsProvider = FutureProvider<Map<String, Json>>((ref) async {
   final raw = await ref.read(assetBundleProvider).loadString('assets/content/quran_mentions.json');
   return (jsonDecode(raw) as Map<String, dynamic>).cast<String, Json>();
 });
+
+final _verseLocatorProvider = Provider<VerseLocator>((ref) => VerseLocator(ref.watch(contentProvider).quran));

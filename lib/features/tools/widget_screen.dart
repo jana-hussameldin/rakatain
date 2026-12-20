@@ -106,13 +106,15 @@ class WidgetsScreen extends ConsumerWidget {
                 place?.city ?? context.l.nextPrayer,
                 style: TextStyle(fontSize: 9.u, color: const Color(0xCCFFFFFF)),
               ),
+              SizedBox(height: 6.u),
+              PrayerCountdown(
+                schedule: ref.watch(scheduleProvider),
+                nameOf: (p) => prayerName(context, p),
+                size: 150,
+              ),
+              SizedBox(height: 4.u),
               Text(
                 '${prayerName(context, next.prayer)}  ${clock(next.at)} ${clockPeriod(context, next.at)}',
-                style: TextStyle(fontSize: 16.u, fontWeight: FontWeight.w700, color: Colors.white),
-              ),
-              SizedBox(height: 2.u),
-              Text(
-                context.l.inDuration(durationText(context, next.at.difference(now))),
                 style: TextStyle(fontSize: 11.u, color: const Color(0xEEF6E7CC)),
               ),
               if (verse != null) ...[
