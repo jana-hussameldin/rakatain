@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/worship/content_search.dart';
 
 String _categoryName(BuildContext context, String key) => switch (key) {
@@ -240,6 +242,21 @@ const _beadColors = {
 
 final _tasbihPrefsProvider = storeQuery((s, _) => s.jsonSetting('tasbih'));
 
+/// The adhkar the beads can count, each with the number the Sunnah gives it
+/// (0 when it gives none) and its source.
+final _tasbihPhrasesProvider = FutureProvider<List<Json>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/tasbih.json');
+  return (jsonDecode(raw) as List).cast<Json>();
+});
+
+const _tasbihCounts = [10, 33, 100, 1000, 0];
+
+/// A long dhikr is shortened on the chip and written in full under it.
+String _short(String text) {
+  final words = text.split(' ');
+  return words.length <= 5 ? text : '${words.take(4).join(' ')}…';
+}
+
 class TasbihScreen extends ConsumerStatefulWidget {
   const TasbihScreen({super.key});
 
@@ -251,7 +268,6 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
   late final _slide = AnimationController(vsync: this, duration: const Duration(milliseconds: 180));
   int _count = 0;
   int _round = 1;
-  int _phrase = 0;
   int _sessionTotal = 0;
   late final AppStore _store;
 
@@ -283,19 +299,83 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
     });
   }
 
+  Future<void> _savePrefs(Map<String, dynamic> prefs, Map<String, Object?> changes) =>
+      _store.setJsonSetting('tasbih', {...prefs, ...changes});
+
+  /// Every dhikr with its Sunnah count and source, and the count to aim for.
+  /// Picking a dhikr also sets its Sunnah count, which can then be changed.
+  Future<void> _pick(List<Json> phrases, Map<String, dynamic> prefs, int phrase, int target) => showAppSheet<void>(
+    context,
+    (sheet) {
+      final chosen = phrase;
+      var goal = target;
+      var goalPicked = false;
+      return StatefulBuilder(
+        builder: (sheet, setSheet) => ListView(
+          shrinkWrap: true,
+          children: [
+            Heading(sheet.l.tasbihPickDhikr, size: 12),
+            SizedBox(height: 6.u),
+            SectionLabel(sheet.l.tasbihCountLabel),
+            Wrap(
+              spacing: 5.u,
+              runSpacing: 5.u,
+              children: [
+                for (final n in _tasbihCounts)
+                  Pill(
+                    n == 0 ? sheet.l.freeCount : toArabicDigits(n),
+                    size: 11,
+                    selected: goal == n,
+                    onTap: () {
+                      setSheet(() {
+                        goal = n;
+                        goalPicked = true;
+                      });
+                      unawaited(_savePrefs(prefs, {'target': n}));
+                    },
+                  ),
+              ],
+            ),
+            SizedBox(height: 8.u),
+            for (final (i, p) in phrases.indexed)
+              Padding(
+                padding: EdgeInsets.only(bottom: 5.u),
+                child: OptionTile(
+                  p['text'] as String,
+                  sub: [
+                    if ((p['count'] as int) > 0) sheet.l.tasbihTimes(toArabicDigits(p['count'] as int)),
+                    p['note'] as String,
+                    p['src'] as String,
+                  ].join(' · '),
+                  selected: i == chosen,
+                  onTap: () {
+                    // A count picked in this sheet is kept; otherwise the
+                    // dhikr's own Sunnah count is used.
+                    unawaited(_savePrefs(prefs, {'phrase': i, 'target': goalPicked ? goal : p['count'] as int}));
+                    setState(() {
+                      _count = 0;
+                      _round = 1;
+                    });
+                    Navigator.pop(sheet);
+                  },
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(_tasbihPrefsProvider).valueOrNull ?? const {};
+    final phrases = ref.watch(_tasbihPhrasesProvider).valueOrNull ?? const <Json>[];
+    final phrase = ((prefs['phrase'] as int?) ?? 0).clamp(0, phrases.isEmpty ? 0 : phrases.length - 1);
+    final current = phrases.isEmpty ? null : phrases[phrase];
     final target = (prefs['target'] as int?) ?? 33;
     final beads = prefs['form'] != 'counter';
     final color = _beadColors[prefs['color']] ?? _beadColors['amber']!;
-    final phrases = [
-      context.l.phraseSubhan,
-      context.l.phraseHamd,
-      context.l.phraseAkbar,
-      context.l.phraseTahlil,
-      context.l.phraseIstighfar,
-    ];
+    final text = current?['text'] as String? ?? '';
     return Scaffold(
       body: SafeArea(
         child: GestureDetector(
@@ -314,14 +394,29 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                     onTap: () => context.push('/tasbih/style'),
                   ),
                 ),
-                Pressable(
-                  onTap: () => setState(() {
-                    _phrase = (_phrase + 1) % phrases.length;
-                    _count = 0;
-                    _round = 1;
-                  }),
-                  child: Pill(phrases[_phrase], icon: Ic.chevronDown, size: 11),
+                SizedBox(height: 4.u),
+                Pill(
+                  _short(text),
+                  icon: Ic.chevronDown,
+                  size: 11,
+                  onTap: phrases.isEmpty ? null : () => _pick(phrases, prefs, phrase, target),
                 ),
+                if (_short(text) != text) ...[
+                  SizedBox(height: 4.u),
+                  Body(text, size: 9.6, center: true),
+                ],
+                if (current != null) ...[
+                  SizedBox(height: 3.u),
+                  Muted(
+                    [
+                      if ((current['count'] as int) > 0) context.l.tasbihTimes(toArabicDigits(current['count'] as int)),
+                      current['src'] as String,
+                    ].join(' · '),
+                    size: 8.8,
+                    center: true,
+                  ),
+                ],
+                SizedBox(height: 10.u),
                 Expanded(
                   child: beads
                       ? ClipRect(
@@ -340,6 +435,7 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                         )
                       : const SizedBox.shrink(),
                 ),
+                SizedBox(height: 10.u),
                 if (!beads) Muted(context.l.roundOf(_round), size: 10.5),
                 Text(
                   '$_count',
@@ -351,8 +447,9 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                 ),
                 if (target > 0) Muted(context.l.ofTotal(target), size: 10.5),
                 if (!beads) const Spacer(),
+                SizedBox(height: 8.u),
                 Muted(beads ? context.l.pullBead : context.l.tapAnywhere, center: true),
-                SizedBox(height: 3.u),
+                SizedBox(height: 4.u),
                 Muted(context.l.sessionCount(_sessionTotal), center: true),
                 SizedBox(height: 8.u),
               ],

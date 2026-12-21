@@ -1,4 +1,14 @@
 {
+  "tasbihPickDhikr": "اختر الذكر",
+  "tasbihCountLabel": "العدد",
+  "tasbihTimes": "{n} مرة",
+  "@tasbihTimes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
   "rafiqShowAgain": "اعرض الإجابة كاملة",
   "rafiqClearChat": "مسح المحادثة",
   "rafiqChatCleared": "تم مسح المحادثة",
@@ -1534,11 +1544,6 @@
   "permPickCity": "أختار مدينتي",
   "permTitle": "أمران ليصلك الأذان",
   "personalQuestion": "سؤالك شخصي؟ دار الإفتاء: 107",
-  "phraseAkbar": "الله أكبر",
-  "phraseHamd": "الحمد لله",
-  "phraseIstighfar": "أستغفر الله",
-  "phraseSubhan": "سبحان الله",
-  "phraseTahlil": "لا إله إلا الله",
   "pickSurah": "اختر سورة",
   "pickToKeep": "اختر ما تريد تثبيته، وليس لازمًا أن تختار الكل.",
   "piggyHonest": "الحصالة رقم للتذكير فقط. المال ما زال معك، ولا يأخذه التطبيق.",
