@@ -193,6 +193,8 @@ const rafiqVerseFiller = {
   'فيها',
   'رقم',
   'كام',
+  'اللهم',
+  'يارب',
 };
 
 /// Words that ask what the Quran or Sunnah says about something.
@@ -232,4 +234,88 @@ const rafiqTopicFiller = {
   'كل',
   'وردت',
   'ورد',
+  'قولي',
+  'قلي',
+  'معلومات',
+  'احكيلي',
+  'اشرحلي',
 };
+
+/// Words that ask for a story outright: "احكيلي قصة يوسف".
+const rafiqStoryCues = {'قصه', 'قصص', 'احكي', 'احكيلي', 'احكيلنا', 'حكايه', 'حكايات', 'سيره', 'حياه'};
+
+/// Words that point to a person in a short question: "سيدنا موسى"، "مين
+/// لقمان". They count only in a few words, so "ماذا قال النبي محمد عن الصبر"
+/// stays a topic question.
+const rafiqWhoCues = {'مين', 'نبي', 'النبي', 'سيدنا', 'سيدتنا', 'معلومات', 'عرفني', 'كلمني'};
+
+/// Words that make a name question a question of where, which the mentions
+/// list answers instead of the story.
+const rafiqWhereOnly = {'اين', 'فين', 'ذكر', 'ذكرت', 'اتذكر', 'وردت', 'ورد', 'مواضع', 'مذكور'};
+
+/// "عليه السلام" and the greeting hold the divine name السلام without asking
+/// about it, so they are taken out before a divine name is looked for.
+final _peaceFormula = RegExp('(?:و?(?:عليه|عليها|عليهما|عليهم|عليكم) ?ال?سلام)|(?:ال?سلام عليكم)');
+
+String rafiqWithoutPeace(String text) => normalizeArabic(text).replaceAll(_peaceFormula, ' ');
+
+const _nameWords = {'اسم', 'اسمي', 'اسامي', 'اسما', 'نسمي', 'اسميه', 'اسميها', 'سمي', 'تسميه', 'نسميها', 'نسميه'};
+const _girlWords = {'بنت', 'بنتي', 'بنات', 'بناتي', 'بنوته', 'مولوده', 'بيبي', 'بنوتي', 'انثي', 'البنت', 'لبنتي', 'للبنات'};
+const _boyWords = {'ولد', 'ابني', 'ولاد', 'اولاد', 'صبي', 'مولود', 'الولد', 'لابني', 'للاولاد'};
+
+/// Who a naming question is for: "اسمي بنتي إيه" asks for girls' names,
+/// "اسم لابني" for boys', "أسماء مواليد" for both. Null when it is not one.
+({bool girls, bool boys})? rafiqNamingRequest(String text) {
+  final words = normalizeArabic(text).split(' ');
+  final stems = {...words, for (final w in words) rafiqStem(w)};
+  if (!stems.any(_nameWords.contains)) return null;
+  // "أسماء الله"، "أسماء بنات النبي": a question about names, not for a child.
+  if (stems.any(const {'الله', 'النبي', 'نبي', 'الرسول', 'رسول', 'سيدنا', 'سوره'}.contains)) return null;
+  final girls = stems.any(_girlWords.contains);
+  final boys = stems.any(_boyWords.contains);
+  if (!girls && !boys && !stems.any(const {'مواليد', 'طفل', 'طفلي', 'مولود', 'بيبي'}.contains)) return null;
+  return (girls: girls || !boys, boys: boys || !girls);
+}
+
+/// Words that ask about a surah rather than to open it: "معلومات عن سورة
+/// الفجر"، "سبب نزول سورة عبس".
+const rafiqSurahAbout = {
+  'معلومات',
+  'عن',
+  'عرفني',
+  'قولي',
+  'قلي',
+  'اعرف',
+  'سبب',
+  'اسباب',
+  'نزول',
+  'نزلت',
+  'تتكلم',
+  'بتتكلم',
+  'موضوع',
+  'قصه',
+  'حكايه',
+  'فضل',
+  'مكيه',
+  'مدنيه',
+  'كام',
+  'عدد',
+  'ترتيب',
+  'اشرح',
+  'اشرحلي',
+  'احكيلي',
+};
+
+/// Whether the reader asks for the occasion of revelation.
+bool rafiqAsksOccasion(String text) {
+  final folded = normalizeArabic(text);
+  return folded.contains('نزول') || folded.contains('نزلت');
+}
+
+/// Zakat questions with figures to work out: "احسبلي زكاة الذهب"، "نصاب
+/// الذهب كام". ذكاه is the common misspelling.
+bool rafiqZakatRequest(String text) {
+  final folded = normalizeArabic(text);
+  if (folded.contains('فطر')) return false;
+  return RegExp('(?:^| )[وب]?(?:ال)?[زذ]كاه').hasMatch(folded) || folded.contains('نصاب');
+}

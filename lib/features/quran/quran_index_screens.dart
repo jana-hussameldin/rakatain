@@ -277,7 +277,7 @@ class CollectionScreen extends ConsumerWidget {
 /// Facts about each surah. Everything countable (order, sajdas, refrains,
 /// opening letters, prophets named) was computed from the mushaf itself; the
 /// theme lines, virtues and occasions are cited.
-final _surahFactsProvider = FutureProvider<List<Json>>((ref) async {
+final surahFactsProvider = FutureProvider<List<Json>>((ref) async {
   final raw = await ref.read(assetBundleProvider).loadString('assets/content/surah_facts.json');
   return (jsonDecode(raw) as List).cast<Json>();
 });
@@ -291,7 +291,7 @@ class SurahStoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(contentProvider).quran.surah(surah);
     final tafsir = ref.watch(tafsirProvider(surah)).valueOrNull;
-    final facts = ref.watch(_surahFactsProvider).valueOrNull?[surah - 1];
+    final facts = ref.watch(surahFactsProvider).valueOrNull?[surah - 1];
     if (facts == null) return const LoadingScreen();
     final firstMeaning = tafsir == null ? null : (tafsir[1] ?? tafsir[2]);
     final refrain = facts['refrain'] as Json?;

@@ -19,8 +19,10 @@ import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/domain/rafiq_intents.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/library/chapters.dart';
 import 'package:rakatain/features/library/library_common.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/quran/quran_index_screens.dart';
 import 'package:rakatain/features/rafiq/rafiq_rules.dart';
 import 'package:rakatain/features/rafiq/topic_finder.dart';
 import 'package:rakatain/features/rafiq/rafiq_stream.dart';
@@ -175,6 +177,22 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (intent.type == RafiqIntentType.needsHuman) {
       if (await _askModel(text)) return;
       if (mounted) _referToScholars();
+      return;
+    }
+
+    // Naming a child, a prophet's story, a surah and zakat each have an
+    // answer of their own, read from the bundled, sourced content.
+    if (await _namingAnswer(text)) return;
+    if (!mounted) return;
+    if (await _storyAnswer(text)) return;
+    if (!mounted) return;
+    if (await _surahAnswer(intent, text)) return;
+    if (!mounted) return;
+    if (rafiqZakatRequest(text)) {
+      _add(_Message.reply(context.l.rafiqZakat, actions: [_Action(context.l.zakatTitle, () => _visit('/zakat'))]));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _visit('/zakat');
+      });
       return;
     }
 
@@ -335,7 +353,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Index of a divine name written in full in the text. The word "Allah" on
   /// its own is skipped since nearly every sentence carries it.
   int? _nameIn(String text) {
-    final folded = ' ${skeleton(text)} ';
+    final folded = ' ${skeleton(rafiqWithoutPeace(text))} ';
     final names = ref.read(contentProvider).names;
     int? best;
     var bestLength = 0;
@@ -752,6 +770,176 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             Muted(context.l.rafiqMentionNote, center: true, size: 8.6),
           ],
         ),
+      ),
+    );
+    return true;
+  }
+
+  /// "أسمي بنتي إيه": names with a root in the Quran or the Sunnah, each with
+  /// the verse or the hadith it comes from.
+  Future<bool> _namingAnswer(String text) async {
+    final request = rafiqNamingRequest(text);
+    if (request == null) return false;
+    final names = await ref.read(_babyNamesProvider.future);
+    if (!mounted) return false;
+    Widget group(String title, List<Json> list) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(title),
+        for (final n in list)
+          Padding(
+            padding: EdgeInsets.only(bottom: 4.u),
+            child: AppCard(
+              onTap: n['q'] == null
+                  ? null
+                  : () => context.push('/mushaf?surah=${(n['q'] as List)[0]}&ayah=${(n['q'] as List)[1]}&visit=1'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Heading(n['name'] as String, size: 11),
+                  Body(n['why'] as String, size: 9.6),
+                  if (n['h'] != null) Body(n['h'] as String, size: 9.6),
+                  Muted(_nameSource(n), size: 8.6),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+    _add(
+      _Message.reply(
+        context.l.rafiqNamesIntro,
+        extra: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (request.girls) group(context.l.rafiqNamesGirls, names['girls']!),
+            if (request.boys) group(context.l.rafiqNamesBoys, names['boys']!),
+          ],
+        ),
+      ),
+    );
+    return true;
+  }
+
+  String _nameSource(Json n) {
+    final q = n['q'] as List?;
+    if (q == null) return n['src'] as String;
+    final quran = ref.read(contentProvider).quran;
+    return '${context.l.surahNamed(quran.surah(q[0] as int).name)} ${toArabicDigits(q[1] as int)}';
+  }
+
+  /// "احكيلي قصة يوسف"، "إبراهيم عليه السلام": the prophet's story from the
+  /// app's own chapters, which retell the verses with their references.
+  Future<bool> _storyAnswer(String text) async {
+    final words = normalizeArabic(text).split(' ');
+    final stems = {...words, for (final w in words) rafiqStem(w)};
+    if (stems.any(rafiqWhereOnly.contains) || stems.contains('سوره')) return false;
+    final peace = rafiqWithoutPeace(text) != normalizeArabic(text);
+    final asked =
+        stems.any(rafiqStoryCues.contains) ||
+        words.length <= 2 ||
+        ((peace || stems.any(rafiqWhoCues.contains)) && words.length <= 5);
+    if (!asked) return false;
+    final mentions = await ref.read(_mentionsProvider.future);
+    final chapters = await ref.read(chaptersProvider.future);
+    final stories = ref.read(contentProvider).stories;
+    if (!mounted) return false;
+    const ambiguous = {'صالح', 'عاد'};
+    final prophetic = peace || stems.any(const {'نبي', 'سيدنا', 'قوم', 'ثمود', 'رسول', 'قصه'}.contains);
+    for (final MapEntry(:key, :value) in mentions.entries) {
+      final match = (value['match'] as List).cast<String>();
+      if (!match.any((name) => stems.contains(name) && (!ambiguous.contains(name) || prophetic))) continue;
+      final parts = chapters['stories']?[key];
+      final story = stories.where((s) => s['key'] == key).firstOrNull;
+      if (parts == null || parts.isEmpty || story == null) continue;
+      final first = parts.first;
+      final verses = first.verses;
+      _add(
+        _Message.reply(
+          context.l.rafiqStoryIntro(story['title'] as String, toArabicDigits(parts.length)),
+          extra: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(first.title, size: 11),
+                SizedBox(height: 3.u),
+                Body(first.body, size: 10),
+                if (verses != null) ...[
+                  SizedBox(height: 4.u),
+                  AyahCard(surah: verses[0], ayah: verses[1], size: 12),
+                ],
+                SizedBox(height: 4.u),
+                for (final c in parts.skip(1)) Muted('• ${c.title}', size: 9),
+              ],
+            ),
+          ),
+          actions: [
+            _Action(context.l.rafiqStoryRead, () => context.push('/stories/$key')),
+            _Action(context.l.rafiqStoryWhere, () => _send('${context.l.rafiqStoryWhere} ${value['name']}')),
+          ],
+        ),
+      );
+      return true;
+    }
+    return false;
+  }
+
+  /// "معلومات عن سورة الفجر"، "سبب نزول سورة عبس": what the mushaf counts and
+  /// the cited facts, with the occasion only where a sound report gives one.
+  Future<bool> _surahAnswer(RafiqIntent intent, String text) async {
+    if (_asksToGo(text)) return false;
+    final surah = ref.read(rafiqMatcherProvider).surahIn(text);
+    if (surah == null) return false;
+    final words = normalizeArabic(text).split(' ').map(rafiqStem).toSet();
+    if (!words.any(rafiqSurahAbout.contains) && !rafiqAsksOccasion(text)) return false;
+    final facts = (await ref.read(surahFactsProvider.future))[surah - 1];
+    if (!mounted) return false;
+    final info = ref.read(contentProvider).quran.surah(surah);
+    final occasion = facts['occasion'] as Json?;
+    final prophets = (facts['prophets'] as List?)?.cast<String>();
+    final asksOccasion = rafiqAsksOccasion(text);
+    _add(
+      _Message.reply(
+        context.l.rafiqSurahIntro(
+          info.name,
+          toArabicDigits(surah),
+          info.revelation,
+          toArabicDigits(info.count),
+          toArabicDigits(facts['order'] as int),
+        ),
+        extra: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Heading(context.l.surahAbout, size: 10.5),
+                  Body(facts['theme'] as String, size: 10),
+                  if (prophets != null) Muted(context.l.surahProphets(prophets.join('، ')), size: 9),
+                ],
+              ),
+            ),
+            if (occasion != null)
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Heading(context.l.surahOccasion, size: 10.5),
+                    Body(occasion['text'] as String, size: 10),
+                    Muted((occasion['src'] as List).cast<String>().join('، '), size: 8.6),
+                  ],
+                ),
+              )
+            else if (asksOccasion)
+              Muted(context.l.rafiqNoOccasion, size: 9),
+          ],
+        ),
+        actions: [
+          _Action(context.l.surahStoryTitle, () => context.push('/surah-story/$surah')),
+          _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=$surah&visit=1')),
+          if (occasion == null && asksOccasion) _Action(context.l.rafiqSearchOccasion, () => _askModel(text)),
+        ],
       ),
     );
     return true;
@@ -1224,15 +1412,19 @@ class _Capabilities extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
+      (context.l.capUse, context.l.capUseSub, context.l.capUseAsk),
       (context.l.capDo, context.l.capDoSub, context.l.sugOpenYasin),
       (context.l.capFindVerse, context.l.capFindVerseSub, context.l.capFindVerseAsk),
       (context.l.capWhere, context.l.capWhereSub, context.l.capWhereAsk),
+      (context.l.capStory, context.l.capStorySub, context.l.capStoryAsk),
+      (context.l.capSurah, context.l.capSurahSub, context.l.capSurahAsk),
       (context.l.capDuas, context.l.capDuasSub, context.l.capDuasAsk),
       (context.l.capGuide, context.l.capGuideSub, context.l.sugWhatNow),
       (context.l.capExplain, context.l.capExplainSub, context.l.capExplainAsk),
       (context.l.capTest, context.l.capTestSub, context.l.sugTest),
       (context.l.capPlan, context.l.capPlanSub, context.l.capPlanAsk),
       (context.l.capCare, context.l.capCareSub, context.l.capCareAsk),
+      (context.l.capNames, context.l.capNamesSub, context.l.capNamesAsk),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1240,6 +1432,8 @@ class _Capabilities extends StatelessWidget {
         Center(child: RafiqArt(size: 64, mood: mood)),
         SizedBox(height: 4.u),
         Heading(context.l.rafiqHelpQ, size: 14, center: true),
+        SizedBox(height: 3.u),
+        Muted(context.l.rafiqRoleLine, size: 9, center: true),
         SizedBox(height: 7.u),
         TileGrid(
           children: [
@@ -1407,6 +1601,14 @@ class _DhikrCard extends StatelessWidget {
 final _mentionsProvider = FutureProvider<Map<String, Json>>((ref) async {
   final raw = await ref.read(assetBundleProvider).loadString('assets/content/quran_mentions.json');
   return (jsonDecode(raw) as Map<String, dynamic>).cast<String, Json>();
+});
+
+final _babyNamesProvider = FutureProvider<Map<String, List<Json>>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/baby_names.json');
+  return {
+    for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map<String, dynamic>).entries)
+      key: (value as List).cast<Json>(),
+  };
 });
 
 final _verseLocatorProvider = Provider<VerseLocator>((ref) => VerseLocator(ref.watch(contentProvider).quran));

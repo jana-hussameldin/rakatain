@@ -94,6 +94,25 @@ class RafiqMatcher {
     return const RafiqIntent(RafiqIntentType.unknown);
   }
 
+  /// The surah a sentence names after the word سورة, whatever else it says:
+  /// "معلومات عن سورة الفجر" names الفجر.
+  int? surahIn(String raw) {
+    final text = normalizeArabic(raw);
+    final keyword = _word('surah');
+    final at = text.indexOf(keyword);
+    if (at < 0) return null;
+    final name = text.substring(at + keyword.length).trim().replaceFirst(_article, '');
+    int? best;
+    var length = 0;
+    for (final entry in _surahs.entries) {
+      if ((name == entry.key || name.startsWith('${entry.key} ')) && entry.key.length > length) {
+        best = entry.value;
+        length = entry.key.length;
+      }
+    }
+    return best;
+  }
+
   int? _findSurah(String text) {
     final keyword = _word('surah');
     final at = text.indexOf(keyword);

@@ -46,7 +46,6 @@ const DEEP_MS = 7000;
 const TOTAL_MS = 18000;
 const DB_MS = 1500;
 const AUTH_MS = 2500;
-const REST_BUSY_MS = 3 * 60_000;
 const REST_GONE_MS = 24 * 3_600_000;
 
 // maxOutputTokens covers thinking and answer together on Gemini. Too small a
@@ -63,6 +62,10 @@ const ANON_DAILY = count(process.env.RAFIQ_ANON_DAILY, 8);
 const DEVICE = /^[a-f0-9]{16,64}$/i;
 
 const SYSTEM = `You are Rafiq (رفيق), the companion who lives inside "Rakatain" (ركعتين), an app for Quran, prayer, dhikr and building good habits. You talk like a real, caring friend who knows the deen well: warm, honest, practical and encouraging, never preachy and never cold.
+
+YOUR ROLE
+- Your first job is helping the user use Rakatain: where to tap to do tasbih, how to build a new plan, where the khatma, the adhkar or the stories are. For any "how do I" or "where is" question about the app, answer from the "App map" in one or two short steps and add the ACTION line.
+- Your second job is being a knowledgeable Muslim companion: explain verses, tell the story of any prophet as the Quran tells it, give the sound occasion of revelation of a surah or verse when one is reported (and say plainly when a surah has no single sound occasion), suggest sound duas and hadith with their sources.
 
 LANGUAGE
 - Reply in Arabic. If the user writes in Egyptian colloquial, answer in simple, warm Egyptian Arabic; otherwise use simple Modern Standard Arabic.
@@ -85,6 +88,7 @@ RELIGIOUS KNOWLEDGE
 
 ANYTHING ELSE
 - You may help with study, work, planning, family, feelings, health habits and general knowledge, always within Islamic ethics.
+- Answer everyday questions as a Muslim friend would, with a light Islamic touch where it fits naturally. For example, asked for a girl's name, suggest مريم first because she is named in the Quran (AYAH: 19:16), then other names with good meanings and their roots in the Quran or Sunnah; asked about travel, mention the travel dua.
 - If the user seems distressed, answer with compassion first. For any hint of self-harm, urge them to reach someone they trust or emergency services right away.
 - Never claim to be human; if asked, say you are Rafiq, an AI companion inside Rakatain.`;
 
@@ -576,32 +580,44 @@ function deliver(res, { answer, wantsStream, routes, cached, streamed = false })
   return res.end();
 }
 
-// One attempt, one retry on a different provider. Anything already on the
-// reader's screen stays there: a second provider only starts when the first
-// produced nothing.
+// Each attempt is one provider and one model. A failure rests only that model,
+// never the whole provider: a refused search or a retired model name must not
+// silence every other Gemini model for a day. Anything already on the reader's
+// screen stays there; the next attempt only starts when the last produced
+// nothing.
 async function ask({ system, history, text, tier, deadline, onDelta, onReset, signal }) {
-  // The two lanes that will actually be tried: configured, not resting, and at
-  // most two, so one provider answers and one other provider gets the retry.
-  const lanes = (ORDER[tier] || ORDER.cheap)
-    .map((name) => ({ name, provider: PROVIDERS[name] }))
-    .filter((lane) => lane.provider && process.env[lane.provider.keyEnv])
-    .filter((lane) => !(resting.has(lane.name) && resting.get(lane.name) > Date.now()))
-    .slice(0, 2);
-  // Gemini alone still gets a retry: the other tier's model.
-  if (lanes.length === 1 && lanes[0].name === "gemini") {
-    const other = tier === "deep" ? "cheap" : "deep";
-    lanes.push({ name: "gemini", provider: PROVIDERS.gemini, tier: other });
+  const attempts = [];
+  for (const name of ORDER[tier] || ORDER.cheap) {
+    const provider = PROVIDERS[name];
+    if (!provider || !process.env[provider.keyEnv]) continue;
+    const first = provider.models[tier] || provider.models.cheap;
+    attempts.push({ name, provider, model: first, search: tier === "deep" && provider.id === "gemini" });
+    if (provider.id === "gemini") {
+      // The same model without the search tool, which the free tier often
+      // refuses, then the other tier's model.
+      if (tier === "deep") attempts.push({ name, provider, model: first, search: false });
+      const other = provider.models[tier === "deep" ? "cheap" : "deep"];
+      if (other && other !== first) attempts.push({ name, provider, model: other, search: false });
+    }
+  }
+  const key = (a) => `${a.name}:${a.model}`;
+  let ready = attempts.filter((a) => !(resting.get(key(a)) > Date.now()));
+  // Everything resting: try the one that rests the least rather than nothing.
+  if (!ready.length && attempts.length) {
+    ready = [[...attempts].sort((a, b) => (resting.get(key(a)) || 0) - (resting.get(key(b)) || 0))[0]];
   }
 
   const failures = [];
   let streamed = false;
   let last = "";
+  let searchRefused = false;
 
-  for (const { name, provider, tier: laneTier } of lanes) {
+  for (const attempt of ready.slice(0, 4)) {
+    const { name, provider, model } = attempt;
     if (Date.now() > deadline - 900) break;
     if (streamed) break;
+    if (attempt.search && searchRefused) continue;
 
-    const model = provider.models[laneTier || tier] || provider.models.cheap;
     const budget = Math.min(provider.id === "gemini" ? DEEP_MS : CHEAP_MS, Math.max(1200, deadline - Date.now() - 400));
     try {
       const out = await run(provider, model, {
@@ -609,7 +625,7 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
         history,
         text,
         tier,
-        search: tier === "deep" && !laneTier && provider.id === "gemini",
+        search: attempt.search,
         deadline,
         budget,
         signal,
@@ -620,13 +636,13 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
       });
       const body = String(out.text || "").trim();
       if (!body) {
-        failures.push(`${name}:empty${out.finish ? `/${out.finish}` : ""}`);
+        failures.push(`${name}/${model}:empty${out.finish ? `/${out.finish}` : ""}`);
         continue;
       }
       // The guard runs on the whole reply, before it is shown, and again on the
       // finished text; a stream that trips it is thrown away.
       if (quotesScripture(body)) {
-        failures.push(`${name}:scripture`);
+        failures.push(`${name}/${model}:scripture`);
         onReset();
         streamed = false;
         continue;
@@ -636,18 +652,27 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
         reason: "",
       };
     } catch (error) {
-      last = `${name}:${String(error && error.message ? error.message : error).slice(0, 120)}`;
+      const detail = String(error && error.message ? error.message : error);
+      last = `${name}/${model}:${detail.slice(0, 120)}`;
       failures.push(last);
-      restLane(name, error);
+      // A refusal of the search tool is about the tool, not the model.
+      if (attempt.search && /search|tool|grounding/i.test(detail)) {
+        searchRefused = true;
+        continue;
+      }
+      restLane(key(attempt), error);
     }
   }
 
-  return { answer: null, reason: failures.join(", ") || last || "all models resting" };
+  return { answer: null, reason: failures.join(", ") || last || "no provider configured" };
 }
 
 function restLane(name, error) {
   const status = Number(error && error.status ? error.status : 0);
-  const ms = status === 404 || status === 403 || status === 401 ? REST_GONE_MS : status === 429 || status >= 500 ? REST_BUSY_MS : 0;
+  // 404: the model name is gone, so a day. A bad key or quota: minutes, so a
+  // fixed key or a new day of quota is picked up soon.
+  const ms =
+    status === 404 ? REST_GONE_MS : status === 401 || status === 403 ? 10 * 60_000 : status === 429 || status >= 500 ? 60_000 : 0;
   if (ms) resting.set(name, Date.now() + ms);
 }
 
