@@ -110,9 +110,10 @@ const PROVIDERS = {
     url: "https://api.groq.com/openai/v1/chat/completions",
     keyEnv: "GROQ_API_KEY",
     tokenParam: "max_completion_tokens",
+    // Groq retired its Llama models in August 2026. Strongest first; each has
+    // its own daily allowance, so when one runs out the next still answers.
     models: {
-      cheap: process.env.GROQ_FAST_MODEL || "llama-3.1-8b-instant",
-      deep: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      list: list(process.env.GROQ_MODELS, ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]),
     },
   },
   cerebras: {
@@ -135,25 +136,28 @@ const PROVIDERS = {
   gemini: {
     id: "gemini",
     keyEnv: "GEMINI_API_KEY",
+    // Used only when the live list of models (geminiCatalog) cannot be read.
+    // GEMINI_MODELS, when set, is tried first and in its own order.
     models: {
-      deep: list(process.env.GEMINI_MODELS, ["gemini-3.8-flash", "gemini-flash-latest"])[0],
-      // Everyday questions want the fastest model; it is named on its own so
-      // a long GEMINI_MODELS list cannot put a slow one here (flash-lite-latest
-      // took 25 s in the health check, 3.5-flash-lite under one).
-      cheap: process.env.GEMINI_CHEAP_MODEL || "gemini-3.5-flash-lite",
+      pinned: list(process.env.GEMINI_MODELS, []),
+      fallback: ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest"],
     },
   },
 };
 
-// Free lanes first, Gemini as the escalation. The deep tier starts at Gemini
-// because a ruling wants search grounding, which the free OpenAI-compatible
-// lanes do not offer.
+// Gemini first, every model of it strongest first, then the other lanes only
+// when all of Gemini fails. The device's own rules have already answered what
+// they can before any request reaches here.
 const ORDER = {
-  cheap: ["groq", "cerebras", "openrouter", "gemini"],
+  cheap: ["gemini", "groq", "cerebras", "openrouter"],
   deep: ["gemini", "groq", "cerebras", "openrouter"],
 };
 
 const resting = new Map();
+
+// When the key's tier refuses the search tool, it is not asked again for an
+// hour: each refused call would still count against the day's requests.
+let searchRefusedUntil = 0;
 const verified = new Map();
 
 function list(raw, fallback) {
@@ -586,20 +590,78 @@ function deliver(res, { answer, wantsStream, routes, cached, streamed = false })
 // silence every other Gemini model for a day. Anything already on the reader's
 // screen stays there; the next attempt only starts when the last produced
 // nothing.
+// Every Gemini model that this key can call and that writes text, read from
+// Google's own list and ordered strongest first: the newest version first, and
+// within a version Pro, then Flash, then Flash-Lite, stable before preview.
+// Each one gets the same instructions, app map and reader context, so the
+// weakest answers by the same rules as the strongest. The list is kept for
+// six hours; a model that fails rests (restLane) and the next one answers.
+const CATALOG_MS = 6 * 3_600_000;
+const NOT_TEXT =
+  /(tts|image|imagen|veo|live|embed|audio|speech|transcribe|translate|omni|robotics|computer-use|aqa|learnlm|gemma|banana|lyria|music|search-preview)/i;
+let catalog = { at: 0, models: [] };
+
+async function geminiCatalog() {
+  const provider = PROVIDERS.gemini;
+  if (Date.now() - catalog.at < CATALOG_MS && catalog.models.length) return catalog.models;
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", {
+      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) throw new Error(`models ${response.status}`);
+    const json = await response.json();
+    const names = (json.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter((name) => /^gemini-/.test(name) && !NOT_TEXT.test(name));
+    catalog = { at: Date.now(), models: rankGemini([...provider.models.pinned, ...names]) };
+  } catch (error) {
+    console.warn(`rafiq: model list unavailable: ${String(error).slice(0, 120)}`);
+    // Asked again in five minutes; until then the last list, or the fixed one.
+    const known = catalog.models.length ? catalog.models : rankGemini([...provider.models.pinned, ...provider.models.fallback]);
+    catalog = { at: Date.now() - CATALOG_MS + 5 * 60_000, models: known };
+  }
+  return catalog.models;
+}
+
+function rankGemini(names) {
+  const pinned = PROVIDERS.gemini.models.pinned;
+  const unique = [...new Set(names)];
+  const version = (name) => Number((name.match(/^gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
+  const family = (name) => (/flash-lite/.test(name) ? 1 : /flash/.test(name) ? 2 : /pro/.test(name) ? 3 : 0);
+  const maturity = (name) => (/(preview|exp|experimental)/.test(name) ? 0 : 1);
+  return unique.sort((a, b) => {
+    const pa = pinned.indexOf(a);
+    const pb = pinned.indexOf(b);
+    if (pa >= 0 || pb >= 0) return (pa < 0 ? 1e9 : pa) - (pb < 0 ? 1e9 : pb);
+    return version(b) - version(a) || family(b) - family(a) || maturity(b) - maturity(a) || a.length - b.length;
+  });
+}
+
+// At most this many models are tried for one question, the resting ones
+// skipped, so the reader is not kept waiting for a long list of failures and
+// Groq is still reached when Gemini is down as a whole.
+const MAX_ATTEMPTS = 8;
+const MAX_PER_LANE = { gemini: 5 };
+
 async function ask({ system, history, text, tier, deadline, onDelta, onReset, signal }) {
   const attempts = [];
   for (const name of ORDER[tier] || ORDER.cheap) {
     const provider = PROVIDERS[name];
     if (!provider || !process.env[provider.keyEnv]) continue;
-    const first = provider.models[tier] || provider.models.cheap;
-    attempts.push({ name, provider, model: first, search: tier === "deep" && provider.id === "gemini" });
-    if (provider.id === "gemini") {
-      // The same model without the search tool, which the free tier often
-      // refuses, then the other tier's model.
-      if (tier === "deep") attempts.push({ name, provider, model: first, search: false });
-      const other = provider.models[tier === "deep" ? "cheap" : "deep"];
-      if (other && other !== first) attempts.push({ name, provider, model: other, search: false });
+    if (provider.id !== "gemini") {
+      const models = provider.models.list || [provider.models[tier] || provider.models.cheap];
+      for (const model of models) attempts.push({ name, provider, model, search: false });
+      continue;
     }
+    const models = await geminiCatalog();
+    // A ruling is first asked of the strongest model with Google Search, then
+    // without it, since the free tier often refuses the search tool.
+    if (tier === "deep" && models.length && Date.now() > searchRefusedUntil) {
+      attempts.push({ name, provider, model: models[0], search: true });
+    }
+    for (const model of models) attempts.push({ name, provider, model, search: false });
   }
   const key = (a) => `${a.name}:${a.model}`;
   let ready = attempts.filter((a) => !(resting.get(key(a)) > Date.now()));
@@ -613,11 +675,19 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
   let last = "";
   let searchRefused = false;
 
-  for (const attempt of ready.slice(0, 4)) {
+  const tried = {};
+  let attemptsMade = 0;
+  for (const attempt of ready) {
+    if (attemptsMade >= MAX_ATTEMPTS) break;
+    if ((tried[attempt.name] || 0) >= (MAX_PER_LANE[attempt.name] || 3)) continue;
     const { name, provider, model } = attempt;
     if (Date.now() > deadline - 900) break;
     if (streamed) break;
     if (attempt.search && searchRefused) continue;
+    // Rested by an earlier attempt of this same question (its search call).
+    if (resting.get(key(attempt)) > Date.now()) continue;
+    tried[attempt.name] = (tried[attempt.name] || 0) + 1;
+    attemptsMade++;
 
     const budget = Math.min(provider.id === "gemini" ? DEEP_MS : CHEAP_MS, Math.max(1200, deadline - Date.now() - 400));
     try {
@@ -659,6 +729,7 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
       // A refusal of the search tool is about the tool, not the model.
       if (attempt.search && /search|tool|grounding/i.test(detail)) {
         searchRefused = true;
+        searchRefusedUntil = Date.now() + 3_600_000;
         continue;
       }
       restLane(key(attempt), error);
@@ -668,8 +739,23 @@ async function ask({ system, history, text, tier, deadline, onDelta, onReset, si
   return { answer: null, reason: failures.join(", ") || last || "no provider configured" };
 }
 
+// Daily allowances reset at midnight Pacific time, so a model that used up its
+// day is not asked again before then.
+function untilPacificMidnight() {
+  const now = new Date();
+  const pacific = new Date(now.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+  const midnight = new Date(pacific);
+  midnight.setHours(24, 5, 0, 0);
+  return Math.max(10 * 60_000, midnight - pacific);
+}
+
 function restLane(name, error) {
   const status = Number(error && error.status ? error.status : 0);
+  // A day's quota used up is not back in a minute.
+  if (status === 429 && /per ?day|PerDay|daily|tokens per day|TPD|RPD/i.test(String((error && (error.detail || error.message)) || ""))) {
+    resting.set(name, Date.now() + untilPacificMidnight());
+    return;
+  }
   // 404: the model name is gone, so a day. A bad key or quota: minutes, so a
   // fixed key or a new day of quota is picked up soon.
   const ms =
@@ -709,7 +795,11 @@ async function run(provider, model, opts) {
   }
 }
 
+// Gemini ends its events with CRLF pairs and others with bare LF; both are
+// read the same way. A last event with no blank line after it is read when the
+// stream ends (see drain).
 function readSse(buffer, onFrame) {
+  buffer = buffer.replace(/\r\n/g, "\n");
   let cut = buffer.indexOf("\n\n");
   while (cut >= 0) {
     const frame = buffer.slice(0, cut);
@@ -723,6 +813,15 @@ function readSse(buffer, onFrame) {
     cut = buffer.indexOf("\n\n");
   }
   return buffer;
+}
+
+// Reasoning models spend the day's token allowance on thinking too, and Qwen
+// would write its thinking into the answer. Kept short, and out of the reply.
+function reasoningFor(provider, model) {
+  if (provider.id !== "groq") return {};
+  if (/gpt-oss/i.test(model)) return { reasoning_effort: "low", include_reasoning: false };
+  if (/qwen/i.test(model)) return { reasoning_format: "hidden" };
+  return {};
 }
 
 async function streamOpenai(provider, model, opts) {
@@ -746,15 +845,15 @@ async function streamOpenai(provider, model, opts) {
       temperature: 0.5,
       [provider.tokenParam]: opts.tier === "deep" ? TOKENS_DEEP : TOKENS_CHEAP,
       messages,
+      ...(opts.plain ? {} : reasoningFor(provider, model)),
     }),
   });
   if (!response.ok) {
     const detail = (await response.text()).replace(/\s+/g, " ");
-    // A model that does not take the thinking setting refuses the whole call;
-    // the same request without it is still a good answer.
-    if (response.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(detail)) {
-      delete generationConfig.thinkingConfig;
-      return streamGemini(model, { ...opts, noThinking: true });
+    // A model that does not take the reasoning settings refuses the whole call;
+    // the same request without them is still a good answer.
+    if (response.status === 400 && !opts.plain && /reason/i.test(detail)) {
+      return streamOpenai(provider, model, { ...opts, plain: true });
     }
     throw failure(provider, response.status, detail);
   }
@@ -765,27 +864,30 @@ async function streamOpenai(provider, model, opts) {
   let buffer = "";
   let out = "";
   let finish = "";
+  const onFrame = (payload) => {
+    if (payload === "[DONE]") return;
+    let json;
+    try {
+      json = JSON.parse(payload);
+    } catch {
+      return;
+    }
+    if (json.error) throw failure(provider, 0, json.error.message || "provider error");
+    const choice = json.choices && json.choices[0];
+    const chunk = choice && choice.delta ? choice.delta.content : "";
+    if (chunk) {
+      out += chunk;
+      opts.onDelta(chunk);
+    }
+    if (choice && choice.finish_reason) finish = choice.finish_reason;
+  };
   for (;;) {
     const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    buffer = readSse(buffer, (payload) => {
-      if (payload === "[DONE]") return;
-      let json;
-      try {
-        json = JSON.parse(payload);
-      } catch {
-        return;
-      }
-      if (json.error) throw failure(provider, 0, json.error.message || "provider error");
-      const choice = json.choices && json.choices[0];
-      const chunk = choice && choice.delta ? choice.delta.content : "";
-      if (chunk) {
-        out += chunk;
-        opts.onDelta(chunk);
-      }
-      if (choice && choice.finish_reason) finish = choice.finish_reason;
-    });
+    if (done) {
+      readSse(buffer + decoder.decode() + "\n\n", onFrame);
+      break;
+    }
+    buffer = readSse(buffer + decoder.decode(value, { stream: true }), onFrame);
   }
   return { text: out, sources: [], finish };
 }
@@ -844,68 +946,86 @@ async function streamGemini(model, opts) {
   let out = "";
   let finish = "";
   let sources = [];
+  const onFrame = (payload) => {
+    let json;
+    try {
+      json = JSON.parse(payload);
+    } catch {
+      return;
+    }
+    if (json.error) throw failure(provider, Number(json.error.code) || 0, json.error.message || "provider error");
+    const candidate = json.candidates && json.candidates[0];
+    if (!candidate) return;
+    // Thought summaries are not part of the answer.
+    const chunk = (candidate.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    if (chunk) {
+      out += chunk;
+      opts.onDelta(chunk);
+    }
+    if (candidate.finishReason) finish = candidate.finishReason;
+    const found = groundingSources(candidate);
+    if (found.length) sources = found;
+  };
   for (;;) {
     const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    buffer = readSse(buffer, (payload) => {
-      let json;
-      try {
-        json = JSON.parse(payload);
-      } catch {
-        return;
-      }
-      if (json.error) throw failure(provider, Number(json.error.code) || 0, json.error.message || "provider error");
-      const candidate = json.candidates && json.candidates[0];
-      if (!candidate) return;
-      const chunk = (candidate.content?.parts || []).map((p) => p.text || "").join("");
-      if (chunk) {
-        out += chunk;
-        opts.onDelta(chunk);
-      }
-      if (candidate.finishReason) finish = candidate.finishReason;
-      const found = groundingSources(candidate);
-      if (found.length) sources = found;
-    });
+    if (done) {
+      readSse(buffer + decoder.decode() + "\n\n", onFrame);
+      break;
+    }
+    buffer = readSse(buffer + decoder.decode(value, { stream: true }), onFrame);
   }
   return { text: out, sources, finish };
 }
 
-// Opening /api/rafiq shows which lanes are configured. It never calls a model:
-// a health check must not spend the free quota it is checking on.
+// /api/rafiq?probe=1 asks every configured model one short question and says
+// which answered, how fast, and why not; plain /api/rafiq calls no model.
 async function probe() {
-  const out = [];
+  const checks = [];
   for (const provider of Object.values(PROVIDERS)) {
     if (!process.env[provider.keyEnv]) continue;
-    for (const tier of ["cheap", "deep"]) {
-      const model = provider.models[tier];
-      const started = Date.now();
-      try {
-        const result = await run(provider, model, {
-          system: "Answer in one short Arabic sentence.",
-          history: [],
-          text: "قل: السلام عليكم",
-          tier,
-          search: false,
-          budget: 9000,
-          deadline: Date.now() + 15000,
-          onDelta: () => {},
-        });
-        out.push({ provider: provider.id, tier, model, ok: Boolean(result.text), ms: Date.now() - started });
-      } catch (error) {
-        out.push({
-          provider: provider.id,
-          tier,
-          model,
-          ok: false,
-          ms: Date.now() - started,
-          status: error && error.status,
-          detail: String((error && (error.detail || error.message)) || error).slice(0, 220),
-        });
-      }
-    }
+    const models =
+      provider.id === "gemini"
+        ? (await geminiCatalog()).slice(0, 16).map((m, i) => [`#${i + 1}`, m])
+        : (provider.models.list || [provider.models.cheap, provider.models.deep]).map((m, i) => [`#${i + 1}`, m]);
+    // All at once, so the check fits in the function's time limit.
+    for (const [tier, model] of models) checks.push(probeOne(provider, tier, model));
   }
-  return out;
+  return Promise.all(checks);
+}
+
+async function probeOne(provider, tier, model) {
+  const started = Date.now();
+  try {
+    const result = await run(provider, model, {
+      system: "Answer in one short Arabic sentence.",
+      history: [],
+      text: "قل: السلام عليكم",
+      tier: tier === "cheap" ? "cheap" : "deep",
+      search: false,
+      budget: 9000,
+      deadline: Date.now() + 15000,
+      onDelta: () => {},
+    });
+    return {
+      provider: provider.id,
+      tier,
+      model,
+      ok: Boolean(result.text),
+      ms: Date.now() - started,
+      finish: result.finish || "",
+      sample: String(result.text || "").slice(0, 60),
+    };
+  } catch (error) {
+    return {
+      provider: provider.id,
+      tier,
+      model,
+      ok: false,
+      ms: Date.now() - started,
+      status: error && error.status,
+      detail: String((error && (error.detail || error.message)) || error).slice(0, 220),
+    };
+  }
 }
 
 function status() {
