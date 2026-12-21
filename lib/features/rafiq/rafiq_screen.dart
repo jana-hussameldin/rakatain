@@ -22,6 +22,7 @@ import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/rafiq/rafiq_rules.dart';
+import 'package:rakatain/features/rafiq/topic_finder.dart';
 import 'package:rakatain/features/rafiq/rafiq_stream.dart';
 import 'package:rakatain/features/rafiq/reader_context.dart';
 import 'package:rakatain/features/worship/content_search.dart';
@@ -201,6 +202,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // "دعاء للمذاكرة", "دعاء السفر": the app's own sourced duas for that
     // situation, never a model's recollection of one.
     if (_situationDuas(text)) return;
+
+    // "What does the Quran or the Sunnah say about sleep": the verses that use
+    // the word and the hadith of the bundled collections, each with its source.
+    if (await _topicAnswer(text)) return;
+    if (!mounted) return;
 
     // The curated subjects and the mushaf's own words, when they are sure of
     // themselves; a question of "why" or "is it allowed" is not settled by a
@@ -824,6 +830,79 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     );
   }
 
+  Future<bool> _topicAnswer(String text) async {
+    final folded = normalizeArabic(text.replaceAll(RegExp('[؟?!.,،:«»"]'), ' ')).split(' ').where((w) => w.isNotEmpty).toList();
+    if (!folded.any(rafiqTopicCues.contains)) return false;
+    final keywords = [
+      for (final w in folded)
+        if (!rafiqTopicCues.contains(w) && !rafiqTopicFiller.contains(w) && !rafiqVerseFiller.contains(w) && rafiqStem(w).length >= 3) w,
+    ];
+    if (keywords.isEmpty) return false;
+    final locator = ref.read(_verseLocatorProvider);
+    final finder = await ref.read(_topicFinderProvider.future);
+    if (!mounted) return false;
+    for (final word in keywords.take(2)) {
+      final verses = locator.findWord(word);
+      final found = finder.find(word);
+      if (verses.isEmpty && found.hadith.isEmpty && found.books.isEmpty) continue;
+      _showTopic(word, verses, found.hadith, found.books);
+      return true;
+    }
+    return false;
+  }
+
+  void _showTopic(String word, List<VersePlace> verses, List<TopicHadith> hadith, List<TopicBook> books) {
+    const shownVerses = 4;
+    _add(
+      _Message.reply(
+        context.l.rafiqTopicFound(word),
+        extra: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (verses.isNotEmpty) ...[
+              SectionLabel(context.l.rafiqTopicQuran(toArabicDigits(verses.length))),
+              for (final v in verses.take(shownVerses))
+                Padding(
+                  padding: EdgeInsets.only(bottom: 5.u),
+                  child: Pressable(
+                    onTap: () => context.push('/mushaf?surah=${v.surah}&ayah=${v.ayah}&visit=1'),
+                    child: AyahCard(surah: v.surah, ayah: v.ayah, size: 12.5),
+                  ),
+                ),
+              if (verses.length > shownVerses)
+                Muted(context.l.rafiqVerseMore(toArabicDigits(verses.length - shownVerses)), center: true, size: 8.6),
+            ],
+            if (hadith.isNotEmpty) ...[
+              SectionLabel(context.l.rafiqTopicSunnah),
+              for (final h in hadith)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 5.u),
+                  child: AppCard(
+                    onTap: () => context.push(h.route),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          h.text.length > 320 ? '${h.text.substring(0, 320)}…' : h.text,
+                          style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 11.5.u, height: 1.8, color: context.tone.ink),
+                        ),
+                        SizedBox(height: 3.u),
+                        Muted(h.source, size: 8.6),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+        actions: [
+          for (final b in books.take(3)) _Action(context.l.rafiqOpenBook(b.title, b.collection), () => context.push(b.route)),
+          _Action(context.l.rafiqAskMore, () => _askModel(word)),
+        ],
+      ),
+    );
+  }
+
   /// 77، 78، 79، 81 becomes ٧٧–٧٩، ٨١.
   static String _ranges(List<int> ayahs) {
     final parts = <String>[];
@@ -1331,3 +1410,5 @@ final _mentionsProvider = FutureProvider<Map<String, Json>>((ref) async {
 });
 
 final _verseLocatorProvider = Provider<VerseLocator>((ref) => VerseLocator(ref.watch(contentProvider).quran));
+
+final _topicFinderProvider = FutureProvider<TopicFinder>((ref) => TopicFinder.load(ref.read(assetBundleProvider)));

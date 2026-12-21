@@ -1,4 +1,32 @@
 {
+  "rafiqTopicFound": "هذا ما ورد عن «{word}» في القرآن والسنة، كل نص بمصدره:",
+  "@rafiqTopicFound": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqTopicQuran": "من القرآن ({count} آية)",
+  "@rafiqTopicQuran": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqTopicSunnah": "من السنة",
+  "rafiqOpenBook": "{book} في {collection}",
+  "@rafiqOpenBook": {
+    "placeholders": {
+      "book": {
+        "type": "Object"
+      },
+      "collection": {
+        "type": "Object"
+      }
+    }
+  },
   "capFindVerse": "ألاقيلك أي آية",
   "capFindVerseSub": "اكتب كلمات منها وأقولك سورتها ورقمها",
   "capFindVerseAsk": "في أي سورة: لكي لا تأسوا على ما فاتكم",

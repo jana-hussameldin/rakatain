@@ -20,4 +20,11 @@ void main() {
     expect(locator.find('انا تعبان'), isEmpty);
     expect(locator.find('صباح الخير يا رفيق'), isEmpty);
   });
+
+  test('a topic word finds the verses that use it', () {
+    expect(locator.findWord('النوم'), contains((surah: 2, ayah: 255)));
+    final martyrs = locator.findWord('الشهداء');
+    expect(martyrs, contains((surah: 4, ayah: 69)));
+    expect(martyrs, isNot(contains((surah: 3, ayah: 18))));
+  });
 }

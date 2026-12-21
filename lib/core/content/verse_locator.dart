@@ -18,7 +18,10 @@ class VerseLocator {
         final buffer = StringBuffer();
         final starts = <int>{0};
         final ends = <int>{};
+        final spoken = <String>[];
         for (final word in quran.ayah(surah.number, a).split(' ')) {
+          final w = _spelled(word);
+          if (w.isNotEmpty) spoken.add(w);
           final s = skeleton(word);
           if (s.isEmpty) continue;
           starts.add(buffer.length);
@@ -26,11 +29,49 @@ class VerseLocator {
           ends.add(buffer.length);
         }
         _verses.add((surah: surah.number, ayah: a, text: buffer.toString(), starts: starts, ends: ends));
+        _words.add(spoken);
       }
     }
   }
 
   final _verses = <({int surah, int ayah, String text, Set<int> starts, Set<int> ends})>[];
+  final _words = <List<String>>[];
+
+  static const _clitics = ['وال', 'فال', 'بال', 'كال', 'لل', 'ال', 'و', 'ف', 'ب', 'ل', 'ك'];
+
+  /// A word with its letters kept, alifs included, and its vowel marks,
+  /// hamza seats and leading article or preposition removed: الشهداء and
+  /// ٱلشُّهَدَآءِ both become شهدا. Unlike [skeleton] it keeps شهداء apart from شهد.
+  static String _spelled(String word) {
+    final w = word
+        .replaceAll(_marks, '')
+        .replaceAll('ٱ', 'ا')
+        .replaceAll(RegExp('[أإآ]'), 'ا')
+        .replaceAll('ء', '')
+        .replaceAll('ؤ', 'و')
+        .replaceAll('ئ', 'ي')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه')
+        .replaceAll(_notLetter, '');
+    for (final c in _clitics) {
+      if (w.length - c.length >= 3 && w.startsWith(c)) return w.substring(c.length);
+    }
+    return w;
+  }
+
+  /// Verses holding a word built on [word]: the word itself or with a short
+  /// ending (النوم finds نوم and نومكم). For "what does the Quran say about".
+  List<VersePlace> findWord(String word) {
+    final stem = _spelled(word);
+    if (stem.length < 3) return const [];
+    final out = <VersePlace>[];
+    for (var i = 0; i < _verses.length; i++) {
+      if (_words[i].any((w) => w.startsWith(stem) && w.length - stem.length <= 2)) {
+        out.add((surah: _verses[i].surah, ayah: _verses[i].ayah));
+      }
+    }
+    return out;
+  }
 
   static final _marks = RegExp('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200C\u200D]');
   static final _notLetter = RegExp('[^\u0621-\u064A]');

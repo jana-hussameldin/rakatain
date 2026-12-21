@@ -194,3 +194,42 @@ const rafiqVerseFiller = {
   'رقم',
   'كام',
 };
+
+/// Words that ask what the Quran or Sunnah says about something.
+const rafiqTopicCues = {
+  'عن',
+  'بتتكلم',
+  'بيتكلم',
+  'تتكلم',
+  'يتكلم',
+  'ايات',
+  'الايات',
+  'احاديث',
+  'الاحاديث',
+  'حديث',
+  'موضوع',
+  'فضل',
+};
+
+/// Question words around a topic, dropped before it is looked up.
+const rafiqTopicFiller = {
+  'ايه',
+  'ما',
+  'ماذا',
+  'هو',
+  'قال',
+  'يقول',
+  'بيقول',
+  'القران',
+  'السنه',
+  'النبي',
+  'الرسول',
+  'اللي',
+  'عايز',
+  'عايزه',
+  'اعرف',
+  'عرفني',
+  'كل',
+  'وردت',
+  'ورد',
+};
