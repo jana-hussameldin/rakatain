@@ -223,6 +223,10 @@ function parse(raw, routes) {
       if (ROUTE.test(route) && routes.has(route.split("?")[0]) && actions.length < MAX_ACTIONS && !actions.includes(route)) {
         actions.push(route);
       }
+    } else if (/^\s*(?:ACTION|ROUTE|AYAH)\s*:/i.test(line)) {
+      // A marker the model wrote wrongly (prose after ACTION:, a route that
+      // does not exist) is dropped rather than shown to the reader.
+      continue;
     } else {
       lines.push(line);
     }

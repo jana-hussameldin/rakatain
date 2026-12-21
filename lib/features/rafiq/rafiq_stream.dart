@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'package:rakatain/core/data/app_store.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Where Rafiq's answers come from. The web app calls its own host, so a
@@ -25,6 +27,23 @@ String? rafiqAccessToken() {
     return null;
   }
 }
+
+/// The id this install is known by when nobody is signed in: made once,
+/// stored on the device, never shown to the reader. The endpoint hashes it
+/// again before it reaches the database.
+Future<String> rafiqDeviceId(AppStore store) async {
+  final saved = await store.setting('rafiq_device');
+  if (saved != null && saved.length >= 16) return saved;
+  final random = Random.secure();
+  final made = [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+  await store.setSetting('rafiq_device', made);
+  return made;
+}
+
+/// Lines the model writes for the app (ACTION:, AYAH:) are never shown while
+/// an answer streams in; the finished answer has them parsed out already.
+String withoutMarkers(String text) =>
+    text.split('\n').where((line) => !RegExp(r'^\s*(?:ACTION|ROUTE|AYAH)\s*:', caseSensitive: false).hasMatch(line)).join('\n');
 
 /// One answer from the model: text, verses to show from the bundled mushaf,
 /// an in-app route, and the pages the answer was grounded on.

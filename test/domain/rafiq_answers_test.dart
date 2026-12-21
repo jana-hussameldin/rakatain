@@ -42,6 +42,12 @@ void main() {
     expect(rafiqRoutine('ما حكم صلاة الضحى'), isNull);
   });
 
+  test('a how question is told apart from a subject', () {
+    expect(rafiqAsksHow('كيف اصلي قيام الليل'), isTrue);
+    expect(rafiqAsksHow('ازاي اتوضا'), isTrue);
+    expect(rafiqAsksHow('قيام الليل'), isFalse);
+  });
+
   test('zakat questions, spelled either way', () {
     expect(rafiqZakatRequest('احسبلي ذكاه الذهب'), isTrue);
     expect(rafiqZakatRequest('كم نصاب الذهب'), isTrue);

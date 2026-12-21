@@ -171,19 +171,6 @@ class DuaItemCard extends StatelessWidget {
 
 bool _weak(String? grade) => grade != null && (grade.contains('ضعيف') || grade.contains('موضوع'));
 
-/// Marks the part of the tree that is Rafiq's conversation, so a card shown
-/// there asks its question in the same chat instead of opening a new one.
-class RafiqAsk extends InheritedWidget {
-  const RafiqAsk({required this.ask, required super.child, super.key});
-
-  final void Function(String question) ask;
-
-  static RafiqAsk? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<RafiqAsk>();
-
-  @override
-  bool updateShouldNotify(RafiqAsk oldWidget) => false;
-}
-
 /// Asks Rafiq to explain a hadith: its meaning, the story behind it, what it
 /// teaches, and when to act on it.
 class ExplainHadith extends StatelessWidget {
@@ -200,13 +187,11 @@ class ExplainHadith extends StatelessWidget {
     return Tooltip(
       message: context.l.explainHadith,
       child: InkResponse(
-        onTap: () {
-          final question = context.l.explainHadithAsk(citation, matn);
-          final chat = RafiqAsk.maybeOf(context);
-          // Inside Rafiq the question joins the open conversation; elsewhere
-          // it opens Rafiq with it.
-          chat != null ? chat.ask(question) : context.push('/rafiq?ask=${Uri.encodeComponent(question)}');
-        },
+        // The explanation opens on a page of its own, wherever the card is,
+        // so a conversation with Rafiq is never interrupted by it.
+        onTap: () => context.push(
+          '/explain/hadith?src=${Uri.encodeComponent(citation)}&text=${Uri.encodeComponent(matn)}',
+        ),
         radius: 18.u,
         child: Padding(
           padding: EdgeInsets.all(4.u),

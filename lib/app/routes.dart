@@ -27,6 +27,7 @@ import 'package:rakatain/features/prayer/prayer_screens.dart';
 import 'package:rakatain/features/quran/mushaf_screen.dart';
 import 'package:rakatain/features/quran/player_screens.dart';
 import 'package:rakatain/features/quran/quran_index_screens.dart';
+import 'package:rakatain/features/rafiq/explain_screen.dart';
 import 'package:rakatain/features/rafiq/rafiq_screen.dart';
 import 'package:rakatain/features/settings/settings_screens.dart';
 import 'package:rakatain/features/test/meaning_quiz.dart';
@@ -181,6 +182,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/night-review', (s) => const NightReviewScreen()),
   AppRoute('/week-report', (s) => const WeeklyReportScreen()),
   AppRoute('/rafiq', (s) => RafiqScreen(ask: s.q('ask'))),
+  AppRoute('/explain/hadith', (s) => HadithExplainScreen(citation: s.q('src') ?? '', text: s.q('text') ?? '')),
   AppRoute('/rafiq/privacy', (s) => const RafiqPrivacyScreen()),
   AppRoute('/support', (s) => const SupportScreen()),
   AppRoute('/stories', (s) => const StoriesScreen()),

@@ -339,7 +339,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     final local = (await ref.read(localAnswererProvider.future)).answer(text);
     if (!mounted) return;
     final asksWhy = rafiqAsksQuestion(text) || rafiqConversational(text);
-    if (!local.isEmpty && rafiqConfident(local) && (!asksWhy || local.subject != null)) {
+    final asksHow = rafiqAsksHow(text);
+    if (!asksHow && !local.isEmpty && rafiqConfident(local) && (!asksWhy || local.subject != null)) {
       return _showLocal(local, text);
     }
     if (!asksWhy && _showSearch(text)) return;
@@ -353,7 +354,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (rafiqGreeting(text)) return _add(_Message.reply(context.l.rafiqGreetBack));
     // A question gets no text that merely shares a word with it: an honest
     // "not now" is better than a hadith about something else.
-    if (!asksWhy && !local.isEmpty && rafiqConfident(local)) return _showLocal(local, text);
+    if ((!asksWhy || (asksHow && local.subject != null)) && !local.isEmpty && rafiqConfident(local)) {
+      return _showLocal(local, text);
+    }
     if (!asksWhy && _showSearch(text)) return;
     if (_seeksRuling(text)) return _referToScholars();
     _showMiss(text);
@@ -742,7 +745,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           final tick = DateTime.now();
           if (tick.difference(lastPaint) > const Duration(milliseconds: 60)) {
             lastPaint = tick;
-            setState(() => message.text = painted);
+            setState(() => message.text = withoutMarkers(painted));
           }
         case RafiqReset():
           painted = '';
@@ -769,20 +772,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return false;
   }
 
-  /// The id this install is known by when nobody is signed in: made once,
-  /// stored on the device, never shown to the reader. The endpoint hashes it
-  /// again before it reaches the database.
-  Future<String> _deviceId() async {
-    final known = _device;
-    if (known != null) return known;
-    final store = ref.read(storeProvider);
-    final saved = await store.setting('rafiq_device');
-    if (saved != null && saved.length >= 16) return _device = saved;
-    final random = Random.secure();
-    final made = [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
-    await store.setSetting('rafiq_device', made);
-    return _device = made;
-  }
+  Future<String> _deviceId() async => _device ??= await rafiqDeviceId(ref.read(storeProvider));
 
   /// The finished answer: the parsed text replaces what was painted, and the
   /// verses, sources and buttons the server worked out are added below it.
@@ -1413,9 +1403,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             ),
             if (_messages.isNotEmpty) _AgentStrip(mood: _mood),
             Expanded(
-              child: RafiqAsk(
-                ask: (question) => unawaited(_send(question)),
-                child: ListView(
+              child: ListView(
                 controller: _scroll,
                 padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 4.u),
                 children: [
@@ -1434,7 +1422,6 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       ],
                     ),
                 ],
-              ),
               ),
             ),
             SizedBox(

@@ -332,3 +332,11 @@ String? rafiqRoutine(String text) {
   if (!starts && !_routineCues.any(folded.contains)) return null;
   return _nightCues.any(folded.contains) ? 'night' : 'morning';
 }
+
+/// "كيف أصلي قيام الليل"، "إزاي أتوضأ": a question about how to do something
+/// wants steps, which the verses of its subject do not give. The model answers
+/// it first; the subject's verses are the fallback.
+bool rafiqAsksHow(String text) {
+  final words = normalizeArabic(text).split(' ');
+  return words.any(const {'كيف', 'ازاي', 'كيفيه', 'طريقه', 'خطوات', 'ازاى'}.contains);
+}
