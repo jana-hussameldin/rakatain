@@ -1145,7 +1145,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           context.l.rafiqDuasFor(key),
           extra: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [for (final item in items) _duaItem(item)],
+            children: [for (final item in items) DuaItemCard(item)],
           ),
           actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
         ),
@@ -1153,21 +1153,6 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       return true;
     }
     return false;
-  }
-
-  Widget _duaItem(Json item) {
-    final quran = item['quran'] as Json?;
-    if (quran == null) return HadithCard(item['hadith'] as String, size: 12.5);
-    final ayah = quran['a'] as int;
-    final last = quran['b'] as int? ?? ayah;
-    return AyahCard(
-      surah: quran['s'] as int,
-      ayah: ayah,
-      to: last == ayah ? null : last,
-      from: quran['from'] as int? ?? 0,
-      until: quran['until'] as int?,
-      size: 13,
-    );
   }
 
   /// Looks the words up across every dua, dhikr and sound hadith. Shows what

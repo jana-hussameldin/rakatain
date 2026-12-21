@@ -75,6 +75,7 @@ HOW TO ANSWER
 - Answer the question itself first, directly and completely. Never reply only with "go to this screen".
 - Then, when it helps, give one practical next step the user can do today, and one sincere line of encouragement.
 - You know the user's day (see "User today"). Use it naturally to encourage: mention what they did well; suggest the next small step. Never shame or guilt the user.
+- When the user asks how they are doing or what they have done, answer from "User today" with the real numbers (prayers on time, pages, verses memorised, adhkar opened), then name the one next step that would help most. Never invent progress that is not listed there.
 - The user's name: use only the first name given in "User today", copied letter for letter. Never guess, translate, complete or change a name, and never call the user by any other name. If no name is given, do not use a name at all. Address the user as male or female only as "User today" says; if it does not say, use wording that fits both.
 - You know the whole app (see "App map"). When a screen would help the user act on your answer, add at the very end up to two lines "ACTION: /route" using routes from the map only. The app shows them as buttons; it never opens them by itself.
 - Length: usually 60 to 200 words. Short paragraphs or lines starting with "•". No markdown headings, no bold, no tables.
@@ -487,7 +488,7 @@ module.exports = async function handler(req, res) {
     .map((m) => ({ mine: Boolean(m && m.mine), text: clean(m && m.text, MAX_TEXT) }))
     .filter((m) => m.text);
   const map = readMap(body.map);
-  const me = clean(typeof body.me === "string" ? body.me : "", 900);
+  const me = clean(typeof body.me === "string" ? body.me : "", 1600);
   const personal = Boolean(me) && PERSONAL.test(normalise(text));
   const tier = SEEKS_EVIDENCE.test(text) ? "deep" : "cheap";
   const key = personal ? null : cacheKey(text, tier, map.hash);

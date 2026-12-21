@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rakatain/core/domain/companion.dart';
+import 'package:rakatain/core/domain/hijri.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 
 import '../support/repo.dart';
@@ -215,6 +216,41 @@ void main() {
     }
     expect(sacred, greaterThan(0));
     expect(fasting, greaterThan(50));
+  });
+
+  test('every occasion of the Hijri year comes once a year, the evening before, with its source', () {
+    final seen = <String>{};
+    for (var d = 0; d < 400; d++) {
+      final date = DateTime(2026, 12, 1).add(Duration(days: d));
+      final times = cairo(date);
+      // The reminders reserve twenty ids for each day.
+      expect(plan(date, duas: const ['dua']).length, lessThanOrEqualTo(20));
+      for (final notice in plan(date).where((n) => n.slot == 'occasion')) {
+        seen.add(notice.title.contains('هلال') ? 'crescent' : notice.title);
+        expect(notice.body.contains('{') || notice.title.contains('{'), isFalse, reason: notice.body);
+        expect(RegExp(r'\((?:البخاري|مسلم|الترمذي|البقرة|التوبة) ').hasMatch(notice.body) || notice.title.contains('أضحى'), isTrue, reason: notice.body);
+        expect(notice.at.isAfter(times.fajr), isTrue);
+      }
+    }
+    final titles = {for (final o in (content['occasions'] as List).cast<Map<String, dynamic>>()) o['title'] as String};
+    for (final t in titles.where((t) => !t.contains('{'))) {
+      expect(seen.contains(t), isTrue, reason: t);
+    }
+    expect(seen, contains('crescent'));
+  });
+
+  test('no fast is suggested for Ramadan, the Eids or the days of Tashreeq', () {
+    for (var d = 0; d < 400; d++) {
+      final date = DateTime(2026, 12, 1).add(Duration(days: d));
+      final tomorrow = HijriDate.fromGregorian(date.add(const Duration(days: 1)));
+      final forbidden = tomorrow.month == 9 ||
+          (tomorrow.month == 10 && tomorrow.day == 1) ||
+          (tomorrow.month == 12 && tomorrow.day >= 10 && tomorrow.day <= 13);
+      if (!forbidden) continue;
+      final sleep = plan(date).firstWhere((n) => n.slot == 'sleep');
+      expect(sleep.body.contains('(الترمذي 747'), isFalse, reason: '$tomorrow');
+      expect(plan(date).where((n) => n.title.contains('البيض')), isEmpty);
+    }
   });
 
   test('comeback nudges alternate a mushaf-exact verse and a cited sound hadith without repeating', () {

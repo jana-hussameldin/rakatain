@@ -39,10 +39,12 @@ class CompanionPlanner {
        _dhikr = (content['dhikr'] as List).cast<Map<String, dynamic>>(),
        _surahs = (content['surahs'] as List).cast<int>(),
        _hijri = content['hijri'] as Map<String, dynamic>,
+       _occasions = ((content['occasions'] as List?) ?? const []).cast<Map<String, dynamic>>(),
        _wird = content['wird'] as Map<String, dynamic>;
 
   final Map<String, dynamic> _slots;
   final Map<String, dynamic> _hijri;
+  final List<Map<String, dynamic>> _occasions;
   final Map<String, dynamic> _wird;
   final List<Map<String, dynamic>> _dhikr;
   final List<int> _surahs;
@@ -186,9 +188,43 @@ class CompanionPlanner {
       add('night', nightThird, _withDua(cited, 'night', dua), '/my-duas');
     }
 
+    out.addAll(_occasionNotices(times));
     out.sort((a, b) => a.at.compareTo(b.at));
     return out;
   }
+
+  /// The seasons of the Hijri year: the new crescent, the white days,
+  /// Ramadan and its last ten, the two Eids, Arafah, Ashura and the rest, each
+  /// with its sound source. A notice for a day comes the evening before it, as
+  /// the Hijri day begins at sunset; the rest come in the morning.
+  List<CompanionNotice> _occasionNotices(PrayerDay times) {
+    final date = times.date;
+    final today = HijriDate.fromGregorian(date);
+    final tomorrow = HijriDate.fromGregorian(date.add(const Duration(days: 1)));
+    return [
+      for (final o in _occasions)
+        if (_occasionOn(o, o['eve'] == true ? tomorrow : today))
+          CompanionNotice(
+            at: o['eve'] == true
+                ? times.maghrib.add(const Duration(minutes: 20))
+                : times.sunrise.add(const Duration(minutes: 70)),
+            slot: 'occasion',
+            title: _fillOccasion(o['title'] as String, o['eve'] == true ? tomorrow : today),
+            body: _fillOccasion(o['body'] as String, o['eve'] == true ? tomorrow : today),
+            route: o['route'] as String,
+          ),
+    ];
+  }
+
+  bool _occasionOn(Map<String, dynamic> o, HijriDate h) {
+    final month = o['hm'] as int?;
+    if (month != null && month != h.month) return false;
+    if (((o['skip'] as List?) ?? const []).contains(h.month)) return false;
+    return (o['hd'] as List).contains(h.day);
+  }
+
+  String _fillOccasion(String text, HijriDate h) =>
+      text.replaceAll('{month}', _hijriMonth(h.month)).replaceAll('{day}', toArabicDigits(h.day));
 
   /// The body of the adhan notice: a reminder that dua between the adhan and
   /// the iqama is answered, carrying the reader's own dua when there is one.
@@ -275,16 +311,14 @@ class CompanionPlanner {
         .replaceAll('{verse}', words.sublist(sacred['from'] as int, sacred['to'] as int).join(' '));
   }
 
-  /// The night before a white day, or before a Monday or Thursday, recalls
-  /// the Sunnah of fasting it.
+  /// The night before a Monday or Thursday recalls the Sunnah of fasting it.
+  /// The white days have a notice of their own among the occasions. Nothing is
+  /// suggested for Ramadan, whose fast is already due, nor for the days on
+  /// which fasting is forbidden: the two Eids and the days of Tashreeq.
   String? _fastingLine(DateTime tomorrow) {
     final hijri = HijriDate.fromGregorian(tomorrow);
-    final white = _hijri['white'] as Map<String, dynamic>;
-    if ((white['days'] as List).contains(hijri.day)) {
-      return (white['line'] as String)
-          .replaceAll('{day}', toArabicDigits(hijri.day))
-          .replaceAll('{month}', _hijriMonth(hijri.month));
-    }
+    final eid = (hijri.month == 10 && hijri.day == 1) || (hijri.month == 12 && hijri.day >= 10 && hijri.day <= 13);
+    if (hijri.month == 9 || eid) return null;
     final monThu = _hijri['monThu'] as Map<String, dynamic>;
     final weekday = (monThu['days'] as Map<String, dynamic>)['${tomorrow.weekday}'] as String?;
     return weekday == null ? null : (monThu['line'] as String).replaceAll('{weekday}', weekday);

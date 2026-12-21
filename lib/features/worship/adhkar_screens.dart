@@ -507,21 +507,6 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
     setState(() => _selected = index);
   }
 
-  Widget _item(Json item) {
-    final quran = item['quran'] as Json?;
-    if (quran == null) return HadithCard(item['hadith'] as String, size: 12.5);
-    final ayah = quran['a'] as int;
-    final last = quran['b'] as int? ?? ayah;
-    return AyahCard(
-      surah: quran['s'] as int,
-      ayah: ayah,
-      to: last == ayah ? null : last,
-      from: quran['from'] as int? ?? 0,
-      until: quran['until'] as int?,
-      size: 13,
-    );
-  }
-
   String _text(Json item) {
     final content = ref.read(contentProvider);
     final quran = item['quran'] as Json?;
@@ -599,7 +584,7 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
               children: [
                 for (final (i, item) in items.indexed) ...[
                   if (i > 0) SizedBox(height: 8.u),
-                  Reveal(index: i, child: _item(item)),
+                  Reveal(index: i, child: DuaItemCard(item)),
                 ],
               ],
             ),

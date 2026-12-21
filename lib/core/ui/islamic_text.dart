@@ -145,6 +145,30 @@ class HadithCard extends ConsumerWidget {
   }
 }
 
+/// One entry of a dua list: a verse (or part of one) from the mushaf, or a
+/// sound hadith, as the duas and the situation lists store them.
+class DuaItemCard extends StatelessWidget {
+  const DuaItemCard(this.item, {super.key});
+
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) {
+    final quran = item['quran'] as Map<String, dynamic>?;
+    if (quran == null) return HadithCard(item['hadith'] as String, size: 12.5);
+    final ayah = quran['a'] as int;
+    final last = quran['b'] as int? ?? ayah;
+    return AyahCard(
+      surah: quran['s'] as int,
+      ayah: ayah,
+      to: last == ayah ? null : last,
+      from: quran['from'] as int? ?? 0,
+      until: quran['until'] as int?,
+      size: 13,
+    );
+  }
+}
+
 bool _weak(String? grade) => grade != null && (grade.contains('ضعيف') || grade.contains('موضوع'));
 
 /// Asks Rafiq to explain a hadith: its meaning, the story behind it, what it

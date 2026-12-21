@@ -23,6 +23,10 @@ class ReaderFacts {
     this.qadaLeft,
     this.reviews = 0,
     this.tadabbur,
+    this.week,
+    this.memorised = 0,
+    this.adhkarToday = const {},
+    this.lastRead,
   });
 
   /// The day the prayer log belongs to, so a session left open overnight does
@@ -40,7 +44,21 @@ class ReaderFacts {
 
   /// The page the reader last reached, as the setting stores it.
   final String? tadabbur;
+
+  /// The last seven days: prayers on time, pages read, verses learned.
+  final ProgressSummary? week;
+
+  /// Verses in the memorisation list.
+  final int memorised;
+
+  /// Adhkar sets the reader has opened today ('morning', 'evening', ...).
+  final Set<String> adhkarToday;
+
+  /// Where the reader stopped in the mushaf, as surah and ayah.
+  final (int, int)? lastRead;
 }
+
+const _trackedAdhkar = ['morning', 'evening', 'sleep', 'prayer'];
 
 /// Today's date, recomputed on the minute tick but only notifying when the day
 /// actually turns over.
@@ -64,6 +82,13 @@ final readerFactsProvider = FutureProvider<ReaderFacts>((ref) async {
     final qada = await store.setting('qada_plan');
     final reviews = (await store.dueReviews()).length;
     final tadabbur = await store.setting('tadabbur_page');
+    final week = await store.progress(7);
+    final memorised = (await store.hifzItems()).length;
+    final adhkar = {
+      for (final category in _trackedAdhkar)
+        if ((await store.adhkarCounts(category)).values.any((c) => c > 0)) category,
+    };
+    final position = await store.readPosition();
     return ReaderFacts(
       day: day,
       name: profile?.name,
@@ -76,6 +101,10 @@ final readerFactsProvider = FutureProvider<ReaderFacts>((ref) async {
       qadaLeft: qada == null ? null : _qadaLeft(qada),
       reviews: reviews,
       tadabbur: tadabbur,
+      week: week,
+      memorised: memorised,
+      adhkarToday: adhkar,
+      lastRead: position == null ? null : (position['surah']! as int, position['ayah']! as int),
     );
   } on Object {
     // Whatever could be gathered is enough; Rafiq still answers without it.
@@ -117,6 +146,19 @@ String describeReader(ReaderFacts facts, {required DateTime now, required Prayer
   if (facts.qadaLeft case final left?) lines.add('missed prayers and fasts still to make up: $left');
   if (facts.reviews > 0) lines.add('memorisation reviews due today: ${facts.reviews}');
   if (facts.tadabbur != null) lines.add('daily reflection reached mushaf page ${facts.tadabbur} of 604');
+  if (facts.day == key) {
+    final opened = [for (final a in _trackedAdhkar) if (facts.adhkarToday.contains(a)) a];
+    lines.add('adhkar opened today: ${opened.isEmpty ? 'none yet' : opened.join(', ')}');
+  }
+  if (facts.lastRead case (final surah, final ayah)) lines.add('last place read in the mushaf: surah $surah, ayah $ayah');
+  if (facts.memorised > 0) lines.add('verses memorised so far: ${facts.memorised}');
+  if (facts.week case final w?) {
+    lines.add(
+      'last 7 days: ${w.onTime} prayers on time (fajr ${w.fajr}), ${w.pages} mushaf pages read, '
+      '${w.ayahs} verses learned, ${w.duas} duas read, app opened on ${w.opens} occasions',
+    );
+    if (w.weekly.length == 4) lines.add('prayers logged per week, oldest to this week: ${w.weekly.join(', ')}');
+  }
   return lines.join('\n');
 }
 

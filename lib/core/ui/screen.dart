@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
@@ -8,6 +10,7 @@ import 'package:rakatain/core/theme/app_theme.dart';
 import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/app_icons.dart';
+import 'package:rakatain/core/ui/buttons.dart';
 import 'package:rakatain/core/ui/cards.dart';
 import 'package:rakatain/core/ui/feature_art.dart';
 import 'package:rakatain/core/ui/motion.dart';
@@ -425,27 +428,79 @@ void showNote(BuildContext context, String message) {
 
 /// Shown while a page gathers what it needs. A page is never blank: a soft
 /// gold ring turns over a line of Quran or hadith until the content arrives.
-class LoadingScreen extends StatelessWidget {
+class LoadingScreen extends StatefulWidget {
   const LoadingScreen({super.key});
+
+  @override
+  State<LoadingScreen> createState() => _LoadingScreenState();
+}
+
+/// A page that is still loading after a while (no connection, a file that
+/// failed to read) says so and offers the way back, so no screen is a dead end.
+class _LoadingScreenState extends State<LoadingScreen> {
+  static const _patience = Duration(seconds: 12);
+  Timer? _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(_patience, () {
+      if (mounted) setState(() => _slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _leave() => context.canPop() ? context.pop() : context.go('/home');
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20.u),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 26.u,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.goldLight, strokeCap: StrokeCap.round),
+      child: Stack(
+        children: [
+          if (context.canPop())
+            PositionedDirectional(
+              top: 4.u,
+              start: 6.u,
+              child: BarIcon(
+                Ic.chevronRight,
+                color: isNight(context) ? AppColors.nightInk : context.tone.ink,
+                label: MaterialLocalizations.of(context).backButtonTooltip,
+                onTap: _leave,
               ),
-              SizedBox(height: 14.u),
-              const VerseLoader(),
-            ],
+            ),
+          Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.u),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox.square(
+                    dimension: 26.u,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.goldLight, strokeCap: StrokeCap.round),
+                  ),
+                  SizedBox(height: 14.u),
+                  const VerseLoader(),
+                  if (_slow) ...[
+                    SizedBox(height: 14.u),
+                    Text(
+                      context.l.loadingSlow,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 10.u, color: isNight(context) ? AppColors.nightInk : context.tone.ink),
+                    ),
+                    SizedBox(height: 8.u),
+                    AppButton(context.l.back, tone: ButtonTone.soft, onTap: _leave),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     ),
   );

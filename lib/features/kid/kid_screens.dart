@@ -405,8 +405,12 @@ class _KidShellState extends ConsumerState<KidShell> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(_kidProfileProvider).valueOrNull;
-    if (profile == null) return const LoadingScreen();
+    final active = ref.watch(_kidProfileProvider);
+    final profile = active.valueOrNull;
+    if (profile == null && active.isLoading) return const LoadingScreen();
+    // Opened from a link or by Rafiq while an adult is active, or before any
+    // child was added: the profiles list, never the adult shown as a child.
+    if (profile == null || !profile.isChild) return const WhoScreen();
     final girl = profile.isFemale;
     final accent = girl ? AppColors.kidPink : AppColors.kidSun;
     final border = girl ? AppColors.kidPinkBorder : AppColors.kidBorder;
