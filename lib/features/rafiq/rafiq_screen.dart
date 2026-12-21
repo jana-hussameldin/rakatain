@@ -13,6 +13,7 @@ import 'package:rakatain/core/content/verse_locator.dart';
 import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/data/broadcasts.dart';
+import 'package:rakatain/core/db/local_db.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
@@ -43,6 +44,17 @@ class _Message {
   String text;
   List<_Action> actions;
   Widget? extra;
+
+  /// Set when the message is added: its row id, when it was said, and for a
+  /// reply the question it answered.
+  String? id;
+  int at = 0;
+  String? ask;
+
+  /// Loaded from the saved conversation rather than said in this session.
+  bool restored = false;
+
+  bool get rich => extra != null || actions.isNotEmpty;
 }
 
 /// Answers from the reviewed topics, the mushaf and sound hadith only.
@@ -125,12 +137,88 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // prepared while the reader types, not while they wait for a reply.
     unawaited(ref.read(localAnswererProvider.future));
     unawaited(ref.read(readerFactsProvider.future));
+    unawaited(_restore());
+  }
+
+  /// The saved conversation comes back first, then any question this page was
+  /// opened with joins it. Messages from the account's other devices arrive
+  /// with the sync and are shown if the reader has not started typing.
+  Future<void> _restore() async {
+    final store = ref.read(storeProvider);
+    _showHistory(await store.rafiqHistory());
     final ask = widget.ask?.trim();
-    if (ask != null && ask.isNotEmpty && ask.length <= 200) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_send(ask));
-      });
+    if (mounted && ask != null && ask.isNotEmpty && ask.length <= 900) unawaited(_send(ask));
+    final before = _messages.length;
+    await ref.read(syncServiceProvider).run().timeout(const Duration(seconds: 6), onTimeout: () {});
+    if (!mounted || _messages.length != before || _messages.any((m) => !m.restored)) return;
+    _showHistory(await store.rafiqHistory());
+  }
+
+  void _showHistory(List<DbRow> rows) {
+    if (!mounted) return;
+    final restored = [
+      for (final row in rows)
+        if (row['mine'] == 1)
+          (_Message.mine(row['body']! as String)
+            ..id = row['id']! as String
+            ..at = row['at']! as int
+            ..restored = true)
+        else
+          (_Message.reply(
+              row['body']! as String,
+              actions: [
+                if (row['ask'] case final String ask when row['rich'] == 1)
+                  _Action(context.l.rafiqShowAgain, () => _send(ask)),
+              ],
+            )
+            ..id = row['id']! as String
+            ..at = row['at']! as int
+            ..ask = row['ask'] as String?
+            ..restored = true),
+    ];
+    for (final m in restored) {
+      _saved[m.id!] = _signature(m);
     }
+    setState(() {
+      _messages
+        ..removeWhere((m) => m.restored)
+        ..insertAll(0, restored);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
+  }
+
+  /// What was last written for each message, so only changes are saved.
+  final Map<String, String> _saved = {};
+
+  /// The question being answered, attached to every reply it produces.
+  String? _asking;
+
+  String _signature(_Message m) => '${m.text.length}:${m.text.hashCode}:${m.rich}';
+
+  /// Saves the messages that are new or changed. A reply still streaming is
+  /// saved again when it finishes; an empty bubble is never saved.
+  void _persist() {
+    final store = ref.read(storeProvider);
+    var wrote = false;
+    for (final m in _messages) {
+      final id = m.id;
+      if (id == null || m.text.trim().isEmpty) continue;
+      final signature = _signature(m);
+      if (_saved[id] == signature) continue;
+      _saved[id] = signature;
+      wrote = true;
+      unawaited(store.saveRafiqMessage(id: id, mine: m.mine, body: m.text, at: m.at, ask: m.ask, rich: m.rich));
+    }
+    if (wrote) unawaited(ref.read(syncServiceProvider).run());
+  }
+
+  void _clearConversation() {
+    setState(() {
+      _messages.clear();
+      _saved.clear();
+    });
   }
 
   @override
@@ -142,6 +230,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   }
 
   void _add(_Message m) {
+    final store = ref.read(storeProvider);
+    // Strictly increasing, so two messages added in the same millisecond keep
+    // their order when the conversation is loaded again.
+    final last = _messages.isEmpty ? 0 : _messages.last.at;
+    m
+      ..id ??= store.newId()
+      ..at = m.at == 0 ? max(store.now.millisecondsSinceEpoch, last + 1) : m.at;
+    if (!m.mine) m.ask ??= _asking;
     setState(() {
       _messages.add(m);
       if (!m.mine) _talking = true;
@@ -164,6 +260,15 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   Future<void> _send(String raw) async {
     final text = raw.trim();
     if (text.isEmpty) return;
+    _asking = text;
+    try {
+      await _answer(text);
+    } finally {
+      if (mounted) _persist();
+    }
+  }
+
+  Future<void> _answer(String text) async {
     _input.clear();
     _add(_Message.mine(text));
     final intent = ref.read(rafiqMatcherProvider).match(text);
@@ -179,6 +284,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       if (mounted) _referToScholars();
       return;
     }
+
+    if (_routineAnswer(text)) return;
 
     // Naming a child, a prophet's story, a surah and zakat each have an
     // answer of their own, read from the bundled, sourced content.
@@ -429,22 +536,20 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           );
       case RafiqIntentType.testMe:
         final items = await store.hifzItems();
+        // "اختبرني في سورة يس" tests Yasin; otherwise what the reader is
+        // memorising; with neither, the test page lets them pick the surah.
+        final surah = ref.read(rafiqMatcherProvider).surahIn(text) ?? items.firstOrNull?.surah;
         if (mounted)
           _add(
             _Message.reply(
               context.l.rafiqTest(items.length),
-              actions: [
-                _Action(
-                  context.l.reciteVoice,
-                  () => context.push(
-                    '/test/recite?surah=${items.firstOrNull?.surah ?? 67}&ayah=${items.firstOrNull?.ayah ?? 1}',
-                  ),
-                ),
-                _Action(
-                  context.l.questionsWords,
-                  () => context.push('/test/surah?surah=${items.firstOrNull?.surah ?? 67}'),
-                ),
-              ],
+              actions: surah == null
+                  ? [_Action(context.l.pickSurah, () => context.push('/test'))]
+                  : [
+                      _Action(context.l.reciteVoice, () => context.push('/test/recite?surah=$surah&ayah=1')),
+                      _Action(context.l.questionsWords, () => context.push('/test/surah?surah=$surah')),
+                      _Action(context.l.pickSurah, () => context.push('/test')),
+                    ],
             ),
           );
       case RafiqIntentType.lighten:
@@ -652,6 +757,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     }
 
     if (mounted) setState(() => _thinking = false);
+    // Answers asked from a button rather than typed are saved here too.
+    if (mounted) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _persist() : null);
     // The reason a model did not answer is shown to admins only, to diagnose.
     if (reason != null && (ref.read(isAdminProvider).valueOrNull ?? false)) _failure = reason;
     if (finished) return true;
@@ -696,7 +803,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               children: [
                 for (final (surah, ayah) in verses)
                   Padding(
-                    padding: EdgeInsets.only(bottom: 5.u),
+                    padding: EdgeInsets.only(bottom: 8.u),
                     child: AyahCard(surah: surah, ayah: ayah, size: 12),
                   ),
                 if (sources.isNotEmpty) ...[
@@ -754,7 +861,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           children: [
             for (final MapEntry(key: surah, value: ayahs) in bySurah.entries)
               Padding(
-                padding: EdgeInsets.only(bottom: 4.u),
+                padding: EdgeInsets.only(bottom: 8.u),
                 child: Pressable(
                   onTap: () => context.push('/mushaf?surah=$surah&ayah=${ayahs.first}&visit=1'),
                   child: AppCard(
@@ -775,6 +882,39 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return true;
   }
 
+  /// A day's routine as steps, each with its source and the screen that does it.
+  bool _routineAnswer(String text) {
+    final which = rafiqRoutine(text);
+    if (which == null) return false;
+    final steps = ((ref.read(contentProvider).rafiqLexicon['routines'] as Json)[which] as List).cast<Json>();
+    final seen = <String>{};
+    _add(
+      _Message.reply(
+        which == 'night' ? context.l.rafiqRoutineNight : context.l.rafiqRoutineMorning,
+        extra: AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, step) in steps.indexed) ...[
+                if (i > 0) SizedBox(height: 6.u),
+                Heading('${toArabicDigits(i + 1)}. ${step['title']}', size: 10.5),
+                Muted(step['why'] as String, size: 9.2),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          for (final step in steps)
+            if (step['route'] case final String route when seen.add(route))
+              _Action(step['label'] as String, () => context.push(route))
+            else if (step['ask'] case final String ask when seen.add(ask))
+              _Action(step['label'] as String, () => _send(ask)),
+        ],
+      ),
+    );
+    return true;
+  }
+
   /// "أسمي بنتي إيه": names with a root in the Quran or the Sunnah, each with
   /// the verse or the hadith it comes from.
   Future<bool> _namingAnswer(String text) async {
@@ -788,7 +928,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         SectionLabel(title),
         for (final n in list)
           Padding(
-            padding: EdgeInsets.only(bottom: 4.u),
+            padding: EdgeInsets.only(bottom: 8.u),
             child: AppCard(
               onTap: n['q'] == null
                   ? null
@@ -998,7 +1138,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           children: [
             for (final h in hits.take(shown))
               Padding(
-                padding: EdgeInsets.only(bottom: 5.u),
+                padding: EdgeInsets.only(bottom: 8.u),
                 child: Pressable(
                   onTap: () => context.push('/mushaf?surah=${h.surah}&ayah=${h.ayah}&visit=1'),
                   child: AyahCard(surah: h.surah, ayah: h.ayah, size: 13),
@@ -1051,7 +1191,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               SectionLabel(context.l.rafiqTopicQuran(toArabicDigits(verses.length))),
               for (final v in verses.take(shownVerses))
                 Padding(
-                  padding: EdgeInsets.only(bottom: 5.u),
+                  padding: EdgeInsets.only(bottom: 8.u),
                   child: Pressable(
                     onTap: () => context.push('/mushaf?surah=${v.surah}&ayah=${v.ayah}&visit=1'),
                     child: AyahCard(surah: v.surah, ayah: v.ayah, size: 12.5),
@@ -1064,7 +1204,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               SectionLabel(context.l.rafiqTopicSunnah),
               for (final h in hadith)
                 Padding(
-                  padding: EdgeInsets.only(bottom: 5.u),
+                  padding: EdgeInsets.only(bottom: 8.u),
                   child: AppCard(
                     onTap: () => context.push(h.route),
                     child: Column(
@@ -1145,7 +1285,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           context.l.rafiqDuasFor(key),
           extra: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [for (final item in items) DuaItemCard(item)],
+            children: [
+              for (final item in items) Padding(padding: EdgeInsets.only(bottom: 8.u), child: DuaItemCard(item)),
+            ],
           ),
           actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
         ),
@@ -1194,11 +1336,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           children: [
             for (final (surah, from, to) in local.verses)
               Padding(
-                padding: EdgeInsets.only(bottom: 5.u),
+                padding: EdgeInsets.only(bottom: 8.u),
                 child: AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 12),
               ),
             for (final id in local.hadith)
-              Padding(padding: EdgeInsets.only(bottom: 5.u), child: HadithCard(id, size: 11)),
+              Padding(padding: EdgeInsets.only(bottom: 8.u), child: HadithCard(id, size: 11)),
           ],
         ),
         actions: [
@@ -1262,20 +1404,25 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 trailing: BarIcon(
                   Ic.settings2,
                   label: context.l.rafiqPrivacy,
-                  onTap: () => context.push('/rafiq/privacy'),
+                  onTap: () async {
+                    final cleared = await context.push<bool>('/rafiq/privacy');
+                    if (cleared ?? false) _clearConversation();
+                  },
                 ),
               ),
             ),
             if (_messages.isNotEmpty) _AgentStrip(mood: _mood),
             Expanded(
-              child: ListView(
+              child: RafiqAsk(
+                ask: (question) => unawaited(_send(question)),
+                child: ListView(
                 controller: _scroll,
                 padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 4.u),
                 children: [
                   if (_messages.isEmpty) _Capabilities(onPick: _send, mood: _mood),
                   for (final m in _messages)
                     Padding(
-                      padding: EdgeInsets.only(bottom: 6.u),
+                      padding: EdgeInsets.only(bottom: m.mine ? 10.u : 16.u),
                       child: Reveal(child: _MessageView(m)),
                     ),
                   if (_thinking)
@@ -1287,6 +1434,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       ],
                     ),
                 ],
+              ),
               ),
             ),
             SizedBox(
@@ -1451,14 +1599,14 @@ class _MessageView extends StatelessWidget {
         Bubble(message.text, mine: message.mine),
         if (message.extra != null)
           Padding(
-            padding: EdgeInsets.only(top: 4.u),
+            padding: EdgeInsets.only(top: 8.u),
             child: message.extra,
           ),
         if (message.actions.isNotEmpty)
           Padding(
-            padding: EdgeInsets.only(top: 4.u),
+            padding: EdgeInsets.only(top: 8.u),
             child: Wrap(
-              spacing: 4.u,
+              spacing: 6.u,
               runSpacing: 6.u,
               children: [
                 for (final a in message.actions) Pill(a.label, selected: true, size: 10, onTap: () => a.run()),
@@ -1503,6 +1651,18 @@ class RafiqPrivacyScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [Heading(context.l.conversationsLabel), Muted(context.l.conversationsBody, size: 10)],
           ),
+        ),
+        AppButton(
+          context.l.rafiqClearChat,
+          tone: ButtonTone.soft,
+          onTap: () async {
+            await ref.read(storeProvider).clearRafiqHistory();
+            unawaited(ref.read(syncServiceProvider).run());
+            if (context.mounted) {
+              showNote(context, context.l.rafiqChatCleared);
+              context.pop(true);
+            }
+          },
         ),
       ],
     );

@@ -356,6 +356,37 @@ class AppStore {
     );
   }
 
+  // Rafiq ----------------------------------------------------------------------
+
+  /// The latest messages of the conversation, oldest first. They sync with the
+  /// account, so the same chat shows on every device signed in to it.
+  Future<List<DbRow>> rafiqHistory({int limit = 80}) async =>
+      (await _db.query('rafiq_messages', orderBy: 'at DESC', limit: limit)).reversed.toList();
+
+  /// [ask] is the question a reply answered; a reply that carried cards or
+  /// buttons ([rich]) can be shown again in full by asking it once more.
+  Future<void> saveRafiqMessage({
+    required String id,
+    required bool mine,
+    required String body,
+    required int at,
+    String? ask,
+    bool rich = false,
+  }) => _write('rafiq_messages', {
+    'id': id,
+    'mine': mine ? 1 : 0,
+    'body': body,
+    'ask': ask,
+    'rich': rich ? 1 : 0,
+    'at': at,
+  }, notify: false);
+
+  Future<void> clearRafiqHistory() async {
+    for (final row in await _db.query('rafiq_messages')) {
+      await _remove('rafiq_messages', row['id']! as String);
+    }
+  }
+
   // Prayer ---------------------------------------------------------------------
 
   Future<void> logPrayer(String profileId, DateTime date, int prayer, PrayerState state) =>

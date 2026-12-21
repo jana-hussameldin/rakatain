@@ -23,6 +23,7 @@ const syncedTables = {
   'hifz_reviews',
   'adhkar_sessions',
   'events',
+  'rafiq_messages',
 };
 
 /// Tables that never leave the device, by design.
@@ -37,7 +38,7 @@ const privateTables = {
   'quiz_attempts',
 };
 
-const schemaVersion = 2;
+const schemaVersion = 3;
 
 /// Forward-only migrations; each entry upgrades to its index + 1.
 const List<List<String>> migrations = [
@@ -73,5 +74,9 @@ const List<List<String>> migrations = [
     'ALTER TABLE habit_runs ADD COLUMN target INTEGER',
     'ALTER TABLE habit_runs ADD COLUMN days INTEGER',
     'ALTER TABLE habit_days ADD COLUMN count INTEGER',
+  ],
+  [
+    'CREATE TABLE rafiq_messages(id TEXT PRIMARY KEY, mine INTEGER NOT NULL, body TEXT NOT NULL, ask TEXT, rich INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+    'CREATE INDEX rafiq_messages_at ON rafiq_messages(at)',
   ],
 ];

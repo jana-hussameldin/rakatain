@@ -49,39 +49,57 @@ class SyncService {
     await _store.setSetting(_owner, user);
   }
 
+  /// A row the server refuses (a table not created there yet, say) stays in
+  /// the outbox for the next pass and does not hold back the rows after it.
+  /// The loop ends when a whole pass sends nothing, as when offline.
   Future<void> _push() async {
-    while (true) {
+    var sent = true;
+    while (sent) {
+      sent = false;
       final batch = await _store.pendingOutbox();
       if (batch.isEmpty) return;
       for (final item in batch) {
         final table = item['table_name']! as String;
-        if (item['op'] == 'delete') {
-          await _account.remove(table, item['row_id']! as String);
-        } else {
-          await _account.upsert(
-            table,
-            (jsonDecode(item['payload']! as String) as Map<String, dynamic>).cast<String, Object?>(),
-          );
+        try {
+          if (item['op'] == 'delete') {
+            await _account.remove(table, item['row_id']! as String);
+          } else {
+            await _account.upsert(
+              table,
+              (jsonDecode(item['payload']! as String) as Map<String, dynamic>).cast<String, Object?>(),
+            );
+          }
+        } on Object {
+          continue;
         }
         await _store.clearOutbox(item['id']! as String);
+        sent = true;
       }
     }
   }
 
   Future<void> _pull() async {
     for (final table in syncedTables) {
-      final key = 'sync_cursor:$table';
-      var since = int.tryParse(await _store.setting(key) ?? '') ?? 0;
-      while (true) {
-        final rows = await _account.rowsSince(table, since);
-        for (final row in rows) {
-          await _store.applyRemote(table, row);
-          final stamp = row['updated_at'];
-          if (stamp is int && stamp > since) since = stamp;
-        }
-        await _store.setSetting(key, '$since');
-        if (rows.length < _page) break;
+      try {
+        await _pullTable(table);
+      } on Object {
+        // One table failing to answer does not keep the others from syncing.
       }
+    }
+  }
+
+  Future<void> _pullTable(String table) async {
+    final key = 'sync_cursor:$table';
+    var since = int.tryParse(await _store.setting(key) ?? '') ?? 0;
+    while (true) {
+      final rows = await _account.rowsSince(table, since);
+      for (final row in rows) {
+        await _store.applyRemote(table, row);
+        final stamp = row['updated_at'];
+        if (stamp is int && stamp > since) since = stamp;
+      }
+      await _store.setSetting(key, '$since');
+      if (rows.length < _page) break;
     }
   }
 }

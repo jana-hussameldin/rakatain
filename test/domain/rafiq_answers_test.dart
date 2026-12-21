@@ -33,6 +33,15 @@ void main() {
     expect(rafiqWithoutPeace('ما معنى اسم الله السلام'), contains('السلام'));
   });
 
+  test('a routine question names the morning or the night', () {
+    expect(rafiqRoutine('افضل روتين صباحي'), 'morning');
+    expect(rafiqRoutine('أبدا ازاي يومي'), 'morning');
+    expect(rafiqRoutine('اخلص يومي ازاي'), 'night');
+    expect(rafiqRoutine('أبدا يومي ازاي'), 'morning');
+    expect(rafiqRoutine('روتين قبل النوم'), 'night');
+    expect(rafiqRoutine('ما حكم صلاة الضحى'), isNull);
+  });
+
   test('zakat questions, spelled either way', () {
     expect(rafiqZakatRequest('احسبلي ذكاه الذهب'), isTrue);
     expect(rafiqZakatRequest('كم نصاب الذهب'), isTrue);

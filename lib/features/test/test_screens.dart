@@ -22,7 +22,7 @@ class TestHomeScreen extends ConsumerWidget {
     final wrong = ref.watch(_wrongProvider).valueOrNull ?? const [];
     final items = ref.watch(_learnedForTestProvider).valueOrNull ?? const <HifzItem>[];
     final quran = ref.watch(contentProvider).quran;
-    final surah = items.firstOrNull?.surah ?? 67;
+    final surah = ref.watch(_lastTestSurahProvider).valueOrNull ?? items.firstOrNull?.surah ?? 67;
     return AppScreen(
       title: context.l.testTitle,
       children: [
@@ -34,7 +34,9 @@ class TestHomeScreen extends ConsumerWidget {
         AppCard(
           onTap: () async {
             final picked = await pickSurah(context, quran, initial: surah);
-            if (picked != null && context.mounted) context.push('/test/surah?surah=$picked');
+            if (picked == null || !context.mounted) return;
+            unawaited(ref.read(storeProvider).setSetting('test_surah', '$picked'));
+            context.push('/test/surah?surah=$picked');
           },
           child: _row(context, Ic.bookOpen, context.l.testHifzTitle, context.l.testHifzSub(quran.surah(surah).name)),
         ),
@@ -43,7 +45,12 @@ class TestHomeScreen extends ConsumerWidget {
           child: _row(context, Ic.lightbulb, context.l.meaningQuizTitle, context.l.meaningQuizSub),
         ),
         AppCard(
-          onTap: () => context.push('/test/recite?surah=$surah&ayah=${items.firstOrNull?.ayah ?? 1}'),
+          onTap: () async {
+            final picked = await pickSurah(context, quran, initial: surah);
+            if (picked == null || !context.mounted) return;
+            unawaited(ref.read(storeProvider).setSetting('test_surah', '$picked'));
+            context.push('/test/recite?surah=$picked&ayah=1');
+          },
           child: _row(context, Ic.mic, context.l.reciteVoice, context.l.testReciteSub),
         ),
         AppCard(
@@ -98,6 +105,36 @@ Future<int?> pickSurah(BuildContext context, QuranData quran, {int? initial}) =>
     ],
   ),
 );
+
+final _lastTestSurahProvider = storeQuery((s, _) async => int.tryParse(await s.setting('test_surah') ?? ''));
+
+/// The surah being tested, shown at the top of a test with the way to switch
+/// to another. The choice is remembered for the next test.
+class _SurahSwitch extends ConsumerWidget {
+  const _SurahSwitch({required this.surah, required this.route});
+
+  final int surah;
+
+  /// Where the new surah opens, given its number.
+  final String Function(int surah) route;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quran = ref.watch(contentProvider).quran;
+    return Center(
+      child: Pill(
+        '${context.l.surahNamed(quran.surah(surah).name)} · ${context.l.pickSurah}',
+        icon: Ic.chevronDown,
+        onTap: () async {
+          final picked = await pickSurah(context, quran, initial: surah);
+          if (picked == null || picked == surah || !context.mounted) return;
+          await ref.read(storeProvider).setSetting('test_surah', '$picked');
+          if (context.mounted) context.pushReplacement(route(picked));
+        },
+      ),
+    );
+  }
+}
 
 final _topicStateProvider = storeQuery(
   (s, _) async => (
@@ -375,6 +412,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
         },
       ),
       children: [
+        _SurahSwitch(surah: widget.surah, route: (n) => '/test/surah?surah=$n'),
         Segmented(
           items: [context.l.modeComplete, context.l.modeOrder, context.l.modeNext],
           selected: _mode,
@@ -587,6 +625,7 @@ class _ReciteScreenState extends ConsumerState<ReciteScreen> {
                 onTap: _toggle,
               ),
       children: [
+        _SurahSwitch(surah: widget.surah, route: (n) => '/test/recite?surah=$n&ayah=1'),
         Center(child: Pill(context.l.voiceStaysLocal, icon: Ic.lock)),
         AppCard(
           child: Column(

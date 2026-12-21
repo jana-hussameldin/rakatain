@@ -37,6 +37,12 @@ void main() {
     expect(answerer.answer('اية عن الصبر').verses.first, (2, 153, 153));
   });
 
+  test('a hadith must hold every word the reader asked about, not just one', () {
+    final answer = answerer.answer('افضل روتين صباحي');
+    expect(answer.subject, isNull);
+    expect(answer.hadith, isEmpty);
+  });
+
   test('falls back to the mushaf words when no subject fits', () {
     final result = answerer.answer('الآية اللي فيها الزيتون');
     expect(result.subject, isNull);

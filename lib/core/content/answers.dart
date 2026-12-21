@@ -133,7 +133,10 @@ class LocalAnswerer {
       }
     }
 
-    final hadithIds = _searchHadith(best?.keys ?? terms);
+    // A subject's keys are alternatives, so any of them is a hit. The reader's
+    // own words are not: "أفضل روتين صباحي" must not return a hadith that only
+    // shares the word أفضل.
+    final hadithIds = best == null ? _searchHadith(terms, every: true) : _searchHadith(best.keys);
     if (best != null) {
       return LocalAnswer(
         subject: best.title,
@@ -148,13 +151,13 @@ class LocalAnswerer {
     return LocalAnswer(verses: _searchMushaf(terms), hadith: hadithIds, terms: terms, wantsHabit: wantsHabit);
   }
 
-  List<String> _searchHadith(List<String> words) {
+  List<String> _searchHadith(List<String> words, {bool every = false}) {
     final stems = {for (final w in words) _bare(w)}.where((w) => w.length >= 3).toList();
     if (stems.isEmpty) return const [];
     final ranked = <(String, int)>[];
     for (final MapEntry(key: id, value: body) in _hadithText.entries) {
       final score = stems.where(body.contains).length;
-      if (score > 0) ranked.add((id, score));
+      if (score > 0 && (!every || score == stems.length)) ranked.add((id, score));
     }
     ranked.sort((a, b) => b.$2.compareTo(a.$2));
     return [for (final r in ranked.take(2)) r.$1];

@@ -319,3 +319,16 @@ bool rafiqZakatRequest(String text) {
   if (folded.contains('فطر')) return false;
   return RegExp('(?:^| )[وب]?(?:ال)?[زذ]كاه').hasMatch(folded) || folded.contains('نصاب');
 }
+
+const _routineCues = ['روتين', 'ابدا يومي', 'ابدا اليوم', 'ابدا نهاري', 'ابدا صباحي', 'بدايه يومي', 'بدايه اليوم', 'يومي ازاي', 'ارتب يومي', 'انظم يومي', 'انهي يومي', 'اختم يومي'];
+const _nightCues = ['مسائي', 'ليلي', 'بالليل', 'النوم', 'انام', 'انهي', 'اختم', 'اخلص', 'المسا'];
+
+/// "أفضل روتين صباحي"، "أبدأ يومي إزاي": the morning or the night routine.
+String? rafiqRoutine(String text) {
+  final folded = normalizeArabic(text);
+  final words = folded.split(' ').toSet();
+  final starts = words.any(const {'ابدا', 'ابتدي', 'بدايه', 'اخلص', 'انهي', 'اختم'}.contains) &&
+      words.any(const {'يومي', 'اليوم', 'نهاري', 'صباحي', 'الصبح', 'يوم'}.contains);
+  if (!starts && !_routineCues.any(folded.contains)) return null;
+  return _nightCues.any(folded.contains) ? 'night' : 'morning';
+}
