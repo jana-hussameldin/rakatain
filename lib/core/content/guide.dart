@@ -64,6 +64,23 @@ class AppGuide {
     return hits.isEmpty ? null : hits.first;
   }
 
+  /// The screen a sentence names in full, as whole words ("افتحلي خلق
+  /// الأسبوع"), so a name made of common words is not read as something else.
+  GuideEntry? named(String text) {
+    final folded = ' ${skeleton(text)} ';
+    GuideEntry? found;
+    var length = 0;
+    for (final e in entries) {
+      for (final k in e._folded) {
+        if (k.length >= 4 && k.length > length && folded.contains(' $k ')) {
+          found = e;
+          length = k.length;
+        }
+      }
+    }
+    return found;
+  }
+
   List<Map<String, String>> get map => [
     for (final e in entries) {'route': e.route, 'title': e.title, 'about': e.about},
   ];

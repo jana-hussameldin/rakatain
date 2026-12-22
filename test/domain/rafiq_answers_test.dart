@@ -62,6 +62,14 @@ void main() {
     expect(key('كيف اصلي صلاة العيد'), 'eid');
     expect(key('صلاة الجنازة كام تكبيرة'), 'janazah');
     expect(key('حكيت لصاحبي عن العيد اللي فات وكان جميل جدا'), isNull);
+    expect(key('ازاي اصلي صلاة الكسوف'), 'kusuf');
+    expect(key('اقصر الصلاة ازاي وانا مسافر'), 'travel');
+    expect(key('ايام صيام التطوع'), 'nafl_fast');
+    expect(key('اقول ايه لما اسمع الاذان'), 'adhan');
+    expect(key('اذكار بعد الصلاة'), 'after_salah');
+    expect(key('خطوات العمرة'), 'umrah');
+    expect(key('دعاء السفر'), isNull);
+    expect(key('صوت الاذان'), isNull);
     for (final e in entries) {
       for (final step in (e['steps'] as List).cast<Map<String, dynamic>>()) {
         expect((step['t'] as String).trim(), isNotEmpty);

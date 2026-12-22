@@ -137,6 +137,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // prepared while the reader types, not while they wait for a reply.
     unawaited(ref.read(localAnswererProvider.future));
     unawaited(ref.read(readerFactsProvider.future));
+    _scroll.addListener(_watchScroll);
     unawaited(_restore());
   }
 
@@ -212,6 +213,20 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       unawaited(store.saveRafiqMessage(id: id, mine: m.mine, body: m.text, at: m.at, ask: m.ask, rich: m.rich));
     }
     if (wrote) unawaited(ref.read(syncServiceProvider).run());
+  }
+
+  /// Shown while the reader is more than a screen's worth above the end.
+  bool _awayFromEnd = false;
+
+  void _watchScroll() {
+    if (!_scroll.hasClients) return;
+    final away = _scroll.position.maxScrollExtent - _scroll.offset > 240;
+    if (away != _awayFromEnd) setState(() => _awayFromEnd = away);
+  }
+
+  void _toEnd() {
+    if (!_scroll.hasClients) return;
+    _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Motion.medium, curve: Motion.enter);
   }
 
   void _clearConversation() {
@@ -307,6 +322,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
     // A divine name written in full is an exact lookup, whatever else is said.
     if (await _nameAnswer(intent, text)) return;
+    if (!mounted) return;
+
+    // A screen named in full and asked for ("افتحلي خلق الأسبوع"), or named
+    // alone, opens before any intent that shares one of its words.
+    if (await _namedScreen(text)) return;
     if (!mounted) return;
 
     // Every fixed command, and every intent that has an answer of its own.
@@ -437,6 +457,22 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (!asksWhere && !_asksToGo(text)) return false;
     final guide = await ref.read(guideProvider.future);
     final hit = guide.best(text);
+    if (hit == null || !mounted) return false;
+    _open(hit.title, hit.route, where: hit.where);
+    return true;
+  }
+
+  Future<bool> _namedScreen(String text) async {
+    // Named alone it must be the whole message, and more than one word: a
+    // single word like "التوبة" is a subject to answer, not a screen to open.
+    final words = normalizeArabic(text).split(' ');
+    final go = _asksToGo(text);
+    if (!go && (words.length < 2 || words.length > 3)) return false;
+    final guide = await ref.read(guideProvider.future);
+    final hit = guide.named(text);
+    if (hit != null && !go && skeleton(hit.title) != skeleton(text) && !hit.keywords.any((k) => skeleton(k) == skeleton(text))) {
+      return false;
+    }
     if (hit == null || !mounted) return false;
     _open(hit.title, hit.route, where: hit.where);
     return true;
@@ -1439,23 +1475,51 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             ),
             if (_messages.isNotEmpty) _AgentStrip(mood: _mood),
             Expanded(
-              child: ListView(
-                controller: _scroll,
-                padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 4.u),
+              child: Stack(
                 children: [
-                  if (_messages.isEmpty) _Capabilities(onPick: _send, mood: _mood),
-                  for (final m in _messages)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: m.mine ? 10.u : 16.u),
-                      child: Reveal(child: _MessageView(m)),
-                    ),
-                  if (_thinking)
-                    Row(
-                      children: [
-                        const RafiqArt(size: 30, mood: RafiqMood.thinking),
-                        SizedBox(width: 6.u),
-                        Expanded(child: Muted(context.l.rafiqSearching)),
-                      ],
+                  ListView(
+                    controller: _scroll,
+                    padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 4.u),
+                    children: [
+                      if (_messages.isEmpty) _Capabilities(onPick: _send, mood: _mood),
+                      for (final m in _messages)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: m.mine ? 10.u : 16.u),
+                          child: Reveal(child: _MessageView(m)),
+                        ),
+                      if (_thinking)
+                        Row(
+                          children: [
+                            const RafiqArt(size: 30, mood: RafiqMood.thinking),
+                            SizedBox(width: 6.u),
+                            Expanded(child: Muted(context.l.rafiqSearching)),
+                          ],
+                        ),
+                    ],
+                  ),
+                  // Back to the latest message after scrolling up through the
+                  // conversation.
+                  if (_awayFromEnd)
+                    PositionedDirectional(
+                      bottom: 8.u,
+                      end: 11.u,
+                      child: Semantics(
+                        button: true,
+                        label: context.l.rafiqToLatest,
+                        child: Material(
+                          color: context.tone.pine,
+                          shape: const CircleBorder(),
+                          elevation: 3,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _toEnd,
+                            child: Padding(
+                              padding: EdgeInsets.all(7.u),
+                              child: Icon(Ic.chevronDown, size: 15.u, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),

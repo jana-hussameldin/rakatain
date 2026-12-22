@@ -341,7 +341,7 @@ bool rafiqAsksHow(String text) {
   return words.any(const {'كيف', 'ازاي', 'كيفيه', 'طريقه', 'خطوات', 'ازاى'}.contains);
 }
 
-const _detailWords = {'كام', 'عدد', 'ركعات', 'ركعه', 'اقرا', 'خطوات', 'صفه', 'طريقه', 'وقت', 'وقتها', 'امتي', 'اعمل', 'شروط'};
+const _detailWords = {'كام', 'عدد', 'ركعات', 'ركعه', 'اقرا', 'خطوات', 'صفه', 'طريقه', 'وقت', 'وقتها', 'امتي', 'اعمل', 'شروط', 'اقول', 'ايه', 'مده'};
 
 /// The worship guide a question asks for ("إزاي أصلي قيام الليل"، "كام ركعة
 /// الضحى"، "صلاة الاستخارة"): the entry whose cue is longest in the question,
@@ -349,6 +349,10 @@ const _detailWords = {'كام', 'عدد', 'ركعات', 'ركعه', 'اقرا', 
 Map<String, dynamic>? rafiqHowto(String text, List<Map<String, dynamic>> entries) {
   final folded = ' ${normalizeArabic(text)} ';
   final words = folded.trim().split(' ');
+  // "دعاء السفر" asks for a dua, which the situation duas answer.
+  if (words.any(const {'دعاء', 'دعا', 'ادعيه', 'اذكار'}.contains) && !folded.contains('اذان') && !folded.contains('بعد الصلاه')) {
+    return null;
+  }
   final asks = rafiqAsksHow(text) || words.any(_detailWords.contains) || words.length <= 3;
   if (!asks) return null;
   Map<String, dynamic>? best;

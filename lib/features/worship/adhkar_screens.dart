@@ -416,10 +416,12 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                     center: true,
                   ),
                 ],
-                SizedBox(height: 10.u),
+                SizedBox(height: 14.u),
                 Expanded(
                   child: beads
-                      ? ClipRect(
+                      ? Padding(
+                        padding: EdgeInsets.symmetric(vertical: 4.u),
+                        child: ClipRect(
                           child: AnimatedBuilder(
                             animation: _slide,
                             builder: (context, _) => CustomPaint(
@@ -432,10 +434,11 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                               ),
                             ),
                           ),
-                        )
+                        ),
+                      )
                       : const SizedBox.shrink(),
                 ),
-                SizedBox(height: 10.u),
+                SizedBox(height: 14.u),
                 if (!beads) Muted(context.l.roundOf(_round), size: 10.5),
                 Text(
                   '$_count',
