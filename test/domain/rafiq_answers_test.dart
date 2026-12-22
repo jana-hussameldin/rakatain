@@ -48,6 +48,27 @@ void main() {
     expect(rafiqAsksHow('قيام الليل'), isFalse);
   });
 
+  test('worship questions find their step-by-step guide', () {
+    final entries = (readJson('assets/content/howto.json')! as List).cast<Map<String, dynamic>>();
+    String? key(String q) => rafiqHowto(q, entries)?['key'] as String?;
+    expect(key('ازاي اصلي قيام الليل'), 'qiyam');
+    expect(key('قيام الليل كام ركعة'), 'qiyam');
+    expect(key('كيف اتوضا'), 'wudu');
+    expect(key('صلاة الضحى'), 'duha');
+    expect(key('كام ركعة سنة الظهر'), 'rawatib');
+    expect(key('ازاي اصلي الاستخارة'), 'istikhara');
+    expect(key('ازاي اصلي'), 'salah');
+    expect(key('ازاي اصلي الضحى'), 'duha');
+    expect(key('كيف اصلي صلاة العيد'), 'eid');
+    expect(key('صلاة الجنازة كام تكبيرة'), 'janazah');
+    expect(key('حكيت لصاحبي عن العيد اللي فات وكان جميل جدا'), isNull);
+    for (final e in entries) {
+      for (final step in (e['steps'] as List).cast<Map<String, dynamic>>()) {
+        expect((step['t'] as String).trim(), isNotEmpty);
+      }
+    }
+  });
+
   test('zakat questions, spelled either way', () {
     expect(rafiqZakatRequest('احسبلي ذكاه الذهب'), isTrue);
     expect(rafiqZakatRequest('كم نصاب الذهب'), isTrue);

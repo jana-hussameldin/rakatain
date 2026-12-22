@@ -286,6 +286,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     }
 
     if (_routineAnswer(text)) return;
+    if (await _howtoAnswer(text)) return;
+    if (!mounted) return;
 
     // Naming a child, a prophet's story, a surah and zakat each have an
     // answer of their own, read from the bundled, sourced content.
@@ -867,6 +869,40 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             Muted(context.l.rafiqMentionNote, center: true, size: 8.6),
           ],
         ),
+      ),
+    );
+    return true;
+  }
+
+  /// How to pray a prayer or do an act of worship, step by step, each step
+  /// with its source, from the reviewed guide rather than the model.
+  Future<bool> _howtoAnswer(String text) async {
+    final entries = await ref.read(_howtoProvider.future);
+    if (!mounted) return false;
+    final entry = rafiqHowto(text, entries);
+    if (entry == null) return false;
+    final steps = (entry['steps'] as List).cast<Json>();
+    _add(
+      _Message.reply(
+        entry['intro'] as String,
+        extra: AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Heading(entry['title'] as String, size: 11),
+              for (final (i, step) in steps.indexed) ...[
+                SizedBox(height: 6.u),
+                Body('${toArabicDigits(i + 1)}. ${step['t']}', size: 10),
+                if ((step['src'] as String? ?? '').isNotEmpty) Muted(step['src'] as String, size: 8.6),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          for (final a in (entry['actions'] as List).cast<Json>())
+            _Action(a['label'] as String, () => context.push(a['route'] as String)),
+          _Action(context.l.rafiqAskMore, () => _askModel(text)),
+        ],
       ),
     );
     return true;
@@ -1733,6 +1769,11 @@ class _DhikrCard extends StatelessWidget {
 final _mentionsProvider = FutureProvider<Map<String, Json>>((ref) async {
   final raw = await ref.read(assetBundleProvider).loadString('assets/content/quran_mentions.json');
   return (jsonDecode(raw) as Map<String, dynamic>).cast<String, Json>();
+});
+
+final _howtoProvider = FutureProvider<List<Json>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/howto.json');
+  return (jsonDecode(raw) as List).cast<Json>();
 });
 
 final _babyNamesProvider = FutureProvider<Map<String, List<Json>>>((ref) async {

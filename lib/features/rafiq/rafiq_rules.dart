@@ -340,3 +340,36 @@ bool rafiqAsksHow(String text) {
   final words = normalizeArabic(text).split(' ');
   return words.any(const {'كيف', 'ازاي', 'كيفيه', 'طريقه', 'خطوات', 'ازاى'}.contains);
 }
+
+const _detailWords = {'كام', 'عدد', 'ركعات', 'ركعه', 'اقرا', 'خطوات', 'صفه', 'طريقه', 'وقت', 'وقتها', 'امتي', 'اعمل', 'شروط'};
+
+/// The worship guide a question asks for ("إزاي أصلي قيام الليل"، "كام ركعة
+/// الضحى"، "صلاة الاستخارة"): the entry whose cue is longest in the question,
+/// when the question asks how, how many, when, or names the worship alone.
+Map<String, dynamic>? rafiqHowto(String text, List<Map<String, dynamic>> entries) {
+  final folded = ' ${normalizeArabic(text)} ';
+  final words = folded.trim().split(' ');
+  final asks = rafiqAsksHow(text) || words.any(_detailWords.contains) || words.length <= 3;
+  if (!asks) return null;
+  Map<String, dynamic>? best;
+  var length = 0;
+  // A general entry ("إزاي أصلي") answers only when no particular prayer is
+  // named, so "إزاي أصلي الاستخارة" is the istikhara.
+  final ordered = [
+    for (final e in entries)
+      if (e['general'] != true) e,
+    for (final e in entries)
+      if (e['general'] == true) e,
+  ];
+  for (final entry in ordered) {
+    if (best != null && entry['general'] == true) break;
+    for (final cue in (entry['cues'] as List).cast<String>()) {
+      final key = normalizeArabic(cue);
+      if (key.length > length && folded.contains(' $key ')) {
+        best = entry;
+        length = key.length;
+      }
+    }
+  }
+  return best;
+}
