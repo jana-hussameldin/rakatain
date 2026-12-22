@@ -88,7 +88,9 @@ class AppCard extends StatelessWidget {
         // page like gilded paper. The edge is unblurred: the browser renderer
         // redraws every blur on every frame, which made scrolling heavy.
         border: Border.all(color: night ? AppColors.nightLine : AppColors.goldLight.withValues(alpha: 0.55)),
-        boxShadow: night ? null : [BoxShadow(color: context.tone.ink.withValues(alpha: 0.05), offset: Offset(0, 1.5.u))],
+        boxShadow: night
+            ? null
+            : [BoxShadow(color: context.tone.ink.withValues(alpha: 0.05), offset: Offset(0, 1.5.u))],
       ),
       child: child,
     );
@@ -158,20 +160,19 @@ class OptionTile extends StatelessWidget {
                   Text(
                     label,
                     textDirection: quran ? TextDirection.rtl : null,
-                    style:
-                        quran
-                            ? TextStyle(
-                              fontFamily: AppFonts.quran,
-                              fontSize: 13.u,
-                              height: 1.9,
-                              color: selected ? context.tone.onSage : null,
-                            )
-                            : TextStyle(
-                              fontSize: 10.5.u,
-                              height: 1.35,
-                              color: selected ? context.tone.onSage : null,
-                              fontWeight: selected ? FontWeight.w600 : null,
-                            ),
+                    style: quran
+                        ? TextStyle(
+                            fontFamily: AppFonts.quran,
+                            fontSize: 13.u,
+                            height: 1.9,
+                            color: selected ? context.tone.onSage : null,
+                          )
+                        : TextStyle(
+                            fontSize: 10.5.u,
+                            height: 1.35,
+                            color: selected ? context.tone.onSage : null,
+                            fontWeight: selected ? FontWeight.w600 : null,
+                          ),
                   ),
                   if (sub != null) Muted(sub!),
                 ],
@@ -266,16 +267,15 @@ class ProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedValue(
       value: value.clamp(0.0, 1.0),
-      builder:
-          (context, v) => ClipRRect(
-            borderRadius: BorderRadius.circular(5.u),
-            child: LinearProgressIndicator(
-              value: v,
-              minHeight: height.u,
-              backgroundColor: context.tone.line,
-              color: context.tone.pineLight,
-            ),
-          ),
+      builder: (context, v) => ClipRRect(
+        borderRadius: BorderRadius.circular(5.u),
+        child: LinearProgressIndicator(
+          value: v,
+          minHeight: height.u,
+          backgroundColor: context.tone.line,
+          color: context.tone.pineLight,
+        ),
+      ),
     );
   }
 }
@@ -313,13 +313,7 @@ class TileGrid extends StatelessWidget {
 }
 
 class DotGrid extends StatelessWidget {
-  const DotGrid({
-    required this.total,
-    required this.done,
-    this.columns = 10,
-    this.pending = const {},
-    super.key,
-  });
+  const DotGrid({required this.total, required this.done, this.columns = 10, this.pending = const {}, super.key});
 
   final int total;
   final int done;
@@ -340,10 +334,9 @@ class DotGrid extends StatelessWidget {
             duration: Motion.medium,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color:
-                  pending.contains(i)
-                      ? context.tone.amberLight
-                      : (i < done ? context.tone.pineLight : context.tone.line),
+              color: pending.contains(i)
+                  ? context.tone.amberLight
+                  : (i < done ? context.tone.pineLight : context.tone.line),
             ),
           ),
       ],
@@ -404,8 +397,12 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: 2.u),
-    child: Text(text, style: TextStyle(fontSize: 9.6.u, fontWeight: FontWeight.w600, color: context.tone.amber)),
+    // More air above than below, so the label reads with the section it opens.
+    padding: EdgeInsets.only(top: 6.u, bottom: 5.u),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 9.6.u, fontWeight: FontWeight.w600, color: context.tone.amber),
+    ),
   );
 }
 
@@ -512,7 +509,9 @@ class _HorizontalRailState extends State<HorizontalRail> {
       onPointerSignal: (event) {
         if (event is! PointerScrollEvent || !_controller.hasClients) return;
         final p = _controller.position;
-        final delta = event.scrollDelta.dy.abs() > event.scrollDelta.dx.abs() ? event.scrollDelta.dy : event.scrollDelta.dx;
+        final delta = event.scrollDelta.dy.abs() > event.scrollDelta.dx.abs()
+            ? event.scrollDelta.dy
+            : event.scrollDelta.dx;
         _controller.jumpTo((p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent));
       },
       child: ShaderMask(

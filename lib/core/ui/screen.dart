@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/core/platform/services.dart';
@@ -131,11 +131,15 @@ class AppScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: scroll ? MainAxisSize.min : MainAxisSize.max,
         children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) SizedBox(height: gap.u),
+          for (var i = 0; i < children.length; i++)
             // Flex children must stay direct children of the column.
-            if (children[i] is Flexible || children[i] is Spacer) children[i] else Reveal(index: i, child: children[i]),
-          ],
+            if (children[i] is Flexible || children[i] is Spacer)
+              children[i]
+            else
+              GapAbove(
+                gap: gapBefore(children, i, gap.u),
+                child: Reveal(index: i, child: children[i]),
+              ),
         ],
       ),
     );
@@ -185,6 +189,85 @@ class AppScreen extends StatelessWidget {
 
 /// Scrolling page body with a visible thumb and a soft fade at whichever edge
 /// still has content, so nothing below the fold reads as missing.
+/// The space above the [i]th child of a page: none for the first; a section
+/// (a label or a heading on its own) gets more room above than below, so it
+/// reads with what it opens.
+double gapBefore(List<Widget> children, int i, double gap) {
+  if (i == 0) return 0;
+  if (children[i - 1] is SectionLabel) return 0;
+  // A heading standing alone on the page opens a section the same way.
+  if (children[i - 1] is Heading) return gap * 0.6;
+  if (children[i] is Heading) return gap * 1.75;
+  return gap;
+}
+
+/// Puts [gap] above [child], unless the child draws nothing: a card that
+/// hides itself leaves no hole in the page.
+class GapAbove extends SingleChildRenderObjectWidget {
+  const GapAbove({required this.gap, super.child, super.key});
+
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderGapAbove(gap);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderGapAbove).gap = gap;
+}
+
+class _RenderGapAbove extends RenderShiftedBox {
+  _RenderGapAbove(this._gap) : super(null);
+
+  double _gap;
+
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _inner(BoxConstraints c) => BoxConstraints(
+    minWidth: c.minWidth,
+    maxWidth: c.maxWidth,
+    maxHeight: c.hasBoundedHeight ? (c.maxHeight - _gap).clamp(0, double.infinity) : double.infinity,
+  );
+
+  Size _outer(BoxConstraints c, Size inner) =>
+      c.constrain(Size(inner.width, inner.height > 0 ? inner.height + _gap : 0));
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final box = child;
+    if (box == null) return constraints.smallest;
+    return _outer(constraints, box.getDryLayout(_inner(constraints)));
+  }
+
+  @override
+  void performLayout() {
+    final box = child;
+    if (box == null) {
+      size = constraints.smallest;
+      return;
+    }
+    box.layout(_inner(constraints), parentUsesSize: true);
+    (box.parentData! as BoxParentData).offset = Offset(0, box.size.height > 0 ? _gap : 0);
+    size = _outer(constraints, box.size);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) {
+    final h = child?.getMinIntrinsicHeight(width) ?? 0;
+    return h > 0 ? h + _gap : 0;
+  }
+
+  @override
+  double computeMaxIntrinsicHeight(double width) {
+    final h = child?.getMaxIntrinsicHeight(width) ?? 0;
+    return h > 0 ? h + _gap : 0;
+  }
+}
+
 class _ScrollBody extends StatefulWidget {
   const _ScrollBody({required this.padding, required this.children, required this.gap});
 
@@ -256,8 +339,8 @@ class _ScrollBodyState extends State<_ScrollBody> {
                   padding: widget.padding,
                   scrollCacheExtent: const ScrollCacheExtent.pixels(250),
                   itemCount: widget.children.length,
-                  itemBuilder: (context, i) => Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : widget.gap),
+                  itemBuilder: (context, i) => GapAbove(
+                    gap: gapBefore(widget.children, i, widget.gap),
                     // Rows built later while scrolling rise in without waiting.
                     child: Reveal(index: i < 8 ? i : 0, child: widget.children[i]),
                   ),
@@ -342,7 +425,11 @@ class _ArchCardState extends State<ArchCard> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [context.tone.pineLight, context.tone.pine, Color.lerp(context.tone.pine, Colors.black, 0.18)!],
+                    colors: [
+                      context.tone.pineLight,
+                      context.tone.pine,
+                      Color.lerp(context.tone.pine, Colors.black, 0.18)!,
+                    ],
                     stops: const [0, 0.55, 1],
                   ),
                 ),
@@ -482,7 +569,11 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 children: [
                   SizedBox.square(
                     dimension: 26.u,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.goldLight, strokeCap: StrokeCap.round),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.goldLight,
+                      strokeCap: StrokeCap.round,
+                    ),
                   ),
                   SizedBox(height: 14.u),
                   const VerseLoader(),
