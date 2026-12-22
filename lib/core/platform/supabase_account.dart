@@ -50,6 +50,7 @@ class OfflineAccountService implements AccountService {
     Map<String, Object?> where = const {},
     String? order,
     int limit = 50,
+    String columns = '*',
   }) async => const [];
   @override
   Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false}) async =>
@@ -243,9 +244,10 @@ class SupabaseAccountService implements AccountService {
     Map<String, Object?> where = const {},
     String? order,
     int limit = 50,
+    String columns = '*',
   }) async {
     try {
-      PostgrestFilterBuilder<PostgrestList> query = _client.from(table).select();
+      PostgrestFilterBuilder<PostgrestList> query = _client.from(table).select(columns);
       where.forEach((k, v) => query = query.eq(k, v as Object));
       if (order == null) return await query.limit(limit);
       // "column.desc" sorts newest first; a bare column sorts ascending.

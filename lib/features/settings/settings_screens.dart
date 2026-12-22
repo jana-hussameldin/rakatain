@@ -73,6 +73,8 @@ class SettingsScreen extends ConsumerWidget {
         (Ic.send, context.l.settingsBroadcast, () => context.push('/admin/broadcast')),
       if (ref.watch(isAdminProvider).valueOrNull ?? false)
         (Ic.gauge, context.l.adminDashTitle, () => context.push('/admin/stats')),
+      if (ref.watch(isAdminProvider).valueOrNull ?? false)
+        (Ic.bellRing, context.l.curatedTitle, () => context.push('/admin/notices')),
     ];
     return AppScreen(
       title: context.l.settingsTitle,
@@ -105,6 +107,7 @@ class SettingsScreen extends ConsumerWidget {
 final _notifPrefsProvider = storeQuery(
   (s, _) async => (
     adhan: await s.flag('adhan_enabled', fallback: true),
+    countdown: await s.flag('prayer_countdown', fallback: true),
     name: await s.flag('daily_name', fallback: true),
     verse: await s.flag('daily_verse', fallback: true),
     missed: await s.flag('missed_nudge', fallback: true),
@@ -151,6 +154,18 @@ class NotificationSettingsScreen extends ConsumerWidget {
             await reminders.planAdhan(ref.read(scheduleProvider), l);
           },
         ),
+        if (!ref.watch(isWebProvider))
+          OptionTile(
+            context.l.countdownSetting,
+            sub: context.l.countdownSettingSub,
+            multi: true,
+            selected: p.countdown,
+            onTap: () async {
+              final l = context.l;
+              await store.setFlag('prayer_countdown', !p.countdown);
+              await reminders.planCountdown(ref.read(scheduleProvider), l);
+            },
+          ),
         OptionTile(
           context.l.nameDaily,
           multi: true,

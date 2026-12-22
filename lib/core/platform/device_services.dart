@@ -115,6 +115,7 @@ class DeviceNotificationService implements NotificationService {
     'daily': ('Daily', Importance.defaultImportance),
     'hifz': ('Memorization', Importance.defaultImportance),
     'reminders': ('Reminders', Importance.high),
+    'countdown': ('Next prayer', Importance.low),
   };
 
   @override
@@ -188,7 +189,7 @@ class DeviceNotificationService implements NotificationService {
   Future<void> schedule(LocalNotice notice) async {
     // A time that has already gone cannot be scheduled, and asking the plugin
     // to do it throws. The planner runs again on every launch and picks it up.
-    if (!notice.at.isAfter(DateTime.now())) return;
+    if (!notice.at.isAfter(DateTime.now()) || _skip(notice)) return;
     try {
       await _scheduleAt(notice, exact: true);
     } on PlatformException {
@@ -199,8 +200,73 @@ class DeviceNotificationService implements NotificationService {
     }
   }
 
-  Future<void> _scheduleAt(LocalNotice notice, {required bool exact}) async {
+  /// The pinned countdown is an Android notice; iOS has no counting notice.
+  static bool _skip(LocalNotice notice) => notice.countdownTo != null && defaultTargetPlatform != TargetPlatform.android;
+
+  @override
+  Future<void> show(LocalNotice notice) async {
+    if (_skip(notice)) return;
+    await _plugin.show(
+      id: notice.id,
+      title: forSystemFont(notice.title),
+      body: forSystemFont(notice.body),
+      payload: notice.payload,
+      notificationDetails: _details(notice),
+    );
+  }
+
+  /// The pinned countdown: silent, not swiped away, the system clock counting
+  /// down to the prayer in its header, and gone by itself when it arrives.
+  NotificationDetails _countdownDetails(LocalNotice notice, DateTime to) {
+    final channel = _channels['countdown']!;
+    final left = to.difference(notice.at.isAfter(DateTime.now()) ? notice.at : DateTime.now());
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'countdown',
+        channel.$1,
+        importance: channel.$2,
+        priority: Priority.low,
+        ongoing: true,
+        autoCancel: false,
+        onlyAlertOnce: true,
+        playSound: false,
+        enableVibration: false,
+        showWhen: true,
+        when: to.millisecondsSinceEpoch,
+        usesChronometer: true,
+        chronometerCountDown: true,
+        timeoutAfter: left.inMilliseconds > 0 ? left.inMilliseconds : null,
+        category: AndroidNotificationCategory.status,
+        visibility: NotificationVisibility.public,
+      ),
+    );
+  }
+
+  NotificationDetails _details(LocalNotice notice) {
+    if (notice.countdownTo case final to?) return _countdownDetails(notice, to);
     final channel = _channels[notice.channel] ?? _channels['reminders']!;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        notice.channel,
+        channel.$1,
+        importance: channel.$2,
+        priority: channel.$2 == Importance.max ? Priority.max : Priority.defaultPriority,
+        category: switch (notice.channel) {
+          'adhan' => AndroidNotificationCategory.alarm,
+          _ => null,
+        },
+        actions: [
+          for (final a in notice.actions) AndroidNotificationAction(a.id, a.label, showsUserInterface: a.id != 'later'),
+        ],
+        styleInformation: BigTextStyleInformation(notice.body),
+      ),
+      iOS: DarwinNotificationDetails(
+        interruptionLevel: notice.channel == 'adhan' ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
+      ),
+    );
+  }
+
+  Future<void> _scheduleAt(LocalNotice notice, {required bool exact}) async {
     await _plugin.zonedSchedule(
       id: notice.id,
       title: forSystemFont(notice.title),
@@ -208,26 +274,7 @@ class DeviceNotificationService implements NotificationService {
       payload: notice.payload,
       scheduledDate: tz.TZDateTime.from(notice.at.toUtc(), tz.UTC),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          notice.channel,
-          channel.$1,
-          importance: channel.$2,
-          priority: channel.$2 == Importance.max ? Priority.max : Priority.defaultPriority,
-          category: switch (notice.channel) {
-            'adhan' => AndroidNotificationCategory.alarm,
-            _ => null,
-          },
-          actions: [
-            for (final a in notice.actions)
-              AndroidNotificationAction(a.id, a.label, showsUserInterface: a.id != 'later'),
-          ],
-          styleInformation: BigTextStyleInformation(notice.body),
-        ),
-        iOS: DarwinNotificationDetails(
-          interruptionLevel: notice.channel == 'adhan' ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
-        ),
-      ),
+      notificationDetails: _details(notice),
     );
   }
 

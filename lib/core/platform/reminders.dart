@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/library_content.dart';
 import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/data/curated_notices_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/companion.dart';
+import 'package:rakatain/core/domain/curated_notices.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
@@ -35,6 +37,7 @@ abstract final class NoticeIds {
   static const comeback = 3970;
   static const qada = 3800;
   static const companion = 4000;
+  static const countdown = 4500;
 }
 
 /// Plans every local reminder from the settings. Everything here runs on the
@@ -95,6 +98,7 @@ class Reminders {
   Future<void> replanAll(PrayerSchedule schedule, AppLocalizations l) async {
     final steps = <Future<void> Function()>[
       () => planAdhan(schedule, l),
+      () => planCountdown(schedule, l),
       () => planAfterPrayer(schedule, l),
       () => planPrayerNudges(schedule, l),
       () => planFajrAlarm(schedule, l),
@@ -290,14 +294,10 @@ class Reminders {
   Future<void> planCompanion(PrayerSchedule schedule) async {
     await notifications.cancelRange(NoticeIds.companion, NoticeIds.companion + 39);
     if (!await store.flag('companion', fallback: true)) return;
-    final planner = await _companion();
-    final duas = await _duasForNotices();
-    final night = await store.flag('night_third', fallback: true);
     final now = store.now;
     for (var d = 0; d < _companionDays; d++) {
-      final date = now.add(Duration(days: d));
-      final notices = planner.day(schedule.day(date), nightThird: schedule.lastThirdStart(date), duas: duas, night: night);
-      for (final (i, notice) in notices.indexed) {
+      final notices = await companionDay(schedule, now.add(Duration(days: d)));
+      for (final (i, notice) in notices.take(_companionPerDay).indexed) {
         if (notice.at.isBefore(now)) continue;
         await _schedule(
           LocalNotice(
@@ -311,6 +311,27 @@ class Reminders {
         );
       }
     }
+  }
+
+  /// Ids are set aside for this many companion notices a day.
+  static const _companionPerDay = 20;
+
+  /// The companion notices of [date], with the ones the admin added laid over
+  /// them, as [planCompanion] schedules them.
+  Future<List<CompanionNotice>> companionDay(PrayerSchedule schedule, DateTime date) async {
+    final planner = await _companion();
+    final duas = await _duasForNotices();
+    final night = await store.flag('night_third', fallback: true);
+    final times = schedule.day(date);
+    final nightThird = schedule.lastThirdStart(date);
+    final plan = planner.day(times, nightThird: nightThird, duas: duas, night: night);
+    return applyCurated(
+      plan,
+      await curatedNotices(store),
+      times: times,
+      nightThird: nightThird,
+      defaultTitle: planner.curatedTitle(CompanionPlanner.dayNumber(date)),
+    );
   }
 
   /// Opening the app pushes this forward, so it only arrives on a day the
@@ -472,6 +493,45 @@ class Reminders {
           ),
         );
       }
+    }
+  }
+
+  /// How many prayers ahead the pinned countdown is planned; the planner runs
+  /// again on every launch, so two days is enough.
+  static const _countdownSteps = 10;
+
+  /// A silent notice pinned to the lock screen and the notification shade:
+  /// the next prayer, its time, and the system clock counting down to it. One
+  /// is shown now; at each prayer the next one takes its place, and each
+  /// removes itself when its prayer comes, so only one is ever showing.
+  Future<void> planCountdown(PrayerSchedule schedule, AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.countdown, NoticeIds.countdown + _countdownSteps);
+    if (!await store.flag('prayer_countdown', fallback: true)) return;
+    final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
+    final now = store.now;
+    final times = [
+      for (var d = 0; d < 3; d++)
+        for (final prayer in Prayer.values) (prayer, schedule.day(now.add(Duration(days: d))).timeOf(prayer)),
+    ]..removeWhere((p) => !p.$2.isAfter(now));
+    LocalNotice notice(int step, DateTime from) {
+      final (prayer, at) = times[step];
+      final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
+      final clock = '${toArabicDigits(hour)}:${toArabicDigits(at.minute.toString().padLeft(2, '0'))}';
+      return LocalNotice(
+        id: NoticeIds.countdown + step,
+        at: from,
+        title: l.countdownTitle(labels[prayer.index]),
+        body: '$clock ${at.hour < 12 ? l.am : l.pm}',
+        channel: 'countdown',
+        payload: '/worship',
+        countdownTo: at,
+      );
+    }
+
+    if (times.isEmpty) return;
+    await notifications.show(notice(0, now));
+    for (var step = 1; step < times.length && step <= _countdownSteps; step++) {
+      await notifications.schedule(notice(step, times[step - 1].$2));
     }
   }
 

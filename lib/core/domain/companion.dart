@@ -226,6 +226,12 @@ class CompanionPlanner {
   String _fillOccasion(String text, HijriDate h) =>
       text.replaceAll('{month}', _hijriMonth(h.month)).replaceAll('{day}', toArabicDigits(h.day));
 
+  /// A title for a notice the admin added without one of its own.
+  String curatedTitle(int day) {
+    final titles = ((_slots['curated'] as Map<String, dynamic>?)?['titles'] as List?)?.cast<String>() ?? const [];
+    return titles.isEmpty ? '' : _pick(titles, day);
+  }
+
   /// The body of the adhan notice: a reminder that dua between the adhan and
   /// the iqama is answered, carrying the reader's own dua when there is one.
   String adhanBody(DateTime date, int prayer, List<String> duas) {

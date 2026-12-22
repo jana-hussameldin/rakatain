@@ -1,4 +1,20 @@
 {
+  "widgetPinTitle": "ودجت الصلاة على الشاشة الرئيسية",
+  "widgetPinBody": "الصلاة القادمة وعدّاد الوقت أمامك من غير ما تفتح التطبيق.",
+  "widgetPinAction": "أضف الودجت",
+  "widgetPinLarge": "أضف الودجت الكبير للشاشة الرئيسية",
+  "widgetPinSmall": "أضف الودجت الصغير",
+  "widgetPinAsked": "وافق على الرسالة التي ظهرت، وسيُضاف الودجت إلى شاشتك الرئيسية.",
+  "countdownTitle": "الصلاة القادمة: {name}",
+  "@countdownTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "countdownSetting": "عدّاد الصلاة القادمة في الإشعارات",
+  "countdownSettingSub": "يظهر على شاشة القفل بوقت الصلاة القادمة وكم بقي عليها",
   "rafiqToLatest": "إلى آخر المحادثة",
   "explainByRafiq": "شرح رفيق",
   "explainFailed": "لم يصل الشرح الآن، غالبًا بسبب الاتصال أو ضغط على الخدمة. حاول مرة أخرى بعد قليل.",
@@ -3591,5 +3607,92 @@
   "rafiqAskMore": "اسأل رفيق أكتر",
   "batteryBody": "بعض الهواتف توقف التطبيقات في الخلفية فتتأخر الأذكار والأذان. افتح إعدادات البطارية واسمح لركعتين بالعمل دائمًا.",
   "batteryOpen": "افتح إعدادات البطارية",
-  "batteryTitle": "خلّي ركعتين تشتغل في الخلفية"
+  "batteryTitle": "خلّي ركعتين تشتغل في الخلفية",
+  "curatedTitle": "إشعارات التطبيق",
+  "curatedIntro": "اللي تضيفه هنا بيوصل كإشعار لكل مستخدمي ركعتين في الوقت والمدة اللي تحددها. محدش يشوف الصفحة دي غير حساب الأدمن.",
+  "curatedAdd": "إشعار جديد",
+  "curatedEdit": "تعديل الإشعار",
+  "curatedPlanned": "الإشعارات اللي هتتبعت",
+  "curatedToday": "النهارده",
+  "curatedTomorrow": "بكرة",
+  "curatedMine": "الإشعارات اللي أضفتها",
+  "curatedEmpty": "لسه مضفتش إشعارات. دوس + وضيف دعاء أو ذكر.",
+  "curatedLoadFailed": "مقدرناش نحمّل الإشعارات دلوقتي. جرّب تاني بعد شوية.",
+  "curatedBadge": "إضافتك",
+  "curatedUntitled": "بعنوان تلقائي",
+  "curatedOn": "شغّال",
+  "curatedOff": "متوقف",
+  "curatedSaved": "اتحفظ، وهيتبعت في مواعيده",
+  "curatedSaveFailed": "متحفظش. اتأكد إنك داخل بحساب الأدمن وإن النت شغال.",
+  "curatedDeleted": "اتمسح الإشعار",
+  "curatedDelete": "امسح الإشعار",
+  "curatedDeleteAsk": "تمسح الإشعار ده؟ مش هيتبعت تاني لأي حد.",
+  "curatedSave": "احفظ",
+  "curatedWhat": "يعمل إيه",
+  "curatedModeAdd": "زيادة",
+  "curatedModeReplace": "بدل اللي بيتبعت",
+  "curatedModeSkip": "وقّف اللي بيتبعت",
+  "curatedModeAddSub": "يتبعت كإشعار زيادة جنب الإشعار المعتاد في نفس الوقت.",
+  "curatedModeReplaceSub": "ياخد مكان الإشعار المعتاد في الوقت ده في أيامه بس، وباقي الأيام يرجع المعتاد.",
+  "curatedModeSkipSub": "ميتبعتش الإشعار المعتاد في الوقت ده خلال المدة اللي تحددها.",
+  "curatedBodyHint": "الدعاء أو الذكر بالظبط",
+  "curatedTitleHint": "العنوان (اختياري)",
+  "curatedWhen": "وقته في اليوم",
+  "curatedSlotMorning": "الصبح",
+  "curatedSlotMidday": "نص النهار",
+  "curatedSlotNoon": "بعد الضهر",
+  "curatedSlotEvening": "العصر",
+  "curatedSlotMaghrib": "بعد المغرب",
+  "curatedSlotNight": "قبل النوم",
+  "curatedSlotLastThird": "الثلث الأخير",
+  "curatedWindow": "المدة",
+  "curatedAlways": "دايمًا",
+  "curatedHijriMonth": "شهر هجري",
+  "curatedDates": "من تاريخ لتاريخ",
+  "curatedFrom": "من",
+  "curatedUntil": "لحد",
+  "curatedRhythm": "بيتكرر كل قد إيه",
+  "curatedRhythmSub": "لو فيه كذا إشعار في نفس الوقت، بيتبعتوا بالدور يوم ورا يوم مش مع بعض.",
+  "curatedEveryDay": "كل يوم",
+  "curatedEveryWeek": "كل أسبوع",
+  "curatedEveryTwoWeeks": "كل أسبوعين",
+  "curatedEveryMonth": "كل شهر",
+  "curatedActive": "شغّال",
+  "broadcastSchedule": "وكمان ضيفه لإشعارات التطبيق",
+  "broadcastScheduleSub": "بعد الإرسال تحدد وقته ومدته وبيتبعت كإشعار.",
+  "curatedEveryNDays": "كل {n} أيام",
+  "@curatedEveryNDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "curatedInMonth": "في شهر {month}",
+  "@curatedInMonth": {
+    "placeholders": {
+      "month": {
+        "type": "Object"
+      }
+    }
+  },
+  "curatedBetween": "من {from} لحد {until}",
+  "@curatedBetween": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "until": {
+        "type": "Object"
+      }
+    }
+  },
+  "curatedSkipCard": "وقف إشعار {slot}",
+  "@curatedSkipCard": {
+    "placeholders": {
+      "slot": {
+        "type": "Object"
+      }
+    }
+  }
 }

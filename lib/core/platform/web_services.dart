@@ -113,10 +113,15 @@ class WebNotificationService implements NotificationService {
 
   @override
   Future<void> schedule(LocalNotice notice) async {
+    // A browser has no pinned, counting notice; the page shows the countdown.
+    if (notice.countdownTo != null) return;
     _wanted[notice.id] = notice;
     _dropped.remove(notice.id);
     _later();
   }
+
+  @override
+  Future<void> show(LocalNotice notice) async {}
 
   @override
   Future<void> cancel(int id) async {

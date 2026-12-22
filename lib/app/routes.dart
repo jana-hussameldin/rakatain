@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/features/broadcast/admin_dashboard_screen.dart';
 import 'package:rakatain/features/broadcast/broadcast_screens.dart';
+import 'package:rakatain/features/broadcast/curated_notices_screens.dart';
 import 'package:rakatain/features/alarm/alarm_screens.dart';
 import 'package:rakatain/features/alarm/qiyam_screens.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
@@ -238,6 +239,11 @@ final appRoutes = <AppRoute>[
   AppRoute('/messages', (s) => const MessagesScreen()),
   AppRoute('/admin/broadcast', (s) => const BroadcastComposeScreen()),
   AppRoute('/admin/stats', (s) => const AdminDashboardScreen()),
+  AppRoute('/admin/notices', (s) => const CuratedNoticesScreen()),
+  AppRoute(
+    '/admin/notices/edit',
+    (s) => CuratedEditScreen(id: s.q('id'), body: s.q('body'), title: s.q('title'), source: s.q('source')),
+  ),
   AppRoute('/settings', (s) => const SettingsScreen()),
   AppRoute('/settings/notifications', (s) => const NotificationSettingsScreen()),
   AppRoute('/settings/display', (s) => const DisplaySettingsScreen()),

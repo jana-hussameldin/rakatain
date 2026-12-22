@@ -54,6 +54,7 @@ class LocalNotice {
     this.payload,
     this.actions = const [],
     this.fullSound = false,
+    this.countdownTo,
   });
   final int id;
   final DateTime at;
@@ -63,6 +64,10 @@ class LocalNotice {
   final String? payload;
   final List<NoticeAction> actions;
   final bool fullSound;
+
+  /// Set for the silent, pinned notice that counts down to the next prayer
+  /// on the lock screen; it removes itself when that moment comes.
+  final DateTime? countdownTo;
 }
 
 class NoticeAction {
@@ -97,6 +102,9 @@ abstract interface class NotificationService {
   Future<void> init(void Function(String? payload, String? action) onSelect);
   Future<PermissionResult> requestPermission();
   Future<void> schedule(LocalNotice notice);
+
+  /// Shows a notice now rather than at a time.
+  Future<void> show(LocalNotice notice);
   Future<void> cancel(int id);
   Future<void> cancelRange(int from, int to);
 }
@@ -300,6 +308,7 @@ abstract interface class AccountService {
     Map<String, Object?> where = const {},
     String? order,
     int limit = 50,
+    String columns = '*',
   });
   /// Calls a server function as the signed-in user. Functions that work for
   /// anyone, such as registering for reminders, pass [public].

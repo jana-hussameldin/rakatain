@@ -1,6 +1,7 @@
 package com.rakatain.app
 
 import android.app.AlarmManager
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -34,6 +35,9 @@ class MainActivity : AudioServiceFragmentActivity() {
                         result.success(true)
                     }
                 }
+                "canPin" -> result.success(canPinWidget())
+                "pin" -> result.success(pinWidget(call.arguments as? String == "small"))
+                "placed" -> result.success(placedWidgets())
                 else -> result.notImplemented()
             }
         }
@@ -65,6 +69,30 @@ class MainActivity : AudioServiceFragmentActivity() {
         val route = intent?.getStringExtra("route") ?: return
         intent.removeExtra("route")
         channel?.invokeMethod("open", route)
+    }
+
+    /** Whether this launcher lets an app place its widget for the reader. */
+    private fun canPinWidget(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        return AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported
+    }
+
+    /**
+     * Asks the launcher to place the widget, the way the app itself is added:
+     * the system shows its own confirmation with a preview. False when the
+     * launcher cannot, so the screen falls back to the manual steps.
+     */
+    private fun pinWidget(small: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !canPinWidget()) return false
+        val provider = if (small) PrayerWidgetSmallProvider::class.java else PrayerWidgetProvider::class.java
+        return AppWidgetManager.getInstance(this).requestPinAppWidget(ComponentName(this, provider), null, null)
+    }
+
+    /** How many of the app's widgets are on the home screen, both sizes. */
+    private fun placedWidgets(): Int {
+        val manager = AppWidgetManager.getInstance(this)
+        return manager.getAppWidgetIds(ComponentName(this, PrayerWidgetProvider::class.java)).size +
+            manager.getAppWidgetIds(ComponentName(this, PrayerWidgetSmallProvider::class.java)).size
     }
 
     /** Exact alarms are free up to Android 12 and a grant from 12 on. */

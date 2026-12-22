@@ -119,6 +119,18 @@ class MessagesScreen extends ConsumerWidget {
               ],
             ),
           ),
+        if (admin)
+          AppCard(
+            onTap: () => context.push('/admin/notices'),
+            child: Row(
+              children: [
+                FeatureArt(Ic.bellRing, size: 9),
+                SizedBox(width: 6.u),
+                Expanded(child: Heading(context.l.curatedTitle, size: 10.5)),
+                Icon(Ic.chevronLeft, size: 12.u, color: context.tone.muted),
+              ],
+            ),
+          ),
         if (offline)
           EmptyNote(context.l.messagesOffline, icon: Ic.messageCircle)
         else
@@ -151,6 +163,7 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
   final _to = TextEditingController();
   String _kind = 'dua';
   bool _email = false;
+  bool _schedule = false;
   bool _busy = false;
 
   @override
@@ -218,7 +231,20 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
       _ => l.broadcastSent,
     };
     showNote(context, note);
-    context.pop();
+    if (_schedule) {
+      context.pushReplacement(
+        Uri(
+          path: '/admin/notices/edit',
+          queryParameters: {
+            'body': _body.text.trim(),
+            if (_title.text.trim().isNotEmpty) 'title': _title.text.trim(),
+            if (_source.text.trim().isNotEmpty) 'source': _source.text.trim(),
+          },
+        ).toString(),
+      );
+    } else {
+      context.pop();
+    }
   }
 
   @override
@@ -290,6 +316,13 @@ class _BroadcastComposeScreenState extends ConsumerState<BroadcastComposeScreen>
           multi: true,
           selected: _email,
           onTap: () => setState(() => _email = !_email),
+        ),
+        OptionTile(
+          context.l.broadcastSchedule,
+          sub: context.l.broadcastScheduleSub,
+          multi: true,
+          selected: _schedule,
+          onTap: () => setState(() => _schedule = !_schedule),
         ),
         SectionLabel(context.l.broadcastPreview),
         _BroadcastCard(item: preview),

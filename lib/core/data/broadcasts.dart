@@ -36,7 +36,12 @@ class Broadcast {
 final broadcastsProvider = FutureProvider<List<Broadcast>>((ref) async {
   final account = ref.watch(accountServiceProvider);
   if (account.status == AccountStatus.offline) return const [];
-  final rows = await account.select('broadcasts', order: 'created_at.desc', limit: 30);
+  final rows = await account.select(
+    'broadcasts',
+    columns: 'id,kind,title,body,source,created_at',
+    order: 'created_at.desc',
+    limit: 30,
+  );
   return [
     for (final r in rows)
       if (r['id'] is String && r['body'] is String && r['created_at'] is String) Broadcast.fromRow(r),
@@ -67,6 +72,4 @@ final isAdminProvider = FutureProvider<bool>((ref) async {
   return rows.isNotEmpty;
 });
 
-final accountChangesProvider = StreamProvider<AccountStatus>(
-  (ref) => ref.watch(accountServiceProvider).changes,
-);
+final accountChangesProvider = StreamProvider<AccountStatus>((ref) => ref.watch(accountServiceProvider).changes);

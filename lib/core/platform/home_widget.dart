@@ -29,6 +29,27 @@ class HomeWidgetBridge {
   static Future<void> Function(String route)? _onRoute;
 
   /// The route the widget asked for when it launched a cold start, or null.
+  /// Whether the launcher can place the widget when the app asks.
+  static Future<bool> canPin() => _call<bool>('canPin', null, false);
+
+  /// Asks the launcher to place the widget; the system shows its own preview
+  /// and confirmation. False when it cannot.
+  static Future<bool> pin({bool small = false}) => _call<bool>('pin', small ? 'small' : 'large', false);
+
+  /// How many of the app's widgets are on the home screen.
+  static Future<int> placed() => _call<int>('placed', null, 0);
+
+  static Future<T> _call<T>(String method, Object? args, T fallback) async {
+    if (kIsWeb || !Platform.isAndroid) return fallback;
+    try {
+      return await _channel.invokeMethod<T>(method, args) ?? fallback;
+    } on PlatformException {
+      return fallback;
+    } on MissingPluginException {
+      return fallback;
+    }
+  }
+
   static String? initialRoute() {
     if (kIsWeb || !Platform.isAndroid) return null;
     final route = WidgetsBinding.instance.platformDispatcher.defaultRouteName;

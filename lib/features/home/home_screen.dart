@@ -17,9 +17,9 @@ import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/settings/install.dart';
+import 'package:rakatain/features/tools/widget_screen.dart';
 import 'package:rakatain/features/settings/web_reminders.dart';
 import 'package:rakatain/features/tools/self_screens.dart';
-import 'package:rakatain/features/tools/widget_screen.dart';
 
 class NextStep {
   const NextStep(this.title, this.minutes, this.route);
@@ -152,6 +152,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         const BroadcastHomeCard(),
         const InstallCard(),
+        const WidgetOfferCard(),
         const WebRemindersCard(),
         const _TodayLine(),
         Pressable(

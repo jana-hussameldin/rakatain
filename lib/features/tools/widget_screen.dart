@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -75,6 +76,72 @@ String _day(DateTime d) => '${d.year}-${d.month}-${d.day}';
 String _coordinateLabel(GeoPoint point) =>
     '${point.latitude.toStringAsFixed(2)}°, ${point.longitude.toStringAsFixed(2)}°';
 
+final _canPinProvider = FutureProvider<bool>((ref) => HomeWidgetBridge.canPin());
+
+/// The widget's placement status for the home card: whether the launcher can
+/// place it, and whether one is already on the home screen.
+final widgetOfferProvider = FutureProvider<bool>((ref) async {
+  ref.watch(revisionProvider);
+  if (!await HomeWidgetBridge.canPin()) return false;
+  if (await HomeWidgetBridge.placed() > 0) return false;
+  final until = DateTime.tryParse(await ref.read(storeProvider).setting(_widgetHiddenKey) ?? '');
+  return until == null || ref.read(storeProvider).now.isAfter(until);
+});
+
+const _widgetHiddenKey = 'widget_offer_hidden_until';
+
+/// Asks the launcher to place the widget, as the app itself is installed: the
+/// phone shows its own preview and the reader confirms there. Where the
+/// launcher cannot, the manual steps are shown instead.
+Future<void> pinPrayerWidget(BuildContext context, WidgetRef ref, {bool small = false}) async {
+  await syncHomeWidget(context, ref, force: true);
+  final asked = await HomeWidgetBridge.pin(small: small);
+  // The launcher answers in its own dialog; the home card checks again once
+  // the reader has had time to confirm it.
+  if (asked) unawaited(Future<void>.delayed(const Duration(seconds: 8), () => ref.invalidate(widgetOfferProvider)));
+  if (!context.mounted) return;
+  showNote(context, asked ? context.l.widgetPinAsked : context.l.widgetsAndroid);
+}
+
+/// Home card on Android until the widget is placed or put off for a week.
+class WidgetOfferCard extends ConsumerWidget {
+  const WidgetOfferCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!(ref.watch(widgetOfferProvider).valueOrNull ?? false)) return const SizedBox.shrink();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              FeatureArt(Ic.smartphone, size: 12),
+              SizedBox(width: 8.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Heading(context.l.widgetPinTitle, size: 11), Muted(context.l.widgetPinBody, size: 9.5)],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.u),
+          AppButton(context.l.widgetPinAction, onTap: () => pinPrayerWidget(context, ref)),
+          AppButton(
+            context.l.installLater,
+            tone: ButtonTone.text,
+            onTap: () {
+              final store = ref.read(storeProvider);
+              store.setSetting(_widgetHiddenKey, store.now.add(const Duration(days: 7)).toIso8601String());
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class WidgetsScreen extends ConsumerWidget {
   const WidgetsScreen({super.key});
 
@@ -130,6 +197,14 @@ class WidgetsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (ref.watch(_canPinProvider).valueOrNull ?? false) ...[
+          AppButton(context.l.widgetPinLarge, icon: Ic.plus, onTap: () => pinPrayerWidget(context, ref)),
+          AppButton(
+            context.l.widgetPinSmall,
+            tone: ButtonTone.soft,
+            onTap: () => pinPrayerWidget(context, ref, small: true),
+          ),
+        ],
         SectionLabel(context.l.widgetsHow),
         Body(
           kIsWeb

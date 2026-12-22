@@ -9,6 +9,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/router.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/data/broadcasts.dart';
+import 'package:rakatain/core/data/curated_notices_store.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/reminders.dart';
@@ -93,6 +94,11 @@ class AppEvents {
     final store = _container.read(storeProvider);
     if (!await store.flag('onboarded')) return;
     await _container.read(placeProvider.future);
+    try {
+      await refreshCuratedNotices(_container.read(accountServiceProvider), store).timeout(const Duration(seconds: 8));
+    } on Object {
+      // The last fetched notices are planned until the next launch.
+    }
     final l = lookupAppLocalizations(const Locale('ar'));
     await _container.read(remindersProvider).replanAll(_container.read(scheduleProvider), l);
     await _announceBroadcast(store, l);
