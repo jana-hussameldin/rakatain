@@ -38,6 +38,7 @@ abstract final class NoticeIds {
   static const qada = 3800;
   static const companion = 4000;
   static const countdown = 4500;
+  static const focus = 4600;
 }
 
 /// Plans every local reminder from the settings. Everything here runs on the
@@ -438,7 +439,11 @@ class Reminders {
         final end = next == null ? day.sunrise : day.timeOf(next);
         final pendingAt = end.subtract(pendingLead);
         if (!pendingAt.isAfter(now) || !pendingAt.isBefore(until) || !pendingAt.isAfter(day.timeOf(prayer))) continue;
-        final (title, body) = planner.pending(pendingAt, labels[prayer.index], next == null ? null : labels[next.index]);
+        final (title, body) = planner.pending(
+          pendingAt,
+          labels[prayer.index],
+          next == null ? null : labels[next.index],
+        );
         await _schedule(
           LocalNotice(
             id: NoticeIds.pending + d * 10 + prayer.index,
@@ -469,8 +474,9 @@ class Reminders {
     final planner = await _companion();
     final duas = await _duasForNotices();
     final qada = await store.setting('qada_plan');
-    final owed =
-        qada == null ? const <int>[] : ((jsonDecode(qada) as Map<String, dynamic>)['left'] as List).cast<int>();
+    final owed = qada == null
+        ? const <int>[]
+        : ((jsonDecode(qada) as Map<String, dynamic>)['left'] as List).cast<int>();
     for (var d = 0; d < _adhanDays; d++) {
       final day = schedule.day(now.add(Duration(days: d)));
       for (final prayer in Prayer.values) {
@@ -742,6 +748,22 @@ class Reminders {
       );
     }
   }
+
+  /// Tells the reader when a focus session ends, should the app be closed.
+  Future<void> planFocusEnd(String task, DateTime at, AppLocalizations l) async {
+    await notifications.cancel(NoticeIds.focus);
+    await _schedule(
+      LocalNotice(
+        id: NoticeIds.focus,
+        at: at,
+        title: l.focusDoneNoticeTitle,
+        body: l.focusDoneNoticeBody(task),
+        payload: '/barakah',
+      ),
+    );
+  }
+
+  Future<void> cancelFocusEnd() => notifications.cancel(NoticeIds.focus);
 
   /// Sends a follow-up only while the level the user chose still allows it.
   Future<bool> allowFollowUp() async {

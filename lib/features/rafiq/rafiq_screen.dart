@@ -18,6 +18,8 @@ import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/domain/rafiq_intents.dart';
+import 'package:rakatain/core/domain/companion.dart';
+import 'package:rakatain/core/domain/qiyam_plan.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/chapters.dart';
@@ -28,6 +30,7 @@ import 'package:rakatain/features/rafiq/rafiq_rules.dart';
 import 'package:rakatain/features/rafiq/topic_finder.dart';
 import 'package:rakatain/features/rafiq/rafiq_stream.dart';
 import 'package:rakatain/features/rafiq/reader_context.dart';
+import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/worship/content_search.dart';
 
 class _Action {
@@ -55,6 +58,47 @@ class _Message {
   bool restored = false;
 
   bool get rich => extra != null || actions.isNotEmpty;
+}
+
+/// Kept at the end of a saved reply: the verses it showed, so a restored
+/// conversation shows them again instead of an introduction with nothing
+/// after it.
+final _versesMark = RegExp(r'\n?\u27E6([0-9:,\-]+)\u27E7$');
+
+/// The verses shown inside a reply's cards, as "surah:ayah" or
+/// "surah:ayah-to".
+List<String> _versesIn(Widget? w) => switch (w) {
+  null => const [],
+  AyahCard(:final surah, :final ayah, :final to) => ['$surah:$ayah${to == null ? '' : '-$to'}'],
+  Flex(:final children) => [for (final c in children) ..._versesIn(c)],
+  Padding(:final Widget? child) ||
+  Pressable(:final Widget? child) ||
+  SizedBox(:final Widget? child) ||
+  Align(:final Widget? child) ||
+  Container(:final Widget? child) ||
+  Flexible(:final Widget? child) => _versesIn(child),
+  _ => const [],
+};
+
+Widget? _versesCard(List<String> refs) {
+  final cards = <Widget>[];
+  for (final r in refs) {
+    final m = RegExp(r'^(\d+):(\d+)(?:-(\d+))?$').firstMatch(r);
+    if (m == null) continue;
+    cards.add(
+      Padding(
+        padding: EdgeInsets.only(bottom: 8.u),
+        child: AyahCard(
+          surah: int.parse(m[1]!),
+          ayah: int.parse(m[2]!),
+          to: m[3] == null ? null : int.parse(m[3]!),
+          size: 12,
+        ),
+      ),
+    );
+  }
+  if (cards.isEmpty) return null;
+  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);
 }
 
 /// Answers from the reviewed topics, the mushaf and sound hadith only.
@@ -166,7 +210,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             ..restored = true)
         else
           (_Message.reply(
-              row['body']! as String,
+              (row['body']! as String).replaceFirst(_versesMark, ''),
+              extra: _versesCard(_versesMark.firstMatch(row['body']! as String)?.group(1)?.split(',') ?? const []),
               actions: [
                 if (row['ask'] case final String ask when row['rich'] == 1)
                   _Action(context.l.rafiqShowAgain, () => _send(ask)),
@@ -210,7 +255,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       if (_saved[id] == signature) continue;
       _saved[id] = signature;
       wrote = true;
-      unawaited(store.saveRafiqMessage(id: id, mine: m.mine, body: m.text, at: m.at, ask: m.ask, rich: m.rich));
+      final verses = m.mine ? const <String>[] : _versesIn(m.extra).take(8).toList();
+      final body = verses.isEmpty ? m.text : '${m.text}\n\u27E6${verses.join(',')}\u27E7';
+      unawaited(store.saveRafiqMessage(id: id, mine: m.mine, body: body, at: m.at, ask: m.ask, rich: m.rich));
     }
     if (wrote) unawaited(ref.read(syncServiceProvider).run());
   }
@@ -286,6 +333,23 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   Future<void> _answer(String text) async {
     _input.clear();
     _add(_Message.mine(text));
+
+    // "Not what I meant": the question before is asked again of the model,
+    // told that the last answer missed, so the reply is a different one.
+    if (rafiqMissedPoint(text)) {
+      final earlier = _messages.reversed.skip(1).where((m) => m.mine && !rafiqMissedPoint(m.text)).firstOrNull;
+      if (earlier != null) {
+        final retry =
+            '${earlier.text}\n'
+            '(The previous answer was not what I meant. Read my question again, think about what I most likely '
+            'mean, and answer it differently and directly. Do not repeat the previous answer.)';
+        if (await _askModel(retry)) return;
+        if (!mounted) return;
+      }
+      _add(_Message.reply(context.l.rafiqMissedPoint));
+      return;
+    }
+
     final intent = ref.read(rafiqMatcherProvider).match(text);
 
     // Safety and the reader's own log never leave the device.
@@ -303,10 +367,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (_routineAnswer(text)) return;
     if (await _howtoAnswer(text)) return;
     if (!mounted) return;
+    if (await _qiyamAnswer(text)) return;
+    if (!mounted) return;
 
     // Naming a child, a prophet's story, a surah and zakat each have an
     // answer of their own, read from the bundled, sourced content.
     if (await _namingAnswer(text)) return;
+    if (!mounted) return;
+    if (await _companionAnswer(text)) return;
     if (!mounted) return;
     if (await _storyAnswer(text)) return;
     if (!mounted) return;
@@ -470,7 +538,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (!go && (words.length < 2 || words.length > 3)) return false;
     final guide = await ref.read(guideProvider.future);
     final hit = guide.named(text);
-    if (hit != null && !go && skeleton(hit.title) != skeleton(text) && !hit.keywords.any((k) => skeleton(k) == skeleton(text))) {
+    if (hit != null &&
+        !go &&
+        skeleton(hit.title) != skeleton(text) &&
+        !hit.keywords.any((k) => skeleton(k) == skeleton(text))) {
       return false;
     }
     if (hit == null || !mounted) return false;
@@ -501,12 +572,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Index of a divine name written in full in the text. The word "Allah" on
   /// its own is skipped since nearly every sentence carries it.
   int? _nameIn(String text) {
-    final folded = ' ${skeleton(rafiqWithoutPeace(text))} ';
+    // Matched on the letters as written, alif included: without it "الإسلام"
+    // and "السلام" fold to the same word.
+    final folded = ' ${rafiqWithoutPeace(text)} ';
     final names = ref.read(contentProvider).names;
     int? best;
     var bestLength = 0;
     for (var i = 1; i < names.length; i++) {
-      final n = skeleton(names[i]['name'] as String);
+      final n = normalizeArabic(names[i]['name'] as String);
       if (n.length > bestLength && folded.contains(' $n ')) {
         best = i;
         bestLength = n.length;
@@ -842,7 +915,12 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                     runSpacing: 4.u,
                     children: [
                       for (final (title, url) in sources)
-                        Pill(title, icon: Ic.bookOpen, size: 9, onTap: () => ref.read(externalServiceProvider).open(url)),
+                        Pill(
+                          title,
+                          icon: Ic.bookOpen,
+                          size: 9,
+                          onTap: () => ref.read(externalServiceProvider).open(url),
+                        ),
                     ],
                   ),
                 ],
@@ -866,14 +944,13 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // that makes them a prophet or a people.
     const ambiguous = {'صالح', 'عاد'};
     final prophetic = stems.any(const {'نبي', 'سيدنا', 'قوم', 'ثمود', 'رسول'}.contains);
-    final hit =
-        mentions.values
-            .where(
-              (m) => (m['match'] as List).cast<String>().any(
-                (name) => stems.contains(name) && (!ambiguous.contains(name) || prophetic),
-              ),
-            )
-            .firstOrNull;
+    final hit = mentions.values
+        .where(
+          (m) => (m['match'] as List).cast<String>().any(
+            (name) => stems.contains(name) && (!ambiguous.contains(name) || prophetic),
+          ),
+        )
+        .firstOrNull;
     if (hit == null) return false;
 
     final quran = ref.read(contentProvider).quran;
@@ -1032,6 +1109,96 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
   /// "احكيلي قصة يوسف"، "إبراهيم عليه السلام": the prophet's story from the
   /// app's own chapters, which retell the verses with their references.
+  /// "I want to pray qiyam with a thousand verses": tonight's reading planned
+  /// for what was asked, the reader's own record in a line, and the page.
+  Future<bool> _qiyamAnswer(String text) async {
+    final ask = rafiqQiyamAsk(text);
+    if (ask == null) return false;
+    final facts = await ref.read(readerFactsProvider.future);
+    if (!mounted) return false;
+    final l = context.l;
+    final standing = facts.qiyam;
+    final rakaat = ask.rakaat ?? standing?.suggestedRakaat ?? 2;
+    final verses = ask.verses ?? standing?.suggestedVerses ?? 10;
+    final quran = ref.read(contentProvider).quran;
+    final plan = planQiyam(
+      counts: [for (final s in quran.surahs) s.count],
+      rakaat: rakaat,
+      verses: verses,
+      night: CompanionPlanner.dayNumber(nightOf(ref.read(storeProvider).now)),
+    );
+    final mood = switch (standing?.mood) {
+      QiyamMood.prayedLastNight => l.qiyamMoodPrayed,
+      QiyamMood.meantToYesterday => l.qiyamMoodMeant,
+      QiyamMood.slipped => l.qiyamMoodSlipped,
+      QiyamMood.away => l.qiyamMoodAway,
+      _ => l.qiyamMoodStart,
+    };
+    String part(QiyamPart p) {
+      final s = quran.surah(p.surah);
+      return p.from == 1 && p.to == s.count ? s.name : '${s.name} ${toArabicDigits(p.from)}–${toArabicDigits(p.to)}';
+    }
+
+    _add(
+      _Message.reply(
+        mood,
+        extra: AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Heading(
+                '${l.qiyamVersesLabel}: ${toArabicDigits(plan.verses)}  ·  ${l.qiyamRakaatLabel}: ${toArabicDigits(plan.rakaat.length)}',
+                size: 10.5,
+              ),
+              SizedBox(height: 4.u),
+              for (final (i, r) in plan.rakaat.indexed)
+                Muted('${l.qiyamRakahN(toArabicDigits(i + 1))}: ${r.map(part).join('، ')}', size: 9.5),
+            ],
+          ),
+        ),
+        actions: [_Action(l.qiyamWhy, () => _visit('/qiyam?rakaat=$rakaat&verses=$verses'))],
+      ),
+    );
+    return true;
+  }
+
+  /// A companion named in the question ("احكيلي عن بلال", "مين أبو هريرة")
+  /// is answered from the companions' stories: who they were, the first
+  /// stations, and the whole story to hear.
+  Future<bool> _companionAnswer(String text) async {
+    final t = ' ${normalizeArabic(text)} ';
+    final list = await ref.read(sahabaProvider.future);
+    if (!mounted) return false;
+    for (final c in list) {
+      final names = [c['name'] as String, ...(c['aka'] as List? ?? const []).cast<String>()];
+      if (!names.any((n) => t.contains(' ${normalizeArabic(n)} '))) continue;
+      final stations = (c['stations'] as List).cast<Json>();
+      _add(
+        _Message.reply(
+          '${c['name']}: ${c['line']}',
+          extra: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final st in stations.take(2)) ...[
+                  Heading(st['t'] as String, size: 10.5),
+                  SizedBox(height: 2.u),
+                  Body(st['text'] as String, size: 10),
+                  Muted(context.l.sahabaSource(st['src'] as String), size: 8.5),
+                  SizedBox(height: 6.u),
+                ],
+                for (final st in stations.skip(2)) Muted('• ${st['t']}', size: 9),
+              ],
+            ),
+          ),
+          actions: [_Action(context.l.sahabaListen, () => _visit('/sahaba/${c['key']}'))],
+        ),
+      );
+      return true;
+    }
+    return false;
+  }
+
   Future<bool> _storyAnswer(String text) async {
     final words = normalizeArabic(text).split(' ');
     final stems = {...words, for (final w in words) rafiqStem(w)};
@@ -1066,10 +1233,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 Heading(first.title, size: 11),
                 SizedBox(height: 3.u),
                 Body(first.body, size: 10),
-                if (verses != null) ...[
-                  SizedBox(height: 4.u),
-                  AyahCard(surah: verses[0], ayah: verses[1], size: 12),
-                ],
+                if (verses != null) ...[SizedBox(height: 4.u), AyahCard(surah: verses[0], ayah: verses[1], size: 12)],
                 SizedBox(height: 4.u),
                 for (final c in parts.skip(1)) Muted('• ${c.title}', size: 9),
               ],
@@ -1122,6 +1286,13 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 ],
               ),
             ),
+            if (facts['touch'] case final Json touch)
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Heading(context.l.surahTouchTitle, size: 10.5), Body(touch['text'] as String, size: 10)],
+                ),
+              ),
             if (occasion != null)
               AppCard(
                 child: Column(
@@ -1152,7 +1323,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// question word one word is enough; bare text must be a few words long so
   /// ordinary sentences are not mistaken for verses.
   bool _verseAnswer(String text) {
-    final words = text.replaceAll(RegExp('[«»"“”؟?!.,،:]'), ' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = text
+        .replaceAll(RegExp('[«»"“”؟?!.,،:]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
     if (words.isEmpty) return false;
     final folded = [for (final w in words) normalizeArabic(w)];
     final asksWhere = folded.any(rafiqVerseCues.contains) || folded.any(rafiqWhereWords.contains);
@@ -1221,11 +1396,17 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   }
 
   Future<bool> _topicAnswer(String text) async {
-    final folded = normalizeArabic(text.replaceAll(RegExp('[؟?!.,،:«»"]'), ' ')).split(' ').where((w) => w.isNotEmpty).toList();
+    final folded = normalizeArabic(
+      text.replaceAll(RegExp('[؟?!.,،:«»"]'), ' '),
+    ).split(' ').where((w) => w.isNotEmpty).toList();
     if (!folded.any(rafiqTopicCues.contains)) return false;
     final keywords = [
       for (final w in folded)
-        if (!rafiqTopicCues.contains(w) && !rafiqTopicFiller.contains(w) && !rafiqVerseFiller.contains(w) && rafiqStem(w).length >= 3) w,
+        if (!rafiqTopicCues.contains(w) &&
+            !rafiqTopicFiller.contains(w) &&
+            !rafiqVerseFiller.contains(w) &&
+            rafiqStem(w).length >= 3)
+          w,
     ];
     if (keywords.isEmpty) return false;
     final locator = ref.read(_verseLocatorProvider);
@@ -1274,7 +1455,12 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       children: [
                         Text(
                           h.text.length > 320 ? '${h.text.substring(0, 320)}…' : h.text,
-                          style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 11.5.u, height: 1.8, color: context.tone.ink),
+                          style: TextStyle(
+                            fontFamily: AppFonts.naskh,
+                            fontSize: 11.5.u,
+                            height: 1.8,
+                            color: context.tone.ink,
+                          ),
                         ),
                         SizedBox(height: 3.u),
                         Muted(h.source, size: 8.6),
@@ -1286,7 +1472,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           ],
         ),
         actions: [
-          for (final b in books.take(3)) _Action(context.l.rafiqOpenBook(b.title, b.collection), () => context.push(b.route)),
+          for (final b in books.take(3))
+            _Action(context.l.rafiqOpenBook(b.title, b.collection), () => context.push(b.route)),
           _Action(context.l.rafiqAskMore, () => _askModel(word)),
         ],
       ),
@@ -1298,7 +1485,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     final parts = <String>[];
     var start = ayahs.first;
     var prev = start;
-    void flush() => parts.add(start == prev ? toArabicDigits(start) : '${toArabicDigits(start)}–${toArabicDigits(prev)}');
+    void flush() =>
+        parts.add(start == prev ? toArabicDigits(start) : '${toArabicDigits(start)}–${toArabicDigits(prev)}');
     for (final a in ayahs.skip(1)) {
       if (a == prev + 1) {
         prev = a;
@@ -1338,7 +1526,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
     for (final topic in content.duas) {
       final key = topic['key'] as String;
-      final keyStems = {for (final w in normalizeArabic(key).split(' ')) rafiqStem(w)}..removeWhere((w) => w.length < 3);
+      final keyStems = {for (final w in normalizeArabic(key).split(' ')) rafiqStem(w)}
+        ..removeWhere((w) => w.length < 3);
       final named = stems.any((w) => keyStems.contains(w) || keyStems.contains(rafiqSynonyms[w]));
       if (!named) continue;
       final items = (topic['items'] as List).cast<Json>();
@@ -1348,7 +1537,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           extra: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final item in items) Padding(padding: EdgeInsets.only(bottom: 8.u), child: DuaItemCard(item)),
+              for (final item in items)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.u),
+                  child: DuaItemCard(item),
+                ),
             ],
           ),
           actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
@@ -1402,7 +1595,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 child: AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 12),
               ),
             for (final id in local.hadith)
-              Padding(padding: EdgeInsets.only(bottom: 8.u), child: HadithCard(id, size: 11)),
+              Padding(
+                padding: EdgeInsets.only(bottom: 8.u),
+                child: HadithCard(id, size: 11),
+              ),
           ],
         ),
         actions: [

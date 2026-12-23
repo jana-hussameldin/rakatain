@@ -1703,7 +1703,7 @@
   "qiyamShort": "القيام",
   "qiyamThuFri": "ركعتان ليلتي الخميس والجمعة",
   "qiyamWeekly": "ركعتان ليلة في الأسبوع",
-  "qiyamWhy": "لماذا قيام الليل؟",
+  "qiyamWhy": "قيام الليل",
   "questionBank": "بنك الأسئلة",
   "questionHint": "اكتب سؤالك هنا…",
   "questionOf3": "سؤال {n} من 3",
@@ -3694,5 +3694,253 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "statQiyam": "ليالي القيام",
+  "qiyamMarked": "تقبّل الله قيامك، اتسجل في تطوراتك",
+  "qiyamMarkedShort": "اتسجل قيام الليلة",
+  "qiyamIPrayed": "قمت الليلة",
+  "qiyamAlarm": "منبّه القيام",
+  "qiyamMoodStart": "ابدأ صغيرًا: ركعتان بعشر آيات تكفي ألا تُكتب من الغافلين. والوتر ولو ركعة واحدة.",
+  "qiyamMoodPrayed": "ما شاء الله، قمت الليلة الماضية. ثبّتها الليلة ولو بركعتين، فأحب الأعمال إلى الله أدومها.",
+  "qiyamMoodMeant": "أمس نويت القيام ولم يتيسر، ولا بأس. الليلة ركعتان خفيفتان فقط، ثم الوتر.",
+  "qiyamMoodAway": "مر وقت على آخر قيام. ارجع الليلة بركعة الوتر فقط، والله يحب من يعود.",
+  "qiyamTonight": "قيام الليلة",
+  "qiyamRakaatAsk": "كم ركعة؟",
+  "qiyamVersesAsk": "كم آية تقرأ؟",
+  "qiyamIntention": "نيتك الليلة",
+  "qiyamDuaTonight": "دعاء الليلة",
+  "qiyamDuaWhy": "سر هذا الدعاء",
+  "qiyamWitr": "الوتر",
+  "qiyamVirtue": "من فضل القيام",
+  "qiyamPlanNote": "الفاتحة في كل ركعة ولا تُحسب. ويجوز القراءة من المصحف في صلاة الليل.",
+  "qiyamStartReading": "افتح المصحف من أول القراءة",
+  "qiyamWitrRakah": "ركعة الوتر",
+  "qiyamPartWhole": "سورة {surah} كاملة ({n})",
+  "@qiyamPartWhole": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiyamPartRange": "{surah} من {from} إلى {to}",
+  "@qiyamPartRange": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiyamRakahN": "الركعة {n}",
+  "@qiyamRakahN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiyamMoodSlipped": "مرت ليالٍ على آخر قيام سجلته. ارجع الليلة ولو بركعتين.",
+  "rakahOne": "ركعة واحدة",
+  "rakahTwo": "ركعتان",
+  "rakahFew": "ركعات",
+  "rakahMany": "ركعة",
+  "ayahOne": "آية واحدة",
+  "ayahTwo": "آيتان",
+  "ayahFew": "آيات",
+  "ayahMany": "آية",
+  "qiyamVersesLabel": "الآيات",
+  "qiyamRakaatLabel": "الركعات",
+  "qiyamMoodStreak": "ما شاء الله، عدد ليالي قيامك المتتالية: {n}. استمر، فأحب الأعمال إلى الله أدومها وإن قل.",
+  "@qiyamMoodStreak": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqMissedPoint": "عذرًا، يبدو أن إجابتي لم تكن ما تقصده. اكتب سؤالك بصيغة أخرى أو أضف تفصيلة صغيرة، وسأجيبك إجابة مختلفة.",
+  "homeTodayLineFor": "رسالتك اليوم يا {name}",
+  "@homeTodayLineFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "whereRefresh": "حدّث مكاني",
+  "whereSearching": "نبحث عن أقرب المساجد حولك…",
+  "whereNoLocation": "لم نستطع معرفة مكانك. اسمح للتطبيق بالوصول للموقع ثم اضغط «حدّث مكاني».",
+  "whereOffline": "تعذّر البحث عن المساجد الآن. تأكد من الإنترنت ثم اضغط «حدّث مكاني».",
+  "whereFromSaved": "البحث حول مدينتك المحفوظة لأن الموقع الحالي غير متاح.",
+  "whereNoneNear": "لم نجد مساجد مسجّلة على الخريطة في حدود ٤ كم منك. أضف مكانًا تعرفه ليستفيد غيرك.",
+  "whereNoWomen": "لم نجد مصليات نساء مسجّلة قريبة منك. أضف مكانًا تعرفه ليستفيد غيرك.",
+  "mosqueUnnamed": "مسجد",
+  "whereOsmCredit": "بيانات المساجد من خريطة OpenStreetMap. اضغط على المسجد ليفتح لك الطريق إليه.",
+  "whereCommunity": "أماكن أضافها مستخدمو ركعتين",
+  "distanceMeters": "{n} م",
+  "@distanceMeters": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "distanceKm": "{n} كم",
+  "@distanceKm": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "walkMinutes": "{n} دقيقة مشيًا",
+  "@walkMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "sahabaTitle": "حكايات الصحابة",
+  "sahabaIntro": "حكايات مسموعة عن أصحاب النبي ﷺ. كل محطة فيها من حديث صحيح أو آية، ومصدرها مكتوب تحتها. اضغط «اسمع الحكاية» أو اضغط على أي محطة لتبدأ منها.",
+  "sahabaListen": "اسمع الحكاية",
+  "sahabaPause": "إيقاف مؤقت",
+  "sahabaResume": "أكمل الحكاية",
+  "sahabaLesson": "الدرس",
+  "sahabaMissing": "لم نجد هذه الحكاية.",
+  "sahabaVoiceNote": "يقرأ الحكاية صوت الجهاز. والآيات لا تُقرأ بهذا الصوت احترامًا للقرآن، اضغط عليها لتسمعها بصوت القارئ.",
+  "radiyaAnhu": "رضي الله عنه",
+  "radiyaAnha": "رضي الله عنها",
+  "sahabaSource": "المصدر: {src}",
+  "@sahabaSource": {
+    "placeholders": {
+      "src": {
+        "type": "Object"
+      }
+    }
+  },
+  "stationOne": "محطة واحدة",
+  "stationTwo": "محطتان",
+  "stationFew": "محطات",
+  "stationMany": "محطة",
+  "surahTouchTitle": "بين البداية والختام",
+  "surahOpensWith": "تبدأ بـ",
+  "surahClosesWith": "وتختم بـ",
+  "surahHeartOf": "ومن قلبها",
+  "surahTouchNote": "تأمّل يقرّب معنى السورة إلى قلبك، وليس تفسيرًا. للتفسير افتح التفسير الميسّر.",
+  "formRing": "مسبحة كاملة",
+  "formFingers": "الأصابع",
+  "fingersHint": "اضغط في أي مكان؛ كل ضغطة تضيء عُقدة من أصابع يدك اليمنى.",
+  "barakahWhy": "لماذا «يومي بالبركة»؟",
+  "barakahWhyBody": "جلسة تركيز مدتها ٢٥ دقيقة للمذاكرة أو العمل، تتوقف وحدها قبل الأذان حتى لا تنشغل عن الصلاة. فيومك يدور حول الصلاة، لا الصلاة حول يومك.",
+  "barakahHow": "ابدأ بعد الفجر إن استطعت، فقد دعا النبي ﷺ بالبركة في أول النهار. اجعل نيتك أن تنفع نفسك وأهلك، وخذ بعد كل جلسة دقائق راحة أو ذكر.",
+  "focusAddTitle": "مهمة جديدة",
+  "focusTaskHint": "مثال: الدرس الأول فيزياء",
+  "focusMinutes": "مدة الجلسة",
+  "focusWhen": "متى؟",
+  "focusAnyTime": "أي وقت",
+  "focusAdd": "أضف مهمة",
+  "focusBeforeBody": "ابدأ باسم الله، وادعُ بدعاء موسى عليه السلام قبل أن تبدأ:",
+  "focusBismillah": "بسم الله، ابدأ",
+  "focusAfterBody": "احمد الله الذي أعانك، واختم جلستك بكفارة المجلس:",
+  "focusTakeBreak": "هاخد بريك",
+  "focusNextTask": "المهمة التالية",
+  "focusDoneEarly": "خلّصت",
+  "focusStop": "إيقاف",
+  "focusNow": "تعمل الآن على",
+  "focusStart": "ابدأ",
+  "focusDelete": "احذف",
+  "focusEmpty": "أضف مهام يومك، وحدد لكل مهمة مدتها ووقتها قبل الصلاة أو بعدها. كل مهمة تبدأ بذكر وتنتهي بذكر.",
+  "focusDoneNoticeTitle": "انتهت جلستك",
+  "breakTitle": "بريك خمس دقائق؟ تعالى نقرأ:",
+  "breakGo": "يلا",
+  "breakNo": "لا، شكرًا",
+  "breakSurahSub": "تأمل لطيف في بداية السورة وختامها.",
+  "breakDua": "دعاء من الأدعية المأثورة",
+  "breakDuaSub": "اختر دعاءً تحفظه اليوم.",
+  "focusMinutesN": "{n} دقيقة",
+  "@focusMinutesN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusBefore": "قبل {prayer}",
+  "@focusBefore": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusAfter": "بعد {prayer}",
+  "@focusAfter": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusBeforeTitle": "قبل «{task}»",
+  "@focusBeforeTitle": {
+    "placeholders": {
+      "task": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusWellDone": "أحسنت! أنجزت «{task}»",
+  "@focusWellDone": {
+    "placeholders": {
+      "task": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusToday": "أنجزت اليوم {done} من {all}",
+  "@focusToday": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "all": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusDoneNoticeBody": "أحسنت! خلّصت «{task}». ادخل وسجّلها وخد بريك.",
+  "@focusDoneNoticeBody": {
+    "placeholders": {
+      "task": {
+        "type": "Object"
+      }
+    }
+  },
+  "breakCompanion": "حكاية {name}",
+  "@breakCompanion": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "breakSurah": "سورة {name}",
+  "@breakSurah": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusPrayerStop": "حان وقت الصلاة، توقفت الجلسة. صلِّ ثم أكمل مهمتك، فهي باقية في قائمتك."
 }

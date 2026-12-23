@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:geolocator/geolocator.dart';
@@ -188,34 +189,50 @@ class WebNotificationService implements NotificationService {
     }
     if (remove.isEmpty && add.isEmpty) return _save(sent);
 
+    // The service takes a limited number of changes per call, so a full plan
+    // (prayers, companion, wird, habit) goes in several calls rather than
+    // having its tail silently cut off. Soonest first, so a cut never costs the
+    // next adhan.
+    add.sort((a, b) => a.at.compareTo(b.at));
+    const batch = 60;
+    var done = 0;
     try {
-      final response = await http
-          .post(
-            Uri.base.host.endsWith('vercel.app')
-                ? Uri.base.resolve('api/notices')
-                : Uri.parse('https://rakatain-website.vercel.app/api/notices'),
-            headers: const {'content-type': 'application/json'},
-            body: jsonEncode({
-              'subscription': subscription,
-              'remove': remove,
-              'add': [
-                for (final n in add)
-                  {'at': n.at.millisecondsSinceEpoch, 'title': n.title, 'body': n.body, 'route': n.payload ?? '/home'},
-              ],
-            }),
-          )
-          .timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200) throw StateError('${response.statusCode}');
-      final ids = ((jsonDecode(response.body) as Map<String, dynamic>)['ids'] as List).cast<String>();
-      for (final (i, n) in add.indexed) {
-        if (i < ids.length && ids[i].isNotEmpty) {
-          sent['${n.id}'] = {'k': _keyOf(n), 'o': ids[i], 'at': n.at.millisecondsSinceEpoch};
+      for (var i = 0; i < math.max(add.length, remove.length); i += batch) {
+        final part = add.skip(i).take(batch).toList();
+        final response = await http
+            .post(
+              Uri.base.host.endsWith('vercel.app')
+                  ? Uri.base.resolve('api/notices')
+                  : Uri.parse('https://rakatain-website.vercel.app/api/notices'),
+              headers: const {'content-type': 'application/json'},
+              body: jsonEncode({
+                'subscription': subscription,
+                'remove': remove.skip(i).take(batch).toList(),
+                'add': [
+                  for (final n in part)
+                    {
+                      'at': n.at.millisecondsSinceEpoch,
+                      'title': n.title,
+                      'body': n.body,
+                      'route': n.payload ?? '/home',
+                    },
+                ],
+              }),
+            )
+            .timeout(const Duration(seconds: 30));
+        if (response.statusCode != 200) throw StateError('${response.statusCode}');
+        final ids = ((jsonDecode(response.body) as Map<String, dynamic>)['ids'] as List).cast<String>();
+        for (final (j, n) in part.indexed) {
+          if (j < ids.length && ids[j].isNotEmpty) {
+            sent['${n.id}'] = {'k': _keyOf(n), 'o': ids[j], 'at': n.at.millisecondsSinceEpoch};
+          }
         }
+        done = i + batch;
+        _save(sent);
       }
-      _save(sent);
     } on Object {
-      // Offline or the service is down: try the same changes again later.
-      for (final n in add) {
+      // Offline or the service is down: try what was not sent again later.
+      for (final n in add.skip(done)) {
         _wanted.putIfAbsent(n.id, () => n);
       }
       _dropped.addAll(dropped.where((id) => !_wanted.containsKey(id)));

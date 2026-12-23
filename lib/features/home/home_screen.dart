@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -113,7 +114,10 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 child: AnimatedSwitcher(
                   duration: Motion.medium,
-                  transitionBuilder: (child, a) => RotationTransition(turns: a, child: FadeTransition(opacity: a, child: child)),
+                  transitionBuilder: (child, a) => RotationTransition(
+                    turns: a,
+                    child: FadeTransition(opacity: a, child: child),
+                  ),
                   child: Icon(
                     isNight(context) ? Ic.sunMedium : Ic.moon,
                     key: ValueKey(isNight(context)),
@@ -126,11 +130,7 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         Muted(
-          context.l.homeDate(
-            weekdayName(context, now),
-            toArabicDigits(hijri.day),
-            hijriMonth(context, hijri.month),
-          ),
+          context.l.homeDate(weekdayName(context, now), toArabicDigits(hijri.day), hijriMonth(context, hijri.month)),
           size: 10,
         ),
         Pressable(
@@ -138,7 +138,10 @@ class HomeScreen extends ConsumerWidget {
           child: ArchCard(
             child: Column(
               children: [
-                Text(context.l.nextPrayer, style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF))),
+                Text(
+                  context.l.nextPrayer,
+                  style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF)),
+                ),
                 SizedBox(height: 4.u),
                 PrayerCountdown(schedule: schedule, nameOf: (p) => prayerName(context, p)),
                 SizedBox(height: 4.u),
@@ -183,7 +186,12 @@ class HomeScreen extends ConsumerWidget {
             onTap: () => context.push('/excused'),
           ),
         if (away)
-          _Banner(icon: Ic.mapPin, title: context.l.travelTitle, sub: context.l.travelBanner, onTap: () => context.push('/travel')),
+          _Banner(
+            icon: Ic.mapPin,
+            title: context.l.travelTitle,
+            sub: context.l.travelBanner,
+            onTap: () => context.push('/travel'),
+          ),
         if (qada != null && qada.totalLeft > 0)
           _Banner(
             icon: Ic.calendarCheck,
@@ -208,7 +216,10 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 SizedBox(
                   width: 60.u,
-                  child: AppButton(context.l.start, onTap: () => step.route == '/mushaf' ? openWird(context, ref) : openRoute(context, step.route)),
+                  child: AppButton(
+                    context.l.start,
+                    onTap: () => step.route == '/mushaf' ? openWird(context, ref) : openRoute(context, step.route),
+                  ),
                 ),
               ],
             ),
@@ -217,59 +228,59 @@ class HomeScreen extends ConsumerWidget {
         if (intakeDue) Reveal(index: 1, child: _IntakeCard()),
         IntrinsicHeight(
           child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _Shortcut(
-                icon: Ic.bookOpen,
-                title: context.l.homeContinueQuran,
-                sub: position == null ? context.l.homeStartQuran : context.l.pageN(toArabicDigits(position['page']!)),
-                onTap: () => context.push('/mushaf'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Shortcut(
+                  icon: Ic.bookOpen,
+                  title: context.l.homeContinueQuran,
+                  sub: position == null ? context.l.homeStartQuran : context.l.pageN(toArabicDigits(position['page']!)),
+                  onTap: () => context.push('/mushaf'),
+                ),
               ),
-            ),
-            SizedBox(width: 8.u),
-            Expanded(
-              child: _Shortcut(
-                icon: Ic.sprout,
-                title: context.l.myHabit,
-                sub: habit == null ? context.l.homeNoHabit : context.l.dayOf40(habitDay),
-                onTap: () => context.go('/habit'),
+              SizedBox(width: 8.u),
+              Expanded(
+                child: _Shortcut(
+                  icon: Ic.sprout,
+                  title: context.l.myHabit,
+                  sub: habit == null ? context.l.homeNoHabit : context.l.dayOf40(habitDay),
+                  onTap: () => context.go('/habit'),
+                ),
               ),
-            ),
-          ],
+            ],
           ),
         ),
         IntrinsicHeight(
           child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: switch (DaypartMode.of(daypartOf(now))) {
-                // The tile follows the clock: sleep at night, a lighter mode by day.
-                final mode? => _SkyTile(
-                  image: mode.image,
-                  title: mode.title(context),
-                  sub: mode.sub(context),
-                  onTap: () => context.push('/mode/${mode.part}'),
-                ),
-                null => _SkyTile(
-                  image: Sky.night,
-                  title: context.l.sleepTitle,
-                  sub: context.l.homeBeforeSleep,
-                  onTap: () => context.push('/sleep'),
-                ),
-              },
-            ),
-            SizedBox(width: 8.u),
-            Expanded(
-              child: _Shortcut(
-                icon: Ic.heartHandshake,
-                title: context.l.homeDua,
-                sub: context.l.homeDuaSub,
-                onTap: () => context.push('/duas'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: switch (DaypartMode.of(daypartOf(now))) {
+                  // The tile follows the clock: sleep at night, a lighter mode by day.
+                  final mode? => _SkyTile(
+                    image: mode.image,
+                    title: mode.title(context),
+                    sub: mode.sub(context),
+                    onTap: () => context.push('/mode/${mode.part}'),
+                  ),
+                  null => _SkyTile(
+                    image: Sky.night,
+                    title: context.l.sleepTitle,
+                    sub: context.l.homeBeforeSleep,
+                    onTap: () => context.push('/sleep'),
+                  ),
+                },
               ),
-            ),
-          ],
+              SizedBox(width: 8.u),
+              Expanded(
+                child: _Shortcut(
+                  icon: Ic.heartHandshake,
+                  title: context.l.homeDua,
+                  sub: context.l.homeDuaSub,
+                  onTap: () => context.push('/duas'),
+                ),
+              ),
+            ],
           ),
         ),
         Pressable(
@@ -458,22 +469,37 @@ class _Shortcut extends StatelessWidget {
   );
 }
 
-/// One verse or sound hadith a day, walking the whole pool in order so a
-/// reader meets a new one every day for more than a year before any repeats.
+/// A number of this install's own, kept once made, so the day's message is
+/// drawn from an order no one else shares.
+final _readerSeedProvider = FutureProvider<int>((ref) async {
+  final store = ref.read(storeProvider);
+  final saved = int.tryParse(await store.setting('reader_seed') ?? '');
+  if (saved != null) return saved;
+  final seed = math.Random.secure().nextInt(1 << 30);
+  await store.setSetting('reader_seed', '$seed');
+  return seed;
+});
+
+/// One verse or sound hadith a day, walking the whole pool in an order shuffled
+/// for this reader, so two people rarely see the same message on the same day
+/// and no one meets a repeat for more than a year.
 class _TodayLine extends ConsumerWidget {
   const _TodayLine();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lines = ref.watch(dailyLinesProvider).valueOrNull;
-    if (lines == null || lines.isEmpty) return const SizedBox.shrink();
+    final seed = ref.watch(_readerSeedProvider).valueOrNull;
+    if (lines == null || lines.isEmpty || seed == null) return const SizedBox.shrink();
     final now = DateTime.now();
-    final line = lines[DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays % lines.length];
+    final order = [for (var i = 0; i < lines.length; i++) i]..shuffle(math.Random(seed));
+    final line = lines[order[DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays % lines.length]];
     final q = (line['q'] as List?)?.cast<int?>();
+    final name = ref.watch(activeProfileProvider).valueOrNull?.name?.trim().split(' ').first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionLabel(context.l.homeTodayLine),
+        SectionLabel(name == null || name.isEmpty ? context.l.homeTodayLine : context.l.homeTodayLineFor(name)),
         if (q == null)
           _ListenCard(
             tag: 'hadith:${line['h']}',

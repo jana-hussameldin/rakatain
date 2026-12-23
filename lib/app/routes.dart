@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rakatain/features/barakah/barakah_screen.dart';
 import 'package:rakatain/features/broadcast/admin_dashboard_screen.dart';
 import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/broadcast/curated_notices_screens.dart';
@@ -30,6 +31,7 @@ import 'package:rakatain/features/quran/player_screens.dart';
 import 'package:rakatain/features/quran/quran_index_screens.dart';
 import 'package:rakatain/features/rafiq/explain_screen.dart';
 import 'package:rakatain/features/rafiq/rafiq_screen.dart';
+import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/settings/settings_screens.dart';
 import 'package:rakatain/features/test/meaning_quiz.dart';
 import 'package:rakatain/features/tools/circle_screens.dart';
@@ -93,7 +95,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/alarm/verify', (s) => const AlarmVerifyScreen()),
   AppRoute('/alarm/after', (s) => const AlarmAfterScreen()),
   AppRoute('/alarm/buddy', (s) => const AlarmBuddyScreen()),
-  AppRoute('/qiyam', (s) => const QiyamWhyScreen()),
+  AppRoute('/qiyam', (s) => QiyamWhyScreen(rakaat: s.qi('rakaat'), verses: s.qi('verses'))),
   AppRoute('/qiyam/plan', (s) => const QiyamPlanScreen()),
   AppRoute('/qiyam/ring', (s) => QiyamRingScreen(alarmId: s.qi('id'))),
   AppRoute('/qibla', (s) => const QiblaScreen()),
@@ -187,6 +189,8 @@ final appRoutes = <AppRoute>[
   AppRoute('/rafiq/privacy', (s) => const RafiqPrivacyScreen()),
   AppRoute('/support', (s) => const SupportScreen()),
   AppRoute('/stories', (s) => const StoriesScreen()),
+  AppRoute('/sahaba', (s) => const SahabaScreen()),
+  AppRoute('/sahaba/:id', (s) => CompanionStoryScreen(id: s.p('id'))),
   AppRoute('/stories/:id', (s) => StoryScreen(id: s.p('id'))),
   AppRoute('/seerah', (s) => const SeerahScreen()),
   AppRoute('/sunnah', (s) => const SunnahScreen()),

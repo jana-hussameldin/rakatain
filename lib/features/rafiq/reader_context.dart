@@ -6,6 +6,7 @@ import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/hijri.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
+import 'package:rakatain/core/domain/qiyam_plan.dart';
 
 /// The reader's day as Rafiq knows it, read once from the encrypted database
 /// and kept until something in the store changes. Rebuilding this before every
@@ -27,6 +28,7 @@ class ReaderFacts {
     this.memorised = 0,
     this.adhkarToday = const {},
     this.lastRead,
+    this.qiyam,
   });
 
   /// The day the prayer log belongs to, so a session left open overnight does
@@ -56,6 +58,9 @@ class ReaderFacts {
 
   /// Where the reader stopped in the mushaf, as surah and ayah.
   final (int, int)? lastRead;
+
+  /// Where the reader stands with night prayer.
+  final QiyamStanding? qiyam;
 }
 
 const _trackedAdhkar = ['morning', 'evening', 'sleep', 'prayer'];
@@ -89,6 +94,12 @@ final readerFactsProvider = FutureProvider<ReaderFacts>((ref) async {
         if ((await store.adhkarCounts(category)).values.any((c) => c > 0)) category,
     };
     final position = await store.readPosition();
+    final month = now.subtract(const Duration(days: 30));
+    final qiyam = QiyamStanding.of(
+      now: now,
+      prayed: await store.eventsSince('qiyam', month),
+      visits: [for (final (at, _) in await store.eventsSince('qiyam_seen', month)) at],
+    );
     return ReaderFacts(
       day: day,
       name: profile?.name,
@@ -105,6 +116,7 @@ final readerFactsProvider = FutureProvider<ReaderFacts>((ref) async {
       memorised: memorised,
       adhkarToday: adhkar,
       lastRead: position == null ? null : (position['surah']! as int, position['ayah']! as int),
+      qiyam: qiyam,
     );
   } on Object {
     // Whatever could be gathered is enough; Rafiq still answers without it.
@@ -131,9 +143,18 @@ String describeReader(ReaderFacts facts, {required DateTime now, required Prayer
   final key = dateKey(now);
   final logs = facts.day == key ? facts.logs : const <String, PrayerState>{};
   final day = schedule.day(now);
-  final due = [for (final p in Prayer.values) if (!day.timeOf(p).isAfter(now)) p];
-  final logged = [for (final p in due) if (logs.containsKey('$key:${p.index}')) p.name];
-  final missing = [for (final p in due) if (!logs.containsKey('$key:${p.index}')) p.name];
+  final due = [
+    for (final p in Prayer.values)
+      if (!day.timeOf(p).isAfter(now)) p,
+  ];
+  final logged = [
+    for (final p in due)
+      if (logs.containsKey('$key:${p.index}')) p.name,
+  ];
+  final missing = [
+    for (final p in due)
+      if (!logs.containsKey('$key:${p.index}')) p.name,
+  ];
   final next = schedule.next(now);
   lines.add('prayers logged today: ${logged.isEmpty ? 'none yet' : logged.join(', ')}');
   if (missing.isNotEmpty) lines.add('prayers due but not logged yet: ${missing.join(', ')}');
@@ -147,15 +168,29 @@ String describeReader(ReaderFacts facts, {required DateTime now, required Prayer
   if (facts.reviews > 0) lines.add('memorisation reviews due today: ${facts.reviews}');
   if (facts.tadabbur != null) lines.add('daily reflection reached mushaf page ${facts.tadabbur} of 604');
   if (facts.day == key) {
-    final opened = [for (final a in _trackedAdhkar) if (facts.adhkarToday.contains(a)) a];
+    final opened = [
+      for (final a in _trackedAdhkar)
+        if (facts.adhkarToday.contains(a)) a,
+    ];
     lines.add('adhkar opened today: ${opened.isEmpty ? 'none yet' : opened.join(', ')}');
   }
-  if (facts.lastRead case (final surah, final ayah)) lines.add('last place read in the mushaf: surah $surah, ayah $ayah');
+  if (facts.lastRead case (final surah, final ayah))
+    lines.add('last place read in the mushaf: surah $surah, ayah $ayah');
   if (facts.memorised > 0) lines.add('verses memorised so far: ${facts.memorised}');
+  if (facts.qiyam case final q?) {
+    lines.add(switch (q.mood) {
+      QiyamMood.start => 'night prayer (qiyam): never marked yet',
+      QiyamMood.prayedLastNight => 'night prayer (qiyam): prayed last night, ${q.streak} nights in a row',
+      QiyamMood.meantToYesterday => 'night prayer (qiyam): opened the qiyam page yesterday but did not pray',
+      QiyamMood.slipped => 'night prayer (qiyam): last prayed ${q.daysSince} nights ago',
+      QiyamMood.away => 'night prayer (qiyam): has not prayed for ${q.daysSince} nights',
+    });
+  }
   if (facts.week case final w?) {
     lines.add(
       'last 7 days: ${w.onTime} prayers on time (fajr ${w.fajr}), ${w.pages} mushaf pages read, '
-      '${w.ayahs} verses learned, ${w.duas} duas read, app opened on ${w.opens} occasions',
+      '${w.ayahs} verses learned, ${w.duas} duas read, ${w.qiyam} nights of qiyam marked as prayed, '
+      'app opened on ${w.opens} occasions',
     );
     if (w.weekly.length == 4) lines.add('prayers logged per week, oldest to this week: ${w.weekly.join(', ')}');
   }

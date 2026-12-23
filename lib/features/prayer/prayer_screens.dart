@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/format.dart';
+import 'package:rakatain/core/platform/nearby_mosques.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/prayer/permissions_screen.dart';
@@ -124,12 +126,7 @@ class WorshipScreen extends ConsumerWidget {
             ],
           ),
         ),
-        AppButton(
-          context.l.qiblaOpen,
-          icon: Ic.compass,
-          tone: ButtonTone.soft,
-          onTap: () => context.push('/qibla'),
-        ),
+        AppButton(context.l.qiblaOpen, icon: Ic.compass, tone: ButtonTone.soft, onTap: () => context.push('/qibla')),
         SizedBox(height: 2.u),
         GridView.count(
           crossAxisCount: 2,
@@ -245,18 +242,17 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(end: dial ?? 0),
                       duration: const Duration(milliseconds: 240),
-                      builder:
-                          (context, value, _) => CustomPaint(
-                            painter: _CompassPainter(
-                              tone: context.tone,
-                              rotation: -value,
-                              bearing: bearing,
-                              north: context.l.dirN,
-                              east: context.l.dirE,
-                              south: context.l.dirS,
-                              west: context.l.dirW,
-                            ),
-                          ),
+                      builder: (context, value, _) => CustomPaint(
+                        painter: _CompassPainter(
+                          tone: context.tone,
+                          rotation: -value,
+                          bearing: bearing,
+                          north: context.l.dirN,
+                          east: context.l.dirE,
+                          south: context.l.dirS,
+                          west: context.l.dirW,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -367,19 +363,17 @@ class _CompassPainter extends CustomPainter {
     });
     canvas.save();
     canvas.rotate(_rad(bearing));
-    final needle =
-        Path()
-          ..moveTo(0, -r * 0.62)
-          ..lineTo(r * 0.07, 0)
-          ..lineTo(-r * 0.07, 0)
-          ..close();
+    final needle = Path()
+      ..moveTo(0, -r * 0.62)
+      ..lineTo(r * 0.07, 0)
+      ..lineTo(-r * 0.07, 0)
+      ..close();
     canvas.drawPath(needle, Paint()..color = tone.pine);
-    final tail =
-        Path()
-          ..moveTo(0, r * 0.24)
-          ..lineTo(r * 0.07, 0)
-          ..lineTo(-r * 0.07, 0)
-          ..close();
+    final tail = Path()
+      ..moveTo(0, r * 0.24)
+      ..lineTo(r * 0.07, 0)
+      ..lineTo(-r * 0.07, 0)
+      ..close();
     canvas.drawPath(tail, Paint()..color = tone.sand);
     final kaaba = Rect.fromCenter(center: Offset(0, -r * 0.74), width: r * 0.17, height: r * 0.17);
     canvas.drawRect(kaaba, Paint()..color = tone.ink);
@@ -518,8 +512,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
           ? context.l.prayerSavedOnTime(prayerName(context, current))
           : context.l.prayerSavedLate(prayerName(context, current)),
     );
-    if (current == Prayer.fajr && (await store.fajrCount()) % 3 == 0 && mounted)
-      context.push('/prayer/next-step');
+    if (current == Prayer.fajr && (await store.fajrCount()) % 3 == 0 && mounted) context.push('/prayer/next-step');
   }
 
   /// Marks only the prayers of today that have nothing recorded, so an excuse
@@ -551,8 +544,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
     var hardest = Prayer.fajr;
     var hardestDone = days + 1;
     for (final p in Prayer.values) {
-      final done =
-          logs.entries.where((e) => e.key.endsWith(':${p.index}') && e.value == PrayerState.onTime).length;
+      final done = logs.entries.where((e) => e.key.endsWith(':${p.index}') && e.value == PrayerState.onTime).length;
       if (done < hardestDone) {
         hardestDone = done;
         hardest = p;
@@ -562,10 +554,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
       title: context.l.prayerLogTitle,
       footer: Row(
         children: [
-          Expanded(
-            flex: 2,
-            child: AppButton(context.l.prayedNamed(prayerName(context, current)), onTap: _logCurrent),
-          ),
+          Expanded(flex: 2, child: AppButton(context.l.prayedNamed(prayerName(context, current)), onTap: _logCurrent)),
           SizedBox(width: 5.u),
           Expanded(
             child: AppButton(
@@ -602,9 +591,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
                       SizedBox(
                         width: 20.u,
                         child: Text(
-                          _range == 0
-                              ? weekdayName(context, d).replaceAll(RegExp('^\u0627\u0644'), '')
-                              : '${d.day}',
+                          _range == 0 ? weekdayName(context, d).replaceAll(RegExp('^\u0627\u0644'), '') : '${d.day}',
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.clip,
@@ -663,10 +650,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
                       child: AppButton(
                         context.l.tryIt,
                         tone: ButtonTone.soft,
-                        onTap:
-                            () => context.push(
-                              hardest == Prayer.fajr ? '/alarm/setup' : '/settings/notifications',
-                            ),
+                        onTap: () => context.push(hardest == Prayer.fajr ? '/alarm/setup' : '/settings/notifications'),
                       ),
                     ),
                   ],
@@ -714,7 +698,11 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(width: 7.u, height: 7.u, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
+      Container(
+        width: 7.u,
+        height: 7.u,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      ),
       SizedBox(width: 3.u),
       Flexible(child: Muted(label)),
     ],
@@ -746,6 +734,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       (p?.pages ?? 0, context.l.statPages),
       (p?.ayahs ?? 0, context.l.statAyahs),
       (p?.duas ?? 0, context.l.statDuas),
+      (p?.qiyam ?? 0, context.l.statQiyam),
       (p?.opens ?? 0, context.l.statOpens),
     ];
     final weekly = p?.weekly ?? const [0, 0, 0, 0];
@@ -753,11 +742,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     final fajr = p?.fajr ?? 0;
     return AppScreen(
       title: context.l.myProgress,
-      trailing: BarIcon(
-        Ic.listChecks,
-        label: context.l.achievements,
-        onTap: () => context.push('/achievements'),
-      ),
+      trailing: BarIcon(Ic.listChecks, label: context.l.achievements, onTap: () => context.push('/achievements')),
       children: [
         Segmented(
           items: [context.l.rangeWeek, context.l.rangeMonth, context.l.rangeYear],
@@ -802,15 +787,10 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   children: [
                     AnimatedValue(
                       value: value.toDouble(),
-                      builder:
-                          (context, v) => Text(
-                            '${v.round()}',
-                            style: TextStyle(
-                              fontSize: 16.u,
-                              fontWeight: FontWeight.w700,
-                              color: context.tone.pine,
-                            ),
-                          ),
+                      builder: (context, v) => Text(
+                        '${v.round()}',
+                        style: TextStyle(fontSize: 16.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+                      ),
                     ),
                     Muted(label, size: 8.4, center: true),
                   ],
@@ -853,11 +833,7 @@ class NextStepScreen extends ConsumerWidget {
         Reveal(child: Heading(context.l.fajrTimes(count), size: 16, center: true)),
         Reveal(
           index: 1,
-          child: Muted(
-            name == null ? context.l.notChance : context.l.notChanceNamed(name),
-            size: 11,
-            center: true,
-          ),
+          child: Muted(name == null ? context.l.notChance : context.l.notChanceNamed(name), size: 11, center: true),
         ),
         SizedBox(height: 12.u),
         Reveal(
@@ -901,10 +877,9 @@ class AchievementsScreen extends ConsumerWidget {
     final quran = ref.read(contentProvider).quran;
     final raw = e['ref'] as String?;
     final parts = raw?.split(':');
-    final ayah =
-        parts != null && parts.length == 2 && int.tryParse(parts[0]) != null
-            ? '${quran.surah(int.parse(parts[0])).name} ${parts[1]}'
-            : (raw ?? '');
+    final ayah = parts != null && parts.length == 2 && int.tryParse(parts[0]) != null
+        ? '${quran.surah(int.parse(parts[0])).name} ${parts[1]}'
+        : (raw ?? '');
     final amount = e['amount']! as int;
     return switch (e['kind']) {
       'ayah_learned' => context.l.evtLearned(ayah),
@@ -923,8 +898,9 @@ class AchievementsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final events =
-        (ref.watch(_todayEventsProvider).valueOrNull ?? const []).where((e) => e['kind'] != 'app_open').toList();
+    final events = (ref.watch(_todayEventsProvider).valueOrNull ?? const [])
+        .where((e) => e['kind'] != 'app_open')
+        .toList();
     final learned = ref.watch(_learnedProvider).valueOrNull ?? const <HifzItem>[];
     final quran = ref.watch(contentProvider).quran;
     final bySurah = <int, int>{};
@@ -1050,10 +1026,7 @@ class NafilaScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: _Fact(context.l.factWhen, n['when'] as String)),
-            if (until.isNotEmpty) ...[
-              SizedBox(width: 5.u),
-              Expanded(child: _Fact(context.l.factUntil, until)),
-            ],
+            if (until.isNotEmpty) ...[SizedBox(width: 5.u), Expanded(child: _Fact(context.l.factUntil, until))],
             SizedBox(width: 5.u),
             Expanded(child: _Fact(context.l.factAmount, n['amount'] as String)),
           ],
@@ -1105,31 +1078,30 @@ class FastingScreen extends ConsumerWidget {
     final planned = ref.watch(_fastPlanProvider).valueOrNull == dateKey(tomorrow);
     return AppScreen(
       title: context.l.fastingTitle,
-      footer:
-          planned
-              ? AppButton(
-                context.l.fastCancel,
-                tone: ButtonTone.outline,
-                onTap: () => ref.read(storeProvider).setSetting('fast_plan', null),
-              )
-              : AppButton(
-                context.l.fastTomorrow,
-                onTap: () async {
-                  final store = ref.read(storeProvider);
-                  final l = context.l;
-                  await store.setSetting('fast_plan', dateKey(tomorrow));
-                  await ref
-                      .read(alarmServiceProvider)
-                      .schedule(
-                        AlarmRequest(
-                          id: 2200,
-                          at: day.fajr.subtract(const Duration(minutes: 45)),
-                          title: l.noticeSuhoorTitle,
-                          body: l.noticeSuhoorBody,
-                        ),
-                      );
-                },
-              ),
+      footer: planned
+          ? AppButton(
+              context.l.fastCancel,
+              tone: ButtonTone.outline,
+              onTap: () => ref.read(storeProvider).setSetting('fast_plan', null),
+            )
+          : AppButton(
+              context.l.fastTomorrow,
+              onTap: () async {
+                final store = ref.read(storeProvider);
+                final l = context.l;
+                await store.setSetting('fast_plan', dateKey(tomorrow));
+                await ref
+                    .read(alarmServiceProvider)
+                    .schedule(
+                      AlarmRequest(
+                        id: 2200,
+                        at: day.fajr.subtract(const Duration(minutes: 45)),
+                        title: l.noticeSuhoorTitle,
+                        body: l.noticeSuhoorBody,
+                      ),
+                    );
+              },
+            ),
       children: [
         AppCard(
           child: Column(
@@ -1141,16 +1113,10 @@ class FastingScreen extends ConsumerWidget {
                     : context.l.tomorrowPlain(weekdayName(context, tomorrow)),
               ),
               Muted(
-                context.l.suhoorIftar(
-                  clock(day.fajr.subtract(const Duration(minutes: 45))),
-                  clock(day.maghrib),
-                ),
+                context.l.suhoorIftar(clock(day.fajr.subtract(const Duration(minutes: 45))), clock(day.maghrib)),
                 size: 10,
               ),
-              if (planned) ...[
-                SizedBox(height: 4.u),
-                Pill(context.l.fastPlanned, selected: true, icon: Ic.check),
-              ],
+              if (planned) ...[SizedBox(height: 4.u), Pill(context.l.fastPlanned, selected: true, icon: Ic.check)],
             ],
           ),
         ),
@@ -1253,9 +1219,60 @@ class WhereToPrayScreen extends ConsumerStatefulWidget {
 
 class _WhereToPrayScreenState extends ConsumerState<WhereToPrayScreen> {
   int _filter = 0;
+  GeoPoint? _point;
+  bool _fromSavedPlace = false;
+  bool _searching = true;
+  List<NearbyMosque>? _mosques;
+  late final Future<List<Map<String, dynamic>>> _community = ref
+      .read(accountServiceProvider)
+      .select('prayer_places', where: {'status': 'approved'}, limit: 60);
 
-  Future<List<Map<String, dynamic>>> _load() =>
-      ref.read(accountServiceProvider).select('prayer_places', where: {'status': 'approved'}, limit: 60);
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_locate());
+  }
+
+  /// Where the reader is now; the saved prayer-times place when the device
+  /// will not say.
+  Future<void> _locate() async {
+    setState(() {
+      _searching = true;
+      _mosques = null;
+    });
+    GeoPoint? point;
+    try {
+      point = await ref.read(locationServiceProvider).current().timeout(const Duration(seconds: 15));
+    } on Object {
+      point = null;
+    }
+    var saved = false;
+    if (point == null) {
+      point = (await ref.read(placeProvider.future))?.point;
+      saved = point != null;
+    }
+    if (!mounted) return;
+    if (point == null) {
+      setState(() => _searching = false);
+      return;
+    }
+    final found = await nearbyMosques(point);
+    if (!mounted) return;
+    setState(() {
+      _point = point;
+      _fromSavedPlace = saved;
+      _mosques = found;
+      _searching = false;
+    });
+  }
+
+  String _distance(BuildContext context, double meters) => meters < 1000
+      ? context.l.distanceMeters(toArabicDigits((meters / 10).round() * 10))
+      : context.l.distanceKm(toArabicDigits((meters / 100).round() / 10));
+
+  void _directions(GeoPoint p) => ref
+      .read(externalServiceProvider)
+      .open('https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}&travelmode=walking');
 
   Future<void> _suggest() async {
     final controller = TextEditingController();
@@ -1267,7 +1284,10 @@ class _WhereToPrayScreenState extends ConsumerState<WhereToPrayScreen> {
         children: [
           Heading(context.l.placeSuggest),
           SizedBox(height: 6.u),
-          TextField(controller: controller, decoration: InputDecoration(hintText: context.l.placeHint)),
+          TextField(
+            controller: controller,
+            decoration: InputDecoration(hintText: context.l.placeHint),
+          ),
           SizedBox(height: 6.u),
           AppButton(context.l.sendForReview, onTap: () => Navigator.pop(context, controller.text.trim())),
         ],
@@ -1281,34 +1301,93 @@ class _WhereToPrayScreenState extends ConsumerState<WhereToPrayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
+    final women = _filter == 2;
+    final mosques = [
+      for (final m in _mosques ?? const <NearbyMosque>[])
+        if (!women || m.women) m,
+    ];
     return AppScreen(
-      title: context.l.whereTitle,
-      footer: AppButton(context.l.placeSuggest, tone: ButtonTone.soft, onTap: _suggest),
+      title: l.whereTitle,
+      trailing: BarIcon(Ic.rotateCw, label: l.whereRefresh, onTap: _searching ? null : _locate),
+      footer: AppButton(l.placeSuggest, tone: ButtonTone.soft, onTap: _suggest),
       children: [
         Segmented(
-          items: [context.l.filterAll, context.l.filterMosques, context.l.filterWomen],
+          items: [l.filterAll, l.filterMosques, l.filterWomen],
           selected: _filter,
           onChanged: (v) => setState(() => _filter = v),
         ),
+        if (_searching)
+          Column(children: [const VerseLoader(), Muted(l.whereSearching, size: 9.5, center: true)])
+        else if (_point == null)
+          EmptyNote(l.whereNoLocation, icon: Ic.mapPinned)
+        else if (_mosques == null)
+          EmptyNote(l.whereOffline, icon: Ic.mapPinned)
+        else ...[
+          if (_fromSavedPlace) Muted(l.whereFromSaved, size: 9),
+          if (mosques.isEmpty)
+            EmptyNote(women ? l.whereNoWomen : l.whereNoneNear, icon: Ic.mapPinned)
+          else
+            for (final m in mosques.take(25))
+              AppCard(
+                onTap: () => _directions(m.point),
+                child: Row(
+                  children: [
+                    FeatureArt(Ic.mapPin, size: 9),
+                    SizedBox(width: 7.u),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Heading(m.name ?? l.mosqueUnnamed, size: 10.5),
+                          Muted(
+                            '${_distance(context, m.meters)} · '
+                            '${l.walkMinutes(toArabicDigits(math.max(1, (m.meters / 80).round())))}',
+                            size: 9,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Ic.chevronLeft, size: 12.u, color: context.tone.muted),
+                  ],
+                ),
+              ),
+          Muted(l.whereOsmCredit, size: 8.5),
+        ],
         FutureBuilder(
-          future: _load(),
+          future: _community,
           builder: (context, snap) {
             final kinds = const [null, 'mosque', 'women'];
-            final rows =
-                (snap.data ?? const [])
-                    .where((r) => kinds[_filter] == null || r['kind'] == kinds[_filter])
-                    .toList();
-            if (rows.isEmpty) return EmptyNote(context.l.placesEmpty, icon: Ic.mapPinned);
+            final rows = (snap.data ?? const [])
+                .where((r) => kinds[_filter] == null || r['kind'] == kinds[_filter])
+                .toList();
+            if (rows.isEmpty) return const SizedBox.shrink();
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                SectionLabel(l.whereCommunity),
                 for (final r in rows)
                   Padding(
                     padding: EdgeInsets.only(bottom: 5.u),
                     child: AppCard(
-                      onTap: () => ref.read(externalServiceProvider).open('geo:${r['lat']},${r['lng']}'),
+                      onTap: () => _directions(GeoPoint((r['lat'] as num).toDouble(), (r['lng'] as num).toDouble())),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [Heading(r['name'] as String), Muted(r['note'] as String? ?? '')],
+                        children: [
+                          Heading(r['name'] as String),
+                          if (_point != null)
+                            Muted(
+                              _distance(
+                                context,
+                                metersBetween(
+                                  _point!,
+                                  GeoPoint((r['lat'] as num).toDouble(), (r['lng'] as num).toDouble()),
+                                ),
+                              ),
+                              size: 9,
+                            ),
+                          if ((r['note'] as String? ?? '').isNotEmpty) Muted(r['note'] as String),
+                        ],
                       ),
                     ),
                   ),
@@ -1316,87 +1395,6 @@ class _WhereToPrayScreenState extends ConsumerState<WhereToPrayScreen> {
             );
           },
         ),
-      ],
-    );
-  }
-}
-
-/// Focus sessions that stop on their own at the next prayer.
-class BarakahScreen extends ConsumerStatefulWidget {
-  const BarakahScreen({super.key});
-
-  @override
-  ConsumerState<BarakahScreen> createState() => _BarakahScreenState();
-}
-
-class _BarakahScreenState extends ConsumerState<BarakahScreen> {
-  DateTime? _endsAt;
-  String _kind = '';
-
-  Future<void> _start(String kind) async {
-    final store = ref.read(storeProvider);
-    final next = ref.read(scheduleProvider).next(store.now).at;
-    final planned = store.now.add(const Duration(minutes: 25));
-    setState(() {
-      _kind = kind;
-      _endsAt = planned.isBefore(next) ? planned : next;
-    });
-    await store.logEvent('barakah', ref: kind);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final now = ref.watch(minuteProvider).valueOrNull ?? DateTime.now();
-    final next = ref.watch(scheduleProvider).next(now);
-    final remaining = _endsAt?.difference(now);
-    final active = remaining != null && !remaining.isNegative;
-    return AppScreen(
-      title: context.l.barakahTitle,
-      footer:
-          active
-              ? AppButton(
-                context.l.endSession,
-                tone: ButtonTone.outline,
-                onTap: () => setState(() => _endsAt = null),
-              )
-              : Row(
-                children: [
-                  Expanded(child: AppButton(context.l.sessionStudy, onTap: () => _start('study'))),
-                  SizedBox(width: 5.u),
-                  Expanded(
-                    child: AppButton(
-                      context.l.sessionWork,
-                      tone: ButtonTone.soft,
-                      onTap: () => _start('work'),
-                    ),
-                  ),
-                ],
-              ),
-      children: [
-        AppCard(
-          child: Column(
-            children: [
-              Muted(
-                active
-                    ? (_kind == 'study' ? context.l.sessionStudy : context.l.sessionWork)
-                    : context.l.sessionNone,
-                size: 10,
-              ),
-              Text(
-                active ? '${remaining.inMinutes}' : '25',
-                style: TextStyle(fontSize: 40.u, fontWeight: FontWeight.w700, color: context.tone.pine),
-              ),
-              Muted(context.l.minuteWord),
-            ],
-          ),
-        ),
-        Center(
-          child: Pill(
-            context.l.stopsAtPrayer(prayerName(context, next.prayer), clock(next.at)),
-            icon: Ic.bell,
-          ),
-        ),
-        Muted(context.l.barakahNote, center: true),
       ],
     );
   }

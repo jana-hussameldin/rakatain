@@ -28,3 +28,13 @@ String normalizeArabic(String input) {
 
 /// Uthmani spelling drops some alifs, so comparison also folds them away.
 String skeleton(String input) => normalizeArabic(input).replaceAll('\u0627', '');
+
+/// A count with its noun in the form Arabic gives it: [one] and [two] stand
+/// alone ("ركعة واحدة", "ركعتان"), 3 to 10 take the plural ("٤ ركعات") and
+/// from 11 the singular ("١١ ركعة").
+String counted(int n, {required String one, required String two, required String few, required String many}) {
+  if (n == 1) return one;
+  if (n == 2) return two;
+  final mod = n % 100;
+  return '${toArabicDigits(n)} ${mod >= 3 && mod <= 10 ? few : many}';
+}

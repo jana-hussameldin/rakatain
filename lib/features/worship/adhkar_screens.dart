@@ -304,67 +304,65 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
 
   /// Every dhikr with its Sunnah count and source, and the count to aim for.
   /// Picking a dhikr also sets its Sunnah count, which can then be changed.
-  Future<void> _pick(List<Json> phrases, Map<String, dynamic> prefs, int phrase, int target) => showAppSheet<void>(
-    context,
-    (sheet) {
-      final chosen = phrase;
-      var goal = target;
-      var goalPicked = false;
-      return StatefulBuilder(
-        builder: (sheet, setSheet) => ListView(
-          shrinkWrap: true,
-          children: [
-            Heading(sheet.l.tasbihPickDhikr, size: 12),
-            SizedBox(height: 6.u),
-            SectionLabel(sheet.l.tasbihCountLabel),
-            Wrap(
-              spacing: 5.u,
-              runSpacing: 5.u,
-              children: [
-                for (final n in _tasbihCounts)
-                  Pill(
-                    n == 0 ? sheet.l.freeCount : toArabicDigits(n),
-                    size: 11,
-                    selected: goal == n,
+  Future<void> _pick(List<Json> phrases, Map<String, dynamic> prefs, int phrase, int target) =>
+      showAppSheet<void>(context, (sheet) {
+        final chosen = phrase;
+        var goal = target;
+        var goalPicked = false;
+        return StatefulBuilder(
+          builder: (sheet, setSheet) => ListView(
+            shrinkWrap: true,
+            children: [
+              Heading(sheet.l.tasbihPickDhikr, size: 12),
+              SizedBox(height: 6.u),
+              SectionLabel(sheet.l.tasbihCountLabel),
+              Wrap(
+                spacing: 5.u,
+                runSpacing: 5.u,
+                children: [
+                  for (final n in _tasbihCounts)
+                    Pill(
+                      n == 0 ? sheet.l.freeCount : toArabicDigits(n),
+                      size: 11,
+                      selected: goal == n,
+                      onTap: () {
+                        setSheet(() {
+                          goal = n;
+                          goalPicked = true;
+                        });
+                        unawaited(_savePrefs(prefs, {'target': n}));
+                      },
+                    ),
+                ],
+              ),
+              SizedBox(height: 8.u),
+              for (final (i, p) in phrases.indexed)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 5.u),
+                  child: OptionTile(
+                    p['text'] as String,
+                    sub: [
+                      if ((p['count'] as int) > 0) sheet.l.tasbihTimes(toArabicDigits(p['count'] as int)),
+                      p['note'] as String,
+                      p['src'] as String,
+                    ].join(' · '),
+                    selected: i == chosen,
                     onTap: () {
-                      setSheet(() {
-                        goal = n;
-                        goalPicked = true;
+                      // A count picked in this sheet is kept; otherwise the
+                      // dhikr's own Sunnah count is used.
+                      unawaited(_savePrefs(prefs, {'phrase': i, 'target': goalPicked ? goal : p['count'] as int}));
+                      setState(() {
+                        _count = 0;
+                        _round = 1;
                       });
-                      unawaited(_savePrefs(prefs, {'target': n}));
+                      Navigator.pop(sheet);
                     },
                   ),
-              ],
-            ),
-            SizedBox(height: 8.u),
-            for (final (i, p) in phrases.indexed)
-              Padding(
-                padding: EdgeInsets.only(bottom: 5.u),
-                child: OptionTile(
-                  p['text'] as String,
-                  sub: [
-                    if ((p['count'] as int) > 0) sheet.l.tasbihTimes(toArabicDigits(p['count'] as int)),
-                    p['note'] as String,
-                    p['src'] as String,
-                  ].join(' · '),
-                  selected: i == chosen,
-                  onTap: () {
-                    // A count picked in this sheet is kept; otherwise the
-                    // dhikr's own Sunnah count is used.
-                    unawaited(_savePrefs(prefs, {'phrase': i, 'target': goalPicked ? goal : p['count'] as int}));
-                    setState(() {
-                      _count = 0;
-                      _round = 1;
-                    });
-                    Navigator.pop(sheet);
-                  },
                 ),
-              ),
-          ],
-        ),
-      );
-    },
-  );
+            ],
+          ),
+        );
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -373,7 +371,8 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
     final phrase = ((prefs['phrase'] as int?) ?? 0).clamp(0, phrases.isEmpty ? 0 : phrases.length - 1);
     final current = phrases.isEmpty ? null : phrases[phrase];
     final target = (prefs['target'] as int?) ?? 33;
-    final beads = prefs['form'] != 'counter';
+    final form = (prefs['form'] as String?) ?? 'beads';
+    final beads = form != 'counter';
     final color = _beadColors[prefs['color']] ?? _beadColors['amber']!;
     final text = current?['text'] as String? ?? '';
     return Scaffold(
@@ -401,10 +400,7 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                   size: 11,
                   onTap: phrases.isEmpty ? null : () => _pick(phrases, prefs, phrase, target),
                 ),
-                if (_short(text) != text) ...[
-                  SizedBox(height: 4.u),
-                  Body(text, size: 9.6, center: true),
-                ],
+                if (_short(text) != text) ...[SizedBox(height: 4.u), Body(text, size: 9.6, center: true)],
                 if (current != null) ...[
                   SizedBox(height: 3.u),
                   Muted(
@@ -420,22 +416,38 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                 Expanded(
                   child: beads
                       ? Padding(
-                        padding: EdgeInsets.symmetric(vertical: 4.u),
-                        child: ClipRect(
-                          child: AnimatedBuilder(
-                            animation: _slide,
-                            builder: (context, _) => CustomPaint(
-                              size: Size.infinite,
-                              painter: _BeadsPainter(
-                                color: color,
-                                line: context.tone.line,
-                                count: _count,
-                                phase: _slide.value,
+                          padding: EdgeInsets.symmetric(vertical: 4.u),
+                          child: ClipRect(
+                            child: AnimatedBuilder(
+                              animation: _slide,
+                              builder: (context, _) => CustomPaint(
+                                size: Size.infinite,
+                                painter: switch (form) {
+                                  'ring' => _RingPainter(
+                                    color: color,
+                                    line: context.tone.line,
+                                    count: _count,
+                                    phase: _slide.value,
+                                    size: target > 0 && target <= 33 ? target : 33,
+                                  ),
+                                  'fingers' => _FingersPainter(
+                                    color: color,
+                                    skin: context.tone.surface,
+                                    line: context.tone.line,
+                                    count: _count,
+                                    phase: _slide.value,
+                                  ),
+                                  _ => _BeadsPainter(
+                                    color: color,
+                                    line: context.tone.line,
+                                    count: _count,
+                                    phase: _slide.value,
+                                  ),
+                                },
                               ),
                             ),
                           ),
-                        ),
-                      )
+                        )
                       : const SizedBox.shrink(),
                 ),
                 SizedBox(height: 14.u),
@@ -451,7 +463,11 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                 if (target > 0) Muted(context.l.ofTotal(target), size: 10.5),
                 if (!beads) const Spacer(),
                 SizedBox(height: 8.u),
-                Muted(beads ? context.l.pullBead : context.l.tapAnywhere, center: true),
+                Muted(switch (form) {
+                  'beads' => context.l.pullBead,
+                  'fingers' => context.l.fingersHint,
+                  _ => context.l.tapAnywhere,
+                }, center: true),
                 SizedBox(height: 4.u),
                 Muted(context.l.sessionCount(_sessionTotal), center: true),
                 SizedBox(height: 8.u),
@@ -505,6 +521,168 @@ class _BeadsPainter extends CustomPainter {
   bool shouldRepaint(_BeadsPainter old) => old.phase != phase || old.color != color || old.count != count;
 }
 
+Shader _beadShader(Color color, Offset center, double r, {double light = 0}) => RadialGradient(
+  center: const Alignment(-0.35, -0.45),
+  colors: [
+    Color.lerp(color, Colors.white, 0.6 + light * 0.2)!,
+    Color.lerp(color, Colors.black, (0.1 - light * 0.1).clamp(0, 1))!,
+    Color.lerp(color, Colors.black, 0.45)!,
+  ],
+  stops: const [0, 0.55, 1],
+).createShader(Rect.fromCircle(center: center, radius: r));
+
+/// A whole misbaha seen from the side: the beads go round a tilted loop, the
+/// near ones larger and brighter, the far ones small and in shadow, with the
+/// tassel hanging below. Each count draws the loop one bead round.
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.color, required this.line, required this.count, required this.phase, required this.size});
+
+  final Color color;
+  final Color line;
+  final int count;
+  final double phase;
+  final int size;
+
+  @override
+  void paint(Canvas canvas, Size area) {
+    final center = Offset(area.width / 2, area.height * 0.42);
+    final rx = math.min(area.width * 0.4, area.height * 0.55);
+    final ry = rx * 0.42;
+    final r = math.max(6.0, math.min(rx * 2.6 / size, 16.u));
+    // The string; the beads are drawn over it, far ones first.
+    final string = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    canvas.drawOval(Rect.fromCenter(center: center, width: rx * 2, height: ry * 2), string);
+
+    final step = 2 * math.pi / size;
+    final turn = (count % size + phase) * step;
+    final beads = <(double, Offset, double)>[];
+    for (var i = 0; i < size; i++) {
+      final a = math.pi / 2 + i * step - turn;
+      final depth = math.sin(a);
+      final scale = 0.72 + 0.38 * (depth + 1) / 2;
+      beads.add((depth, center + Offset(math.cos(a) * rx, depth * ry), r * scale));
+    }
+    beads.sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (depth, at, radius) in beads) {
+      final shade = (1 - depth) / 2;
+      canvas.drawCircle(at.translate(0, radius * 0.35), radius * 0.95, Paint()..color = const Color(0x22000000));
+      canvas.drawCircle(
+        at,
+        radius,
+        Paint()..shader = _beadShader(Color.lerp(color, Colors.black, shade * 0.35)!, at, radius, light: 1 - shade),
+      );
+    }
+
+    // The separator and tassel at the front.
+    final front = center + Offset(0, ry);
+    final top = front.translate(0, r * 1.1);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: top.translate(0, r * 0.9), width: r * 1.3, height: r * 2.4),
+        Radius.circular(r),
+      ),
+      Paint()..shader = _beadShader(color, top.translate(0, r), r * 1.4),
+    );
+    final tassel = Paint()
+      ..color = Color.lerp(color, Colors.black, 0.2)!
+      ..strokeWidth = 1.4;
+    final start = top.translate(0, r * 2.2);
+    for (var i = -4; i <= 4; i++) {
+      canvas.drawLine(start, start.translate(i * r * 0.18, r * 3.6), tassel);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.phase != phase || old.count != count || old.color != color || old.size != size;
+}
+
+/// Counting on the right hand, as the Prophet ﷺ did: fifteen joints, three on
+/// each finger, lit one by one from the little finger to the thumb.
+class _FingersPainter extends CustomPainter {
+  _FingersPainter({
+    required this.color,
+    required this.skin,
+    required this.line,
+    required this.count,
+    required this.phase,
+  });
+
+  final Color color;
+  final Color skin;
+  final Color line;
+  final int count;
+  final double phase;
+
+  @override
+  void paint(Canvas canvas, Size area) {
+    final unit = math.min(area.width / 6.2, area.height / 7.4);
+    final origin = Offset(area.width / 2 - unit * 2.4, area.height * 0.96);
+    final palm = RRect.fromRectAndRadius(
+      Rect.fromLTWH(origin.dx, origin.dy - unit * 3.1, unit * 4.4, unit * 3.1),
+      Radius.circular(unit * 0.9),
+    );
+    final fill = Paint()..color = Color.lerp(skin, const Color(0xFFE8C9A8), 0.55)!;
+    final edge = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    canvas.drawRRect(palm.shift(const Offset(0, 4)), Paint()..color = const Color(0x1A000000));
+    canvas.drawRRect(palm, fill);
+    canvas.drawRRect(palm, edge);
+
+    // Little finger to index, then the thumb at an angle.
+    const lengths = [2.3, 2.9, 3.2, 2.9];
+    final joint = count % 15;
+    var n = 0;
+    for (var f = 0; f < 4; f++) {
+      final x = origin.dx + unit * (0.12 + f * 1.06);
+      final h = unit * lengths[f];
+      final base = origin.dy - unit * 3.0;
+      for (var s = 0; s < 3; s++) {
+        final segH = h / 3;
+        final rect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, base - segH * (s + 1), unit * 0.94, segH - 1.5),
+          Radius.circular(unit * (s == 2 ? 0.45 : 0.2)),
+        );
+        _segment(canvas, rect, n, joint, fill, edge);
+        n++;
+      }
+    }
+    canvas.save();
+    final thumbBase = Offset(origin.dx + unit * 4.25, origin.dy - unit * 1.7);
+    canvas.translate(thumbBase.dx, thumbBase.dy);
+    canvas.rotate(-0.75);
+    for (var s = 0; s < 3; s++) {
+      final segH = unit * 0.78;
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(-unit * 0.5, -segH * (s + 1), unit * 1.0, segH - 1.5),
+        Radius.circular(unit * (s == 2 ? 0.45 : 0.2)),
+      );
+      _segment(canvas, rect, n, joint, fill, edge);
+      n++;
+    }
+    canvas.restore();
+  }
+
+  void _segment(Canvas canvas, RRect rect, int index, int joint, Paint fill, Paint edge) {
+    canvas.drawRRect(rect, fill);
+    if (index < joint) {
+      canvas.drawRRect(rect.deflate(2), Paint()..color = color.withValues(alpha: 0.85));
+    } else if (index == joint) {
+      final glow = 0.35 + 0.5 * (1 - phase);
+      canvas.drawRRect(rect.deflate(2), Paint()..color = color.withValues(alpha: glow * 0.6));
+    }
+    canvas.drawRRect(rect, edge);
+  }
+
+  @override
+  bool shouldRepaint(_FingersPainter old) => old.phase != phase || old.count != count || old.color != color;
+}
+
 class TasbihStyleScreen extends ConsumerWidget {
   const TasbihStyleScreen({super.key});
 
@@ -525,10 +703,16 @@ class TasbihStyleScreen extends ConsumerWidget {
       children: [
         SectionLabel(context.l.formLabel),
         Segmented(
-          items: [context.l.formBeads, context.l.formCounter],
-          selected: prefs['form'] == 'counter' ? 1 : 0,
-          onChanged: (v) => set('form', v == 1 ? 'counter' : 'beads'),
+          items: [context.l.formBeads, context.l.formRing, context.l.formFingers, context.l.formCounter],
+          selected: switch (prefs['form']) {
+            'ring' => 1,
+            'fingers' => 2,
+            'counter' => 3,
+            _ => 0,
+          },
+          onChanged: (v) => set('form', const ['beads', 'ring', 'fingers', 'counter'][v]),
         ),
+        if (prefs['form'] == 'fingers') const HadithCard('aqdYamin', size: 11),
         SectionLabel(context.l.beadsLabel),
         Wrap(
           spacing: 8.u,
@@ -668,7 +852,9 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
                   ),
               if (duas.length > _firstSituations)
                 Pill(
-                  _allSituations ? context.l.duaFewer : context.l.duaMore(toArabicDigits(duas.length - _firstSituations)),
+                  _allSituations
+                      ? context.l.duaFewer
+                      : context.l.duaMore(toArabicDigits(duas.length - _firstSituations)),
                   size: 10.5,
                   onTap: () => setState(() => _allSituations = !_allSituations),
                 ),

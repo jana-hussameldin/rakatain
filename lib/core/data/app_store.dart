@@ -52,6 +52,7 @@ class ProgressSummary {
     required this.duas,
     required this.opens,
     required this.weekly,
+    this.qiyam = 0,
   });
   final int fajr;
   final int onTime;
@@ -60,6 +61,9 @@ class ProgressSummary {
   final int duas;
   final int opens;
   final List<int> weekly;
+
+  /// Nights marked as prayed.
+  final int qiyam;
 }
 
 class HifzItem {
@@ -205,8 +209,7 @@ class AppStore {
     final id = await setting('active_profile');
     final all = await profiles();
     if (all.isEmpty) return null;
-    return all.where((p) => p.id == id).firstOrNull ??
-        all.firstWhere((p) => !p.isChild, orElse: () => all.first);
+    return all.where((p) => p.id == id).firstOrNull ?? all.firstWhere((p) => !p.isChild, orElse: () => all.first);
   }
 
   Future<Profile?> adultProfile() async => (await profiles()).where((p) => !p.isChild).firstOrNull;
@@ -266,12 +269,7 @@ class AppStore {
   Future<void> updateChild(String id, {String? avatar, int? dailyLimit}) async {
     final rows = await _db.query('profiles', where: 'id = ?', args: [id], limit: 1);
     if (rows.isEmpty) return;
-    await _db.upsert('profiles', {
-      ...rows.first,
-      'avatar': ?avatar,
-      'daily_limit': ?dailyLimit,
-      'updated_at': _stamp,
-    });
+    await _db.upsert('profiles', {...rows.first, 'avatar': ?avatar, 'daily_limit': ?dailyLimit, 'updated_at': _stamp});
     onChanged?.call();
   }
 
@@ -317,12 +315,19 @@ class AppStore {
     return kind == null ? rows : rows.where((r) => r['kind'] == kind).toList();
   }
 
-  Future<int> eventTotal(String kind, DateTime since) async {
+  /// Every event of [kind] since [since], newest first, as (when, amount).
+  Future<List<(DateTime, int)>> eventsSince(String kind, DateTime since) async {
     final rows = await _db.query(
       'events',
       where: 'kind = ? AND at >= ?',
       args: [kind, since.millisecondsSinceEpoch],
+      orderBy: 'at DESC',
     );
+    return [for (final r in rows) (DateTime.fromMillisecondsSinceEpoch(r['at']! as int), r['amount']! as int)];
+  }
+
+  Future<int> eventTotal(String kind, DateTime since) async {
+    final rows = await _db.query('events', where: 'kind = ? AND at >= ?', args: [kind, since.millisecondsSinceEpoch]);
     return rows.fold<int>(0, (sum, r) => sum + (r['amount']! as int));
   }
 
@@ -353,6 +358,7 @@ class AppStore {
       duas: await eventTotal('dua_read', since),
       opens: await eventTotal('app_open', since),
       weekly: weekly,
+      qiyam: (await eventsSince('qiyam', since)).length,
     );
   }
 
@@ -389,36 +395,25 @@ class AppStore {
 
   // Prayer ---------------------------------------------------------------------
 
-  Future<void> logPrayer(String profileId, DateTime date, int prayer, PrayerState state) =>
-      _write('prayer_logs', {
-        'id': '$profileId:${dateKey(date)}:$prayer',
-        'profile_id': profileId,
-        'date': dateKey(date),
-        'prayer': prayer,
-        'state': state.name,
-      });
+  Future<void> logPrayer(String profileId, DateTime date, int prayer, PrayerState state) => _write('prayer_logs', {
+    'id': '$profileId:${dateKey(date)}:$prayer',
+    'profile_id': profileId,
+    'date': dateKey(date),
+    'prayer': prayer,
+    'state': state.name,
+  });
 
   Future<void> clearPrayer(String profileId, DateTime date, int prayer) =>
       _remove('prayer_logs', '$profileId:${dateKey(date)}:$prayer');
 
   Future<Map<String, PrayerState>> prayerLogs(DateTime from, DateTime to) async {
-    final rows = await _db.query(
-      'prayer_logs',
-      where: 'date >= ? AND date <= ?',
-      args: [dateKey(from), dateKey(to)],
-    );
-    return {
-      for (final r in rows) '${r['date']}:${r['prayer']}': PrayerState.values.byName(r['state']! as String),
-    };
+    final rows = await _db.query('prayer_logs', where: 'date >= ? AND date <= ?', args: [dateKey(from), dateKey(to)]);
+    return {for (final r in rows) '${r['date']}:${r['prayer']}': PrayerState.values.byName(r['state']! as String)};
   }
 
   /// Fajr prayers kept on time; the basis of the three-fajr step-up.
   Future<int> fajrCount() async {
-    final rows = await _db.query(
-      'prayer_logs',
-      where: 'prayer = ? AND state = ?',
-      args: [0, PrayerState.onTime.name],
-    );
+    final rows = await _db.query('prayer_logs', where: 'prayer = ? AND state = ?', args: [0, PrayerState.onTime.name]);
     return rows.length;
   }
 
@@ -446,10 +441,9 @@ class AppStore {
   Future<String?> note(int s, int a) async =>
       (await _db.query('notes', where: 'id = ?', args: ['$s:$a'], limit: 1)).firstOrNull?['body'] as String?;
 
-  Future<void> saveNote(int s, int a, String body) =>
-      body.trim().isEmpty
-          ? _remove('notes', '$s:$a')
-          : _write('notes', {'id': '$s:$a', 'surah': s, 'ayah': a, 'body': body.trim()});
+  Future<void> saveNote(int s, int a, String body) => body.trim().isEmpty
+      ? _remove('notes', '$s:$a')
+      : _write('notes', {'id': '$s:$a', 'surah': s, 'ayah': a, 'body': body.trim()});
 
   Future<List<DbRow>> notes() => _db.query('notes', orderBy: 'updated_at DESC');
 
@@ -463,12 +457,8 @@ class AppStore {
     );
   }
 
-  Future<void> startKhatma(int days) => _write('khatma_plans', {
-    'id': 'current',
-    'started_on': dateKey(now),
-    'total_days': days,
-    'pages_read': 0,
-  });
+  Future<void> startKhatma(int days) =>
+      _write('khatma_plans', {'id': 'current', 'started_on': dateKey(now), 'total_days': days, 'pages_read': 0});
 
   /// Pages turned in any reading session, for the progress screen.
   Future<void> logPagesRead(int pages) => logEvent('page_read', amount: pages);
@@ -485,7 +475,6 @@ class AppStore {
       'pages_read': page.clamp(0, plan.totalPages),
     });
   }
-
 
   // Memorization ------------------------------------------------------------------
 
@@ -559,12 +548,7 @@ class AppStore {
   );
 
   Future<HabitRun?> activeHabit({String kind = 'adult'}) async {
-    final rows = await _db.query(
-      'habit_runs',
-      where: 'state = ? AND kind = ?',
-      args: ['active', kind],
-      limit: 1,
-    );
+    final rows = await _db.query('habit_runs', where: 'state = ? AND kind = ?', args: ['active', kind], limit: 1);
     return rows.isEmpty ? null : _run(rows.first);
   }
 
@@ -642,13 +626,12 @@ class AppStore {
   // Adhkar ------------------------------------------------------------------
 
   Future<Map<String, int>> adhkarCounts(String category) async {
-    final r =
-        (await _db.query(
-          'adhkar_sessions',
-          where: 'id = ?',
-          args: ['$category:${dateKey(now)}'],
-          limit: 1,
-        )).firstOrNull;
+    final r = (await _db.query(
+      'adhkar_sessions',
+      where: 'id = ?',
+      args: ['$category:${dateKey(now)}'],
+      limit: 1,
+    )).firstOrNull;
     return r == null ? {} : (jsonDecode(r['counts']! as String) as Map<String, dynamic>).cast<String, int>();
   }
 
@@ -674,30 +657,20 @@ class AppStore {
   Future<void> wipeRepentance() => _remove('repentance_log', 'current');
 
   Future<List<DbRow>> kin() => _db.query('kin_contacts');
-  Future<void> addKin(String name, String? phone, int everyDays) => _write('kin_contacts', {
-    'id': newId(),
-    'name': name,
-    'phone': phone,
-    'every_days': everyDays,
-    'last_at': null,
-  });
+  Future<void> addKin(String name, String? phone, int everyDays) =>
+      _write('kin_contacts', {'id': newId(), 'name': name, 'phone': phone, 'every_days': everyDays, 'last_at': null});
   Future<void> markKinCalled(DbRow row) => _write('kin_contacts', {...row, 'last_at': _stamp});
 
-  Future<void> addKidStars(
-    String profileId,
-    String kind,
-    String? ref, {
-    int stars = 1,
-    String state = 'done',
-  }) => _write('kid_progress', {
-    'id': newId(),
-    'profile_id': profileId,
-    'kind': kind,
-    'ref': ref,
-    'stars': stars,
-    'state': state,
-    'at': _stamp,
-  });
+  Future<void> addKidStars(String profileId, String kind, String? ref, {int stars = 1, String state = 'done'}) =>
+      _write('kid_progress', {
+        'id': newId(),
+        'profile_id': profileId,
+        'kind': kind,
+        'ref': ref,
+        'stars': stars,
+        'state': state,
+        'at': _stamp,
+      });
   Future<List<DbRow>> kidProgress(String profileId) =>
       _db.query('kid_progress', where: 'profile_id = ?', args: [profileId], orderBy: 'at DESC');
   Future<void> setKidState(DbRow row, String state, {int? stars}) =>

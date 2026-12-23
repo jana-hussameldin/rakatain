@@ -56,6 +56,7 @@ class MoreScreen extends ConsumerWidget {
         (context.l.strengthsTitle, () => go('/strengths')),
         (context.l.peopleTitle, () => go('/people')),
         (context.l.storiesTitle, () => context.openWithIntro(ref, 'stories', '/stories')),
+        (context.l.sahabaTitle, () => go('/sahaba')),
         (context.l.seerahTitle, () => go('/seerah')),
         (context.l.fiqhTitle, () => go('/fiqh')),
         (context.l.dailyFiqhTitle, () => go('/daily-fiqh')),

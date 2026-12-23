@@ -260,7 +260,20 @@ final _peaceFormula = RegExp('(?:و?(?:عليه|عليها|عليهما|عليه
 String rafiqWithoutPeace(String text) => normalizeArabic(text).replaceAll(_peaceFormula, ' ');
 
 const _nameWords = {'اسم', 'اسمي', 'اسامي', 'اسما', 'نسمي', 'اسميه', 'اسميها', 'سمي', 'تسميه', 'نسميها', 'نسميه'};
-const _girlWords = {'بنت', 'بنتي', 'بنات', 'بناتي', 'بنوته', 'مولوده', 'بيبي', 'بنوتي', 'انثي', 'البنت', 'لبنتي', 'للبنات'};
+const _girlWords = {
+  'بنت',
+  'بنتي',
+  'بنات',
+  'بناتي',
+  'بنوته',
+  'مولوده',
+  'بيبي',
+  'بنوتي',
+  'انثي',
+  'البنت',
+  'لبنتي',
+  'للبنات',
+};
 const _boyWords = {'ولد', 'ابني', 'ولاد', 'اولاد', 'صبي', 'مولود', 'الولد', 'لابني', 'للاولاد'};
 
 /// Who a naming question is for: "اسمي بنتي إيه" asks for girls' names,
@@ -320,14 +333,28 @@ bool rafiqZakatRequest(String text) {
   return RegExp('(?:^| )[وب]?(?:ال)?[زذ]كاه').hasMatch(folded) || folded.contains('نصاب');
 }
 
-const _routineCues = ['روتين', 'ابدا يومي', 'ابدا اليوم', 'ابدا نهاري', 'ابدا صباحي', 'بدايه يومي', 'بدايه اليوم', 'يومي ازاي', 'ارتب يومي', 'انظم يومي', 'انهي يومي', 'اختم يومي'];
+const _routineCues = [
+  'روتين',
+  'ابدا يومي',
+  'ابدا اليوم',
+  'ابدا نهاري',
+  'ابدا صباحي',
+  'بدايه يومي',
+  'بدايه اليوم',
+  'يومي ازاي',
+  'ارتب يومي',
+  'انظم يومي',
+  'انهي يومي',
+  'اختم يومي',
+];
 const _nightCues = ['مسائي', 'ليلي', 'بالليل', 'النوم', 'انام', 'انهي', 'اختم', 'اخلص', 'المسا'];
 
 /// "أفضل روتين صباحي"، "أبدأ يومي إزاي": the morning or the night routine.
 String? rafiqRoutine(String text) {
   final folded = normalizeArabic(text);
   final words = folded.split(' ').toSet();
-  final starts = words.any(const {'ابدا', 'ابتدي', 'بدايه', 'اخلص', 'انهي', 'اختم'}.contains) &&
+  final starts =
+      words.any(const {'ابدا', 'ابتدي', 'بدايه', 'اخلص', 'انهي', 'اختم'}.contains) &&
       words.any(const {'يومي', 'اليوم', 'نهاري', 'صباحي', 'الصبح', 'يوم'}.contains);
   if (!starts && !_routineCues.any(folded.contains)) return null;
   return _nightCues.any(folded.contains) ? 'night' : 'morning';
@@ -341,7 +368,24 @@ bool rafiqAsksHow(String text) {
   return words.any(const {'كيف', 'ازاي', 'كيفيه', 'طريقه', 'خطوات', 'ازاى'}.contains);
 }
 
-const _detailWords = {'كام', 'عدد', 'ركعات', 'ركعه', 'اقرا', 'خطوات', 'صفه', 'طريقه', 'وقت', 'وقتها', 'امتي', 'اعمل', 'شروط', 'اقول', 'ايه', 'مده'};
+const _detailWords = {
+  'كام',
+  'عدد',
+  'ركعات',
+  'ركعه',
+  'اقرا',
+  'خطوات',
+  'صفه',
+  'طريقه',
+  'وقت',
+  'وقتها',
+  'امتي',
+  'اعمل',
+  'شروط',
+  'اقول',
+  'ايه',
+  'مده',
+};
 
 /// The worship guide a question asks for ("إزاي أصلي قيام الليل"، "كام ركعة
 /// الضحى"، "صلاة الاستخارة"): the entry whose cue is longest in the question,
@@ -350,7 +394,9 @@ Map<String, dynamic>? rafiqHowto(String text, List<Map<String, dynamic>> entries
   final folded = ' ${normalizeArabic(text)} ';
   final words = folded.trim().split(' ');
   // "دعاء السفر" asks for a dua, which the situation duas answer.
-  if (words.any(const {'دعاء', 'دعا', 'ادعيه', 'اذكار'}.contains) && !folded.contains('اذان') && !folded.contains('بعد الصلاه')) {
+  if (words.any(const {'دعاء', 'دعا', 'ادعيه', 'اذكار'}.contains) &&
+      !folded.contains('اذان') &&
+      !folded.contains('بعد الصلاه')) {
     return null;
   }
   final asks = rafiqAsksHow(text) || words.any(_detailWords.contains) || words.length <= 3;
@@ -376,4 +422,96 @@ Map<String, dynamic>? rafiqHowto(String text, List<Map<String, dynamic>> entries
     }
   }
   return best;
+}
+
+const _missedPoint = [
+  'مش ده قصدي',
+  'مش دا قصدي',
+  'مش دى قصدي',
+  'مش دي قصدي',
+  'مش قصدي',
+  'ليس هذا قصدي',
+  'ليس قصدي',
+  'لم اقصد',
+  'ماقصدتش',
+  'مقصدتش',
+  'مش ده اللي اقصده',
+  'مش دا اللي اقصده',
+  'مش ده اللي سالت عليه',
+  'مش دا اللي سالت عليه',
+  'مش دي الاجابه',
+  'الاجابه غلط',
+  'اجابه غلط',
+  'اجابتك غلط',
+  'رد غلط',
+  'مش كده',
+  'لا مش كده',
+  'غلط يا رفيق',
+];
+
+/// "That is not what I meant": the last answer missed, so the next one must
+/// differ rather than repeat it.
+bool rafiqMissedPoint(String text) {
+  final t = normalizeArabic(text);
+  if (t.split(' ').length > 9) return false;
+  return _missedPoint.any((p) => t.contains(normalizeArabic(p)));
+}
+
+const _qiyamWords = [
+  'قيام الليل',
+  'قيام الليله',
+  'اقوم الليل',
+  'نقوم الليل',
+  'يقوم الليل',
+  'التهجد',
+  'اتهجد',
+  'القيام',
+  'الوتر',
+];
+
+const _numberWords = {
+  'ركعه': 1,
+  'ركعتين': 2,
+  'ركعتان': 2,
+  'عشر': 10,
+  'عشره': 10,
+  'مية': 100,
+  'ميه': 100,
+  'مائه': 100,
+  'مايه': 100,
+  'مئه': 100,
+  'خمسميه': 500,
+  'خمسمائه': 500,
+  'خمسمايه': 500,
+  'خمسمية': 500,
+  'الف': 1000,
+};
+
+/// A question about tonight's night prayer, with the rak'ahs and verses it
+/// names, if any: "عايز اقوم الليل بالف اية", "قيام الليل ٨ ركعات".
+({int? rakaat, int? verses})? rafiqQiyamAsk(String text) {
+  final latin = text.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x0660}');
+  final t = normalizeArabic(latin);
+  if (!_qiyamWords.any((w) => t.contains(normalizeArabic(w)))) return null;
+  int? rakaat;
+  int? verses;
+  final words = t.split(' ');
+  for (var i = 0; i < words.length; i++) {
+    final w = words[i];
+    final next = i + 1 < words.length ? words[i + 1] : '';
+    final digits = int.tryParse(w.startsWith('ب') ? w.substring(1) : w);
+    final named = _numberWords[w.startsWith('ب') && _numberWords.containsKey(w.substring(1)) ? w.substring(1) : w];
+    if (w.contains('ركع') && named != null) {
+      rakaat = named;
+      continue;
+    }
+    final n = digits ?? named;
+    if (n == null) continue;
+    if (next.contains('ركع')) {
+      rakaat = n;
+    } else if (next.startsWith('اي') || next.startsWith('آي') || next.contains('ايات')) {
+      verses = n;
+    }
+  }
+  return (rakaat: rakaat, verses: verses);
 }

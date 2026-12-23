@@ -6,7 +6,13 @@ Set<String> stems(String text) => {for (final w in normalizeArabic(text).split('
 
 void main() {
   test('study and exam requests reach the study duas', () {
-    for (final text in ['دعاء للمذاكره', 'دعاء المذاكرة', 'ادعيه الامتحان', 'أذكار قبل الاختبار', 'دعاء الحفظ والفهم']) {
+    for (final text in [
+      'دعاء للمذاكره',
+      'دعاء المذاكرة',
+      'ادعيه الامتحان',
+      'أذكار قبل الاختبار',
+      'دعاء الحفظ والفهم',
+    ]) {
       final words = normalizeArabic(text).split(' ');
       expect(words.any(rafiqDuaRequest.contains), isTrue, reason: text);
       expect(stems(text).any(rafiqStudyWords.contains), isTrue, reason: text);

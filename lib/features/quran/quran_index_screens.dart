@@ -79,7 +79,10 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
                       children: [
                         Heading(context.l.continueReading),
                         Muted(
-                          context.l.surahPage(quran.surah(position['surah']! as int).name, toArabicDigits(position['page']!)),
+                          context.l.surahPage(
+                            quran.surah(position['surah']! as int).name,
+                            toArabicDigits(position['page']!),
+                          ),
                         ),
                       ],
                     ),
@@ -119,10 +122,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
         AppCard(
           onTap: () => context.push('/mushaf?surah=${h.position.surah}&ayah=${h.position.ayah}&visit=1'),
           child: Column(
-            children: [
-              QuranText(h.text, size: 11),
-              RefLine(context.ayahLabel(h.position.surah, h.position.ayah)),
-            ],
+            children: [QuranText(h.text, size: 11), RefLine(context.ayahLabel(h.position.surah, h.position.ayah))],
           ),
         ),
     ];
@@ -246,9 +246,9 @@ class CollectionScreen extends ConsumerWidget {
                         (item['src'] as List).isEmpty
                             ? item['count'] as String
                             : context.l.countCited(
-                              item['count'] as String,
-                              context.citation((item['src'] as List).cast<String>()),
-                            ),
+                                item['count'] as String,
+                                context.citation((item['src'] as List).cast<String>()),
+                              ),
                       ),
                     ],
                   ),
@@ -323,12 +323,7 @@ class SurahStoryScreen extends ConsumerWidget {
             ),
           ),
           SizedBox(width: 5.u),
-          Expanded(
-            child: AppButton(
-              context.l.memorizeIt,
-              onTap: () => context.push('/hifz/ayah?surah=$surah&ayah=1'),
-            ),
-          ),
+          Expanded(child: AppButton(context.l.memorizeIt, onTap: () => context.push('/hifz/ayah?surah=$surah&ayah=1'))),
         ],
       ),
       children: [
@@ -346,18 +341,19 @@ class SurahStoryScreen extends ConsumerWidget {
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Heading(context.l.surahAbout), SizedBox(height: 3.u), Body(facts['theme'] as String, size: 10.5)],
+            children: [
+              Heading(context.l.surahAbout),
+              SizedBox(height: 3.u),
+              Body(facts['theme'] as String, size: 10.5),
+            ],
           ),
         ),
+        if (facts['touch'] case final Json touch) _SurahTouch(surah: surah, count: info.count, touch: touch),
         if (firstMeaning != null)
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Heading(context.l.startsWith),
-                Body(firstMeaning, size: 10),
-                Muted(context.l.tafsirMuyassar),
-              ],
+              children: [Heading(context.l.startsWith), Body(firstMeaning, size: 10), Muted(context.l.tafsirMuyassar)],
             ),
           ),
         if (notices.isNotEmpty || refrain != null)
@@ -366,7 +362,11 @@ class SurahStoryScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Heading(context.l.surahNotice),
-                for (final n in notices) Padding(padding: EdgeInsets.only(top: 4.u), child: n),
+                for (final n in notices)
+                  Padding(
+                    padding: EdgeInsets.only(top: 4.u),
+                    child: n,
+                  ),
                 if (refrain != null) ...[
                   SizedBox(height: 5.u),
                   Body(context.l.surahRefrain(toArabicDigits(refrain['times'] as int)), size: 10),
@@ -394,6 +394,45 @@ class SurahStoryScreen extends ConsumerWidget {
           ),
         AyahCard(surah: surah, ayah: 1, mark: true),
       ],
+    );
+  }
+}
+
+/// A gentle reflection on how the surah opens and how it closes (or a verse
+/// at its heart), with both passages from the mushaf beside it.
+class _SurahTouch extends StatelessWidget {
+  const _SurahTouch({required this.surah, required this.count, required this.touch});
+
+  final int surah;
+  final int count;
+  final Json touch;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = (touch['open'] as List).cast<int>();
+    final close = (touch['close'] as List).cast<int>();
+    final ends = close[1] == count;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(context.l.surahTouchTitle),
+          SizedBox(height: 4.u),
+          Body(touch['text'] as String, size: 10.5),
+          SizedBox(height: 8.u),
+          Muted(context.l.surahOpensWith, size: 9),
+          SizedBox(height: 3.u),
+          AyahCard(surah: surah, ayah: open[0], to: open[1] == open[0] ? null : open[1], size: 12),
+          if (close[0] > open[1]) ...[
+            SizedBox(height: 6.u),
+            Muted(ends ? context.l.surahClosesWith : context.l.surahHeartOf, size: 9),
+            SizedBox(height: 3.u),
+            AyahCard(surah: surah, ayah: close[0], to: close[1] == close[0] ? null : close[1], size: 12),
+          ],
+          SizedBox(height: 4.u),
+          Muted(context.l.surahTouchNote, size: 8.5),
+        ],
+      ),
     );
   }
 }

@@ -101,4 +101,18 @@ void main() {
       }
     }
   });
+
+  test('night prayer questions name the rakahs and verses asked for', () {
+    expect(rafiqQiyamAsk('عايز اقوم الليل بالف اية'), (rakaat: null, verses: 1000));
+    expect(rafiqQiyamAsk('قيام الليل ٨ ركعات و ١٠٠ آية'), (rakaat: 8, verses: 100));
+    expect(rafiqQiyamAsk('اقوم الليل ركعتين'), (rakaat: 2, verses: null));
+    expect(rafiqQiyamAsk('اشرحلي الوتر'), (rakaat: null, verses: null));
+    expect(rafiqQiyamAsk('ما معنى الرحمن'), isNull);
+  });
+
+  test('"not what I meant" is told from a new question', () {
+    expect(rafiqMissedPoint('مش ده قصدي'), isTrue);
+    expect(rafiqMissedPoint('لا مش كده يا رفيق'), isTrue);
+    expect(rafiqMissedPoint('ما هو فضل قيام الليل'), isFalse);
+  });
 }

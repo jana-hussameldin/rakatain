@@ -40,11 +40,8 @@ void main() {
     isha: DateTime(date.year, date.month, date.day, 18, 20),
   );
 
-  List<CompanionNotice> plan(DateTime date, {List<String> duas = const []}) => planner.day(
-    cairo(date),
-    nightThird: DateTime(date.year, date.month, date.day + 1, 1, 30),
-    duas: duas,
-  );
+  List<CompanionNotice> plan(DateTime date, {List<String> duas = const []}) =>
+      planner.day(cairo(date), nightThird: DateTime(date.year, date.month, date.day + 1, 1, 30), duas: duas);
 
   test('every content line resolves its placeholders and every hadith it cites exists', () {
     for (var d = 0; d < 21; d++) {
@@ -68,7 +65,17 @@ void main() {
 
   test('a weekday is spread through the day, never more than about four hours apart while awake', () {
     final day = plan(DateTime(2026, 12, 7));
-    expect(day.map((n) => n.slot).toList(), ['morning', 'dhikr', 'surah', 'salawatDaily', 'evening', 'hadith', 'mulk', 'sleep', 'night']);
+    expect(day.map((n) => n.slot).toList(), [
+      'morning',
+      'dhikr',
+      'surah',
+      'salawatDaily',
+      'evening',
+      'hadith',
+      'mulk',
+      'sleep',
+      'night',
+    ]);
     final mulk = day.firstWhere((n) => n.slot == 'mulk');
     expect(mulk.route, '/mushaf?surah=67&visit=1');
     expect(mulk.at.isBefore(day.firstWhere((n) => n.slot == 'sleep').at), isTrue);
@@ -148,7 +155,10 @@ void main() {
       expect(RegExp(r'\(مسلم \d+\)').hasMatch(body), isTrue, reason: body);
     }
     for (var p = 0; p < 20; p++) {
-      for (final duas in [const <String>[], const ['اللهم اشفِ أبي']]) {
+      for (final duas in [
+        const <String>[],
+        const ['اللهم اشفِ أبي'],
+      ]) {
         final body = planner.adhanBody(date.add(Duration(days: p)), p % 5, duas);
         if (body.replaceAll(RegExp('[\u064B-\u0652]'), '').contains('لا يرد')) expect(body, contains('أبو داود 521'));
       }
@@ -228,7 +238,11 @@ void main() {
       for (final notice in plan(date).where((n) => n.slot == 'occasion')) {
         seen.add(notice.title.contains('هلال') ? 'crescent' : notice.title);
         expect(notice.body.contains('{') || notice.title.contains('{'), isFalse, reason: notice.body);
-        expect(RegExp(r'\((?:البخاري|مسلم|الترمذي|البقرة|التوبة) ').hasMatch(notice.body) || notice.title.contains('أضحى'), isTrue, reason: notice.body);
+        expect(
+          RegExp(r'\((?:البخاري|مسلم|الترمذي|البقرة|التوبة) ').hasMatch(notice.body) || notice.title.contains('أضحى'),
+          isTrue,
+          reason: notice.body,
+        );
         expect(notice.at.isAfter(times.fajr), isTrue);
       }
     }
@@ -243,7 +257,8 @@ void main() {
     for (var d = 0; d < 400; d++) {
       final date = DateTime(2026, 12, 1).add(Duration(days: d));
       final tomorrow = HijriDate.fromGregorian(date.add(const Duration(days: 1)));
-      final forbidden = tomorrow.month == 9 ||
+      final forbidden =
+          tomorrow.month == 9 ||
           (tomorrow.month == 10 && tomorrow.day == 1) ||
           (tomorrow.month == 12 && tomorrow.day >= 10 && tomorrow.day <= 13);
       if (!forbidden) continue;
@@ -270,7 +285,11 @@ void main() {
     expect(verses.map((v) => '${v[0]}:${v[1]}').toSet().length, verses.length);
     expect(hadith.map((h) => h['text']).toSet().length, hadith.length);
     for (final h in hadith) {
-      expect(RegExp(r'^(البخاري \d+|مسلم \d+|متفق عليه|البخاري|مسلم)$').hasMatch(h['src'] as String), isTrue, reason: '$h');
+      expect(
+        RegExp(r'^(البخاري \d+|مسلم \d+|متفق عليه|البخاري|مسلم)$').hasMatch(h['src'] as String),
+        isTrue,
+        reason: '$h',
+      );
     }
     final bodies = <String>{};
     for (var n = 0; n < 400; n++) {
@@ -291,7 +310,16 @@ void main() {
   test('the web reminders carry the same verified content', () {
     final nudges = jsonDecode(readText('supabase/functions/push-nudge/nudges.json')) as Map<String, dynamic>;
     final slots = (nudges['slots'] as List).cast<Map<String, dynamic>>();
-    expect(slots.map((s) => s['id']).toList(), ['qiyam', 'morning', 'dhikr', 'surah', 'evening', 'hadith', 'mulk', 'sleep']);
+    expect(slots.map((s) => s['id']).toList(), [
+      'qiyam',
+      'morning',
+      'dhikr',
+      'surah',
+      'evening',
+      'hadith',
+      'mulk',
+      'sleep',
+    ]);
     expect(slots.first['days'], [5]);
     for (final slot in slots) {
       expect((slot['messages'] as List).isNotEmpty, isTrue);
