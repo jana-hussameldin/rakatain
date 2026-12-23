@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/library/verse_screens.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/quran/quran_index_screens.dart';
 import 'package:rakatain/features/rafiq/rafiq_stream.dart';
 
 /// A hadith explained on a page of its own: the text and its source at the
@@ -131,12 +135,126 @@ class _HadithExplainScreenState extends ConsumerState<HadithExplainScreen> {
         AppCard(child: Body(_answer, size: 10.5)),
       if (!_waiting && !_failed) ...[
         Muted(context.l.explainNote, size: 8.8, center: true),
-        AppButton(
-          context.l.rafiqAskMore,
-          tone: ButtonTone.soft,
-          onTap: () => context.push('/rafiq'),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                context.l.shareHadith,
+                icon: Ic.share2,
+                tone: ButtonTone.soft,
+                onTap: () => shareStory(context, text: widget.text, reference: widget.citation, quran: false),
+              ),
+            ),
+            SizedBox(width: 6.u),
+            Expanded(
+              child: AppButton(
+                context.l.shareWithExplanation,
+                onTap: () => ref
+                    .read(externalServiceProvider)
+                    .share(
+                      '«${widget.text}»\n${widget.citation}\n\n${context.l.explanationLabel}:\n$_answer\n\n'
+                      '${context.l.sharedFromApp}',
+                    ),
+              ),
+            ),
+          ],
         ),
+        AppButton(context.l.rafiqAskMore, tone: ButtonTone.soft, onTap: () => context.push('/rafiq')),
       ],
     ],
   );
+}
+
+/// A verse on a page of its own: the verse, its meaning from al-Muyassar, a
+/// reflection on its surah, and its story when it belongs to one. It can be
+/// shared alone or with its meaning.
+class VerseMeaningScreen extends ConsumerWidget {
+  const VerseMeaningScreen({required this.surah, required this.ayah, super.key});
+
+  final int surah;
+  final int ayah;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final quran = ref.watch(contentProvider).quran;
+    final info = quran.surah(surah);
+    final tafsir = ref.watch(tafsirProvider(surah)).valueOrNull?[ayah];
+    final facts = ref.watch(surahFactsProvider).valueOrNull?[surah - 1];
+    final touch = facts?['touch'] as Map<String, dynamic>?;
+    final story = ref.watch(contentProvider).stories.where((s) {
+      return (s['refs'] as List).cast<List<dynamic>>().any(
+        (r) => r[0] == surah && (r[1] as int) <= ayah && ayah <= (r[2] as int),
+      );
+    }).firstOrNull;
+    final text = forSystemFont(quran.ayah(surah, ayah));
+    final reference = context.ayahLabel(surah, ayah);
+
+    return AppScreen(
+      title: l.verseMeaningTitle,
+      footer: Row(
+        children: [
+          Expanded(
+            child: AppButton(
+              l.shareVerse,
+              icon: Ic.share2,
+              tone: ButtonTone.soft,
+              onTap: () => shareStory(context, text: text, reference: reference),
+            ),
+          ),
+          SizedBox(width: 6.u),
+          Expanded(
+            child: AppButton(
+              l.shareWithMeaning,
+              onTap: tafsir == null
+                  ? null
+                  : () => ref
+                        .read(externalServiceProvider)
+                        .share(
+                          '﴿$text﴾\n$reference\n\n${l.meaningLabel}: $tafsir\n(${l.tafsirMuyassar})\n\n${l.sharedFromApp}',
+                        ),
+            ),
+          ),
+        ],
+      ),
+      children: [
+        AyahCard(surah: surah, ayah: ayah, size: 14),
+        SectionLabel(l.meaningLabel),
+        if (tafsir == null)
+          const VerseLoader()
+        else
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Body(tafsir, size: 10.5),
+                SizedBox(height: 3.u),
+                Muted(l.tafsirMuyassar, size: 8.8),
+              ],
+            ),
+          ),
+        if (touch != null) ...[
+          SectionLabel(l.surahTouchTitle),
+          AppCard(child: Body(touch['text'] as String, size: 10.5)),
+        ],
+        if (story != null)
+          AppButton(
+            l.verseStory(story['title'] as String),
+            tone: ButtonTone.soft,
+            icon: Ic.bookOpen,
+            onTap: () => context.push('/stories/${story['key']}'),
+          ),
+        AppButton(
+          l.surahStoryOf(info.name),
+          tone: ButtonTone.outline,
+          onTap: () => context.push('/surah-story/$surah'),
+        ),
+        AppButton(
+          l.rafiqAskMore,
+          tone: ButtonTone.text,
+          onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(l.askAboutVerse(reference))}'),
+        ),
+      ],
+    );
+  }
 }

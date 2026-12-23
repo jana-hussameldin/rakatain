@@ -503,6 +503,12 @@ class _TodayLine extends ConsumerWidget {
         if (q == null)
           _ListenCard(
             tag: 'hadith:${line['h']}',
+            onOpen: () {
+              final h = ref.read(contentProvider).hadith[line['h']]!;
+              context.push(
+                Uri(path: '/explain/hadith', queryParameters: {'src': h.sources.first, 'text': h.text}).toString(),
+              );
+            },
             onShare: () {
               final h = ref.read(contentProvider).hadith[line['h']]!;
               shareStory(context, text: h.text, reference: h.sources.first, quran: false);
@@ -514,6 +520,7 @@ class _TodayLine extends ConsumerWidget {
         else
           _ListenCard(
             tag: '${q[0]}:${q[1]}',
+            onOpen: () => context.push('/explain/ayah?s=${q[0]}&a=${q[1]}'),
             onShare: () => shareStory(
               context,
               text: ref.read(contentProvider).quran.slice(q[0]!, q[1]!, q[2] ?? 0, q.length > 3 ? q[3] : null),
@@ -553,6 +560,7 @@ class _ListenCard extends ConsumerStatefulWidget {
     required this.onListen,
     required this.onStop,
     required this.onShare,
+    required this.onOpen,
     required this.child,
     this.whileListening,
   });
@@ -562,6 +570,9 @@ class _ListenCard extends ConsumerStatefulWidget {
   final Future<void> Function() onListen;
   final Future<void> Function() onStop;
   final VoidCallback onShare;
+
+  /// Opens the line's own page: its meaning, explanation and story.
+  final VoidCallback onOpen;
   final Widget child;
 
   /// Shown in place of [child] once listening starts, when what is heard is
@@ -602,7 +613,7 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
         final playing = verse ? (status?.playing ?? false) && status?.tag == widget.tag : _speaking;
         final loading = verse && _speaking && !playing && (status?.loading ?? false);
         return AppCard(
-          onTap: () => _toggle(playing),
+          onTap: widget.onOpen,
           child: Column(
             children: [
               AnimatedSize(
@@ -621,13 +632,35 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
                       child: CircularProgressIndicator(strokeWidth: 1.6, color: context.tone.pineText),
                     )
                   else
-                    Icon(playing ? Ic.pause : Ic.volume2, size: 13.u, color: context.tone.pineText),
+                    Pressable(
+                      onTap: () => _toggle(playing),
+                      semanticLabel: playing ? context.l.homeListenStop : context.l.homeListen,
+                      child: Icon(playing ? Ic.pause : Ic.volume2, size: 13.u, color: context.tone.pineText),
+                    ),
                   SizedBox(width: 4.u),
-                  Text(
-                    playing ? context.l.homeListenStop : context.l.homeListen,
-                    style: TextStyle(fontSize: 10.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                  Pressable(
+                    onTap: () => _toggle(playing),
+                    child: Text(
+                      playing ? context.l.homeListenStop : context.l.homeListen,
+                      style: TextStyle(fontSize: 10.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                    ),
                   ),
-                  SizedBox(width: 10.u),
+                  SizedBox(width: 12.u),
+                  Pressable(
+                    onTap: widget.onOpen,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Ic.lightbulb, size: 13.u, color: context.tone.pineText),
+                        SizedBox(width: 3.u),
+                        Text(
+                          context.l.homeMeaning,
+                          style: TextStyle(fontSize: 10.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 12.u),
                   Pressable(
                     onTap: widget.onShare,
                     semanticLabel: context.l.shareAsStory,

@@ -1180,6 +1180,12 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (c['about'] case final String about) ...[
+                  Heading(whoTitle(context, c), size: 10.5),
+                  SizedBox(height: 2.u),
+                  Body(about, size: 10),
+                  SizedBox(height: 6.u),
+                ],
                 for (final st in stations.take(2)) ...[
                   Heading(st['t'] as String, size: 10.5),
                   SizedBox(height: 2.u),

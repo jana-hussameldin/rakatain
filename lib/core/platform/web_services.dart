@@ -500,3 +500,62 @@ extension type _Heading(JSObject _) implements JSObject {
   external JSNumber get heading;
   external JSNumber get accuracy;
 }
+
+/// Reads text aloud with the browser's own speech. Safari on the iPhone only
+/// speaks when the first sentence is started straight from a tap, so nothing
+/// here waits before speaking: the voice, language and rate are set on the
+/// utterance and it is handed to the browser in the same turn.
+class WebVoiceService implements VoiceService {
+  web.SpeechSynthesisVoice? _voice;
+  Completer<void>? _done;
+
+  /// An Arabic voice, Egyptian first; the list fills in a little after load.
+  web.SpeechSynthesisVoice? _arabic() {
+    if (_voice != null) return _voice;
+    final voices = web.window.speechSynthesis.getVoices().toDart;
+    for (final lang in const ['ar-EG', 'ar-SA', 'ar']) {
+      for (final v in voices) {
+        if (v.lang.toLowerCase().replaceAll('_', '-').startsWith(lang.toLowerCase())) return _voice = v;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<void> speak(String text, {bool slow = false}) {
+    final synth = web.window.speechSynthesis;
+    _finish();
+    if (synth.speaking || synth.pending) synth.cancel();
+    final utterance = web.SpeechSynthesisUtterance(text)
+      ..lang = 'ar-SA'
+      ..rate = slow ? 0.7 : 0.95;
+    final voice = _arabic();
+    if (voice != null) {
+      utterance
+        ..voice = voice
+        ..lang = voice.lang;
+    }
+    final done = _done = Completer<void>();
+    utterance
+      ..onend = ((web.Event _) => _finish(done)).toJS
+      ..onerror = ((web.Event _) => _finish(done)).toJS;
+    synth.speak(utterance);
+    // Safari can leave the queue paused after the page was in the background.
+    synth.resume();
+    // Some browsers never report the end; a generous estimate stands in.
+    final words = text.split(' ').length;
+    return done.future.timeout(Duration(seconds: 6 + (words * (slow ? 0.9 : 0.6)).round()), onTimeout: () {});
+  }
+
+  void _finish([Completer<void>? which]) {
+    final done = which ?? _done;
+    if (done != null && !done.isCompleted) done.complete();
+    if (identical(done, _done)) _done = null;
+  }
+
+  @override
+  Future<void> stop() async {
+    _finish();
+    web.window.speechSynthesis.cancel();
+  }
+}

@@ -10,11 +10,13 @@ void main() {
 
   test('every companion station names a source and a real verse', () {
     final sahaba = (readJson('assets/content/sahaba.json')! as List).cast<Map<String, dynamic>>();
-    expect(sahaba.length, greaterThanOrEqualTo(12));
+    expect(sahaba.length, greaterThanOrEqualTo(27));
+    expect(sahaba.map((c) => c['key']).toSet().length, sahaba.length);
     for (final c in sahaba) {
       expect(c['lesson'], isNotEmpty);
       for (final s in (c['stations'] as List).cast<Map<String, dynamic>>()) {
-        expect(source.hasMatch(s['src'] as String), isTrue, reason: '${c['key']}: ${s['src']}');
+        final quranOnly = s['src'] == 'القرآن الكريم' && s['ayah'] != null;
+        expect(quranOnly || source.hasMatch(s['src'] as String), isTrue, reason: '${c['key']}: ${s['src']}');
         expect((s['text'] as String).length, greaterThan(40));
         if (s['ayah'] case [final int surah, final int from, final int to]) {
           expect(from <= to && to <= count(surah), isTrue, reason: '${c['key']} $surah:$from-$to');
@@ -50,6 +52,21 @@ void main() {
       expect(1 <= a && a <= b && b <= count(n), isTrue, reason: '$n open');
       expect(1 <= x && x <= y && y <= count(n), isTrue, reason: '$n close');
       expect((t['text'] as String).length, greaterThan(30));
+    }
+  });
+
+  test('the prayer explained cites a source or a verse for every step', () {
+    final sections = ((readJson('assets/content/understand.json')! as Map<String, dynamic>)['sections'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(sections.length, 3);
+    for (final s in sections) {
+      for (final item in (s['items'] as List).cast<Map<String, dynamic>>()) {
+        final src = item['src'] as String?;
+        final ayah = (item['ayah'] as List?)?.cast<int>();
+        expect(src != null || ayah != null, isTrue, reason: item['t'] as String);
+        if (src != null) expect(source.hasMatch(src), isTrue, reason: src);
+        if (ayah != null) expect(ayah[1] <= ayah[2] && ayah[2] <= count(ayah[0]), isTrue);
+      }
     }
   });
 }

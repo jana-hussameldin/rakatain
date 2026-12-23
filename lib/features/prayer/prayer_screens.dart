@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,12 +10,13 @@ import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
+import 'package:rakatain/core/platform/nearby_mosques.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/format.dart';
-import 'package:rakatain/core/platform/nearby_mosques.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/prayer/permissions_screen.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
 
 class WorshipLink {
   const WorshipLink(this.icon, this.title, this.onTap);
@@ -595,7 +597,11 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.clip,
-                          style: TextStyle(fontSize: 7.2.u, color: context.tone.muted),
+                          style: TextStyle(
+                            fontSize: 7.2.u,
+                            color: dateKey(d) == dateKey(DateTime.now()) ? context.tone.pine : context.tone.muted,
+                            fontWeight: dateKey(d) == dateKey(DateTime.now()) ? FontWeight.w700 : FontWeight.w400,
+                          ),
                         ),
                       ),
                   ],
@@ -616,6 +622,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
                             child: Center(
                               child: _Cell(
                                 state: logs['${dateKey(d)}:${p.index}'],
+                                future: dateKey(d).compareTo(dateKey(DateTime.now())) > 0,
                                 onTap: () => _cycle(d, p.index, logs['${dateKey(d)}:${p.index}']),
                               ),
                             ),
@@ -631,9 +638,10 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
           spacing: 8.u,
           runSpacing: 8.u,
           children: [
-            _Legend(color: context.tone.pineLight, label: context.l.legendOnTime),
-            _Legend(color: context.tone.amberLight, label: context.l.legendLate),
-            _Legend(color: context.tone.line, label: context.l.legendNone),
+            _Legend(state: PrayerState.onTime, label: context.l.legendOnTime),
+            _Legend(state: PrayerState.late, label: context.l.legendLate),
+            _Legend(state: PrayerState.excused, label: context.l.legendExcused),
+            _Legend(state: null, label: context.l.legendNone),
           ],
         ),
         if (logs.length >= 5)
@@ -664,44 +672,54 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.state, required this.onTap});
+  const _Cell({required this.state, required this.onTap, this.future = false});
 
   final PrayerState? state;
   final VoidCallback onTap;
 
+  /// A prayer whose day has not come: drawn faint and not tappable.
+  final bool future;
+
   @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: Motion.fast,
-      width: 14.u,
-      height: 14.u,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: switch (state) {
-          PrayerState.onTime => context.tone.pineLight,
-          PrayerState.late => context.tone.amberLight,
-          PrayerState.excused => context.tone.sand,
-          null => context.tone.line,
-        },
+  Widget build(BuildContext context) {
+    final tone = context.tone;
+    final (Color fill, Color? border, IconData? icon) = switch (state) {
+      PrayerState.onTime => (tone.pine, null, Ic.check),
+      PrayerState.late => (tone.amber, null, Ic.clock),
+      PrayerState.excused => (tone.sand, null, Ic.moon),
+      null => (const Color(0x00000000), future ? tone.line.withValues(alpha: 0.5) : tone.line, null),
+    };
+    return Pressable(
+      onTap: future ? null : onTap,
+      child: AnimatedContainer(
+        duration: Motion.fast,
+        width: 15.u,
+        height: 15.u,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: fill,
+          border: border == null ? null : Border.all(color: border, width: 1.6),
+        ),
+        child: icon == null ? null : Icon(icon, size: 9.u, color: const Color(0xFFFFFFFF)),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-  final Color color;
+  const _Legend({required this.state, required this.label});
+  final PrayerState? state;
   final String label;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 7.u,
-        height: 7.u,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      IgnorePointer(
+        child: Transform.scale(
+          scale: 0.8,
+          child: _Cell(state: state, onTap: () {}),
+        ),
       ),
       SizedBox(width: 3.u),
       Flexible(child: Muted(label)),
@@ -1151,7 +1169,13 @@ class UnderstandPrayerScreen extends ConsumerStatefulWidget {
   ConsumerState<UnderstandPrayerScreen> createState() => _UnderstandPrayerScreenState();
 }
 
+final _understandProvider = FutureProvider<List<Json>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/understand.json');
+  return ((jsonDecode(raw) as Map<String, dynamic>)['sections'] as List).cast<Json>();
+});
+
 class _UnderstandPrayerScreenState extends ConsumerState<UnderstandPrayerScreen> {
+  int _tab = 0;
   int _ayah = 1;
   Map<int, String>? _tafsir;
 
@@ -1165,46 +1189,160 @@ class _UnderstandPrayerScreenState extends ConsumerState<UnderstandPrayerScreen>
 
   @override
   Widget build(BuildContext context) {
-    final meaning = _tafsir?[_ayah];
+    final l = context.l;
+    final sections = ref.watch(_understandProvider).valueOrNull;
+    if (sections == null) return AppScreen(title: l.understandTitle, children: const [VerseLoader()]);
+    final fatiha = _tab == sections.length;
     return AppScreen(
-      title: context.l.understandTitle,
-      footer: AppButton(
-        _ayah < 7 ? context.l.nextAyah : context.l.finish,
-        onTap: () {
-          if (_ayah < 7) {
-            setState(() => _ayah++);
-          } else {
-            context.pop();
-          }
-        },
-      ),
+      title: l.understandTitle,
+      footer: fatiha
+          ? AppButton(
+              _ayah < 7 ? l.nextAyah : l.finish,
+              onTap: () {
+                if (_ayah < 7) {
+                  setState(() => _ayah++);
+                } else {
+                  context.pop();
+                }
+              },
+            )
+          : null,
       children: [
-        Align(alignment: AlignmentDirectional.centerStart, child: Pill(context.l.fatihaStep(_ayah))),
-        AnimatedSwitcher(
-          duration: Motion.medium,
-          switchInCurve: Motion.swapIn,
-          switchOutCurve: Motion.swapOut,
-          child: AyahCard(key: ValueKey(_ayah), surah: 1, ayah: _ayah, size: 15, mark: true),
-        ),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
             children: [
-              Heading(context.l.itsMeaning),
-              Body(meaning ?? context.l.tafsirPending, size: 10),
-              if (meaning != null) Muted(context.l.tafsirMuyassar),
+              for (final (i, s) in sections.indexed) ...[
+                Pill(s['title'] as String, selected: _tab == i, onTap: () => setState(() => _tab = i)),
+                SizedBox(width: 5.u),
+              ],
+              Pill(l.fatihaByAyah, selected: fatiha, onTap: () => setState(() => _tab = sections.length)),
             ],
           ),
         ),
-        Heading(context.l.rabbAnswers),
-        const HadithCard('fatiha'),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Heading(context.l.inNextPrayer), Muted(context.l.inNextPrayerBody, size: 10)],
-          ),
-        ),
+        if (fatiha) ..._fatiha(context) else ..._section(context, sections[_tab], sections.length),
       ],
+    );
+  }
+
+  List<Widget> _section(BuildContext context, Json section, int fatihaTab) {
+    final ayah = (section['ayah'] as List?)?.cast<int>();
+    return [
+      Body(section['intro'] as String, size: 10.5),
+      if (section['introSrc'] case final String src) Muted(src, size: 8.8),
+      if (ayah != null) AyahCard(surah: ayah[0], ayah: ayah[1], to: ayah[2] == ayah[1] ? null : ayah[2], size: 12),
+      for (final (i, item) in (section['items'] as List).cast<Json>().indexed)
+        _UnderstandItem(
+          number: i + 1,
+          item: item,
+          onOpenFatiha: item['open'] == 'fatiha' ? () => setState(() => _tab = fatihaTab) : null,
+        ),
+    ];
+  }
+
+  List<Widget> _fatiha(BuildContext context) {
+    final meaning = _tafsir?[_ayah];
+    return [
+      Align(alignment: AlignmentDirectional.centerStart, child: Pill(context.l.fatihaStep(_ayah))),
+      AnimatedSwitcher(
+        duration: Motion.medium,
+        switchInCurve: Motion.swapIn,
+        switchOutCurve: Motion.swapOut,
+        child: AyahCard(key: ValueKey(_ayah), surah: 1, ayah: _ayah, size: 15, mark: true),
+      ),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Heading(context.l.itsMeaning),
+            Body(meaning ?? context.l.tafsirPending, size: 10),
+            if (meaning != null) Muted(context.l.tafsirMuyassar),
+          ],
+        ),
+      ),
+      Heading(context.l.rabbAnswers),
+      const HadithCard('fatiha'),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Heading(context.l.inNextPrayer), Muted(context.l.inNextPrayerBody, size: 10)],
+        ),
+      ),
+    ];
+  }
+}
+
+/// One step of the prayer or the wudu: what is said, what it means, why it is
+/// done, and where that comes from.
+class _UnderstandItem extends StatelessWidget {
+  const _UnderstandItem({required this.number, required this.item, this.onOpenFatiha});
+
+  final int number;
+  final Json item;
+  final VoidCallback? onOpenFatiha;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final ayah = (item['ayah'] as List?)?.cast<int>();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 20.u,
+                height: 20.u,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: context.tone.pine),
+                child: Text(
+                  toArabicDigits(number),
+                  style: TextStyle(fontSize: 8.5.u, fontWeight: FontWeight.w700, color: const Color(0xFFFFFFFF)),
+                ),
+              ),
+              SizedBox(width: 6.u),
+              Expanded(child: Heading(item['t'] as String, size: 11)),
+            ],
+          ),
+          if (item['say'] case final String say) ...[
+            SizedBox(height: 7.u),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 7.u),
+              decoration: BoxDecoration(
+                color: context.tone.sand.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(10.u),
+              ),
+              child: Text(
+                say,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 12.5.u, height: 1.9, color: context.tone.ink),
+              ),
+            ),
+          ],
+          SizedBox(height: 6.u),
+          Text(
+            l.understandMeaning,
+            style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+          ),
+          Body(item['meaning'] as String, size: 10.2),
+          SizedBox(height: 4.u),
+          Text(
+            l.understandWhy,
+            style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w700, color: context.tone.amber),
+          ),
+          Body(item['why'] as String, size: 10.2),
+          if (ayah != null) ...[
+            SizedBox(height: 5.u),
+            AyahCard(surah: ayah[0], ayah: ayah[1], to: ayah[2] == ayah[1] ? null : ayah[2], size: 12),
+          ],
+          if (item['src'] case final String src) ...[SizedBox(height: 4.u), Muted(src, size: 8.6)],
+          if (onOpenFatiha != null) ...[
+            SizedBox(height: 6.u),
+            AppButton(l.fatihaByAyah, tone: ButtonTone.soft, onTap: onOpenFatiha),
+          ],
+        ],
+      ),
     );
   }
 }

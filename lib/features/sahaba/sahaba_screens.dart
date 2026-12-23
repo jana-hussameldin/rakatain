@@ -29,19 +29,50 @@ String _length(BuildContext context, Json c) {
 /// What the voice reads: the honorific in words, since a voice skips the sign.
 String spoken(String text) => text.replaceAll('ﷺ', 'صلى الله عليه وسلم');
 
-class SahabaScreen extends ConsumerWidget {
-  const SahabaScreen({super.key});
+/// "Who was she" or "who was he", or a plain heading for stories that are
+/// about more than one person.
+String whoTitle(BuildContext context, Json c) {
+  if (const {'madyan', 'kalb'}.contains(c['key'])) return context.l.storyAbout;
+  final female = c['group'] != 'sahaba' || (c['honor'] as String? ?? '').endsWith('ها');
+  return female ? context.l.sahabaWhoF : context.l.sahabaWho;
+}
+
+class SahabaScreen extends ConsumerStatefulWidget {
+  const SahabaScreen({this.group = 'sahaba', super.key});
+
+  final String group;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SahabaScreen> createState() => _SahabaScreenState();
+}
+
+class _SahabaScreenState extends ConsumerState<SahabaScreen> {
+  static const _groups = ['sahaba', 'women', 'quran'];
+  late int _group = math.max(0, _groups.indexOf(widget.group));
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l;
     final list = ref.watch(sahabaProvider).valueOrNull;
     if (list == null) return AppScreen(title: l.sahabaTitle, children: const [VerseLoader()]);
+    final shown = [
+      for (final c in list)
+        if ((c['group'] ?? 'sahaba') == _groups[_group]) c,
+    ];
     return AppScreen(
       title: l.sahabaTitle,
       children: [
-        Muted(l.sahabaIntro, size: 9.8),
-        for (final c in list) _CompanionCard(c),
+        Segmented(
+          items: [l.groupSahaba, l.groupWomen, l.groupQuranWomen],
+          selected: _group,
+          onChanged: (v) => setState(() => _group = v),
+        ),
+        Muted(switch (_group) {
+          1 => l.groupWomenIntro,
+          2 => l.groupQuranWomenIntro,
+          _ => l.sahabaIntro,
+        }, size: 9.8),
+        for (final c in shown) _CompanionCard(c),
         Muted(l.noDepiction, center: true, size: 8.8),
       ],
     );
@@ -92,10 +123,11 @@ class _CompanionCard extends StatelessWidget {
                         color: const Color(0xFFFFF7E8),
                       ),
                     ),
-                    Text(
-                      c['key'] == 'khadija' ? l.radiyaAnha : l.radiyaAnhu,
-                      style: TextStyle(fontSize: 8.5.u, color: const Color(0xCCFFF7E8)),
-                    ),
+                    if ((c['honor'] as String? ?? '').isNotEmpty)
+                      Text(
+                        c['honor'] as String,
+                        style: TextStyle(fontSize: 8.5.u, color: const Color(0xCCFFF7E8)),
+                      ),
                     SizedBox(height: 3.u),
                     Text(
                       c['line'] as String,
@@ -198,9 +230,10 @@ class _CompanionStoryScreenState extends ConsumerState<CompanionStoryScreen> {
   }
 
   Future<void> _play(List<Json> stations, {int? from}) async {
+    // Nothing is awaited before the first sentence is spoken: the iPhone's
+    // browser only lets speech start straight from the tap.
     final run = ++_run;
     final voice = ref.read(voiceServiceProvider);
-    await voice.stop();
     setState(() {
       _playing = true;
       if (from != null) _at = from;
@@ -211,7 +244,7 @@ class _CompanionStoryScreenState extends ConsumerState<CompanionStoryScreen> {
       final s = stations[i];
       await voice.speak(spoken('${s['t']}. ${s['text']}'));
       if (!mounted || run != _run) return;
-      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await Future<void>.delayed(const Duration(milliseconds: 350));
     }
     if (!mounted || run != _run) return;
     setState(() => _playing = false);
@@ -235,7 +268,11 @@ class _CompanionStoryScreenState extends ConsumerState<CompanionStoryScreen> {
         children: [if (list == null) const VerseLoader() else EmptyNote(l.sahabaMissing, icon: Ic.bookOpen)],
       );
     }
-    final stations = (c['stations'] as List).cast<Json>();
+    // Who they were comes first, read aloud like the stations after it.
+    final stations = [
+      if (c['about'] case final String about) {'t': whoTitle(context, c), 'text': about, 'src': c['aboutSrc'] ?? ''},
+      ...(c['stations'] as List).cast<Json>(),
+    ];
     return AppScreen(
       title: c['name'] as String,
       footer: AppButton(

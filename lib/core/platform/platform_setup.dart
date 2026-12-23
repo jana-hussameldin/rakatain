@@ -14,6 +14,7 @@ class PlatformSetup {
     required this.isWeb,
     this.install = const NoInstallService(),
     this.push = const NoPushService(),
+    this.voice,
     this.clearLaunchQuery = _keep,
   });
 
@@ -27,6 +28,9 @@ class PlatformSetup {
   final bool isWeb;
   final InstallService install;
   final PushService push;
+
+  /// Reads text aloud; null where the shared device voice is used.
+  final VoiceService? voice;
 
   /// Drops a one-time sign-in code from the page address once it is used, so
   /// a reload does not try to spend it again.

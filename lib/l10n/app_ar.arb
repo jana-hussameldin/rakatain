@@ -3942,5 +3942,49 @@
       }
     }
   },
-  "focusPrayerStop": "حان وقت الصلاة، توقفت الجلسة. صلِّ ثم أكمل مهمتك، فهي باقية في قائمتك."
+  "focusPrayerStop": "حان وقت الصلاة، توقفت الجلسة. صلِّ ثم أكمل مهمتك، فهي باقية في قائمتك.",
+  "homeMeaning": "المعنى",
+  "verseMeaningTitle": "معنى الآية",
+  "shareVerse": "انشر الآية",
+  "shareWithMeaning": "انشرها بالمعنى",
+  "sharedFromApp": "من تطبيق ركعتين",
+  "shareHadith": "انشر الحديث",
+  "shareWithExplanation": "انشره بالشرح",
+  "explanationLabel": "الشرح",
+  "verseStory": "القصة: {title}",
+  "@verseStory": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahStoryOf": "حكاية سورة {name}",
+  "@surahStoryOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "askAboutVerse": "اشرح لي {verse}",
+  "@askAboutVerse": {
+    "placeholders": {
+      "verse": {
+        "type": "Object"
+      }
+    }
+  },
+  "legendExcused": "عذر",
+  "fatihaByAyah": "الفاتحة آية آية",
+  "understandMeaning": "المعنى",
+  "understandWhy": "لماذا؟",
+  "sahabaWho": "من هو؟",
+  "sahabaWhoF": "من هي؟",
+  "storyAbout": "عن القصة",
+  "groupSahaba": "الصحابة",
+  "groupWomen": "نساء في السنة",
+  "groupQuranWomen": "نساء في القرآن",
+  "groupWomenIntro": "حكايات نساء من السنة النبوية: هاجر وعائشة وفاطمة وأسماء وأم سليم وغيرهن. كل محطة من حديث صحيح ومصدرها تحتها.",
+  "groupQuranWomenIntro": "حكايات نساء ذكرهن القرآن: مريم وامرأة فرعون وأم موسى وملكة سبأ وغيرهن. كل محطة تحكي معنى الآيات، والآيات نفسها تحتها بصوت القارئ."
 }
