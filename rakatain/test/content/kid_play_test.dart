@@ -1,0 +1,50 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rakatain/core/content/quran_data.dart';
+
+void main() {
+  final play = jsonDecode(File('assets/content/kid_play.json').readAsStringSync()) as Map<String, dynamic>;
+  final quran = QuranData.fromJson(
+    jsonDecode(File('assets/content/quran.json').readAsStringSync()) as Map<String, dynamic>,
+  );
+
+  test('every answer Rafiq gives a child rests on a verse or a cited hadith', () {
+    for (final r in (play['rafiq'] as List).cast<Map<String, dynamic>>()) {
+      final ayah = r['ayah'] as List?;
+      final hadith = r['hadith'] as Map?;
+      expect(ayah != null || hadith != null, isTrue, reason: r['q'] as String);
+      if (ayah != null) {
+        final words = quran.ayah(ayah[0] as int, ayah[1] as int).split(' ');
+        final from = ayah[2] as int;
+        final until = ayah[3] as int? ?? words.length;
+        expect(from >= 0 && until <= words.length && from < until, isTrue, reason: r['q'] as String);
+      }
+      if (hadith != null) expect(RegExp(r'^(البخاري|مسلم) \d+$').hasMatch(hadith['src'] as String), isTrue);
+    }
+  });
+
+  test('games have their pictures and a right answer', () {
+    for (final m in (play['manners'] as List).cast<Map<String, dynamic>>()) {
+      expect((m['o'] as List).length, 3);
+      expect(m['a'], inInclusiveRange(0, 2));
+    }
+    for (final kind in ['memory', 'shadow']) {
+      for (final p in play[kind] as List) {
+        expect(File('assets/kid_art/${(p as List)[0]}.svg').existsSync(), isTrue, reason: '$p');
+      }
+    }
+  });
+
+  test('every told tale names its sources and recites real verses', () {
+    final tales = jsonDecode(File('assets/content/kid_tales.json').readAsStringSync()) as Map<String, dynamic>;
+    for (final MapEntry(:key, :value) in tales.entries) {
+      final t = value as Map<String, dynamic>;
+      expect((t['sources'] as List?)?.isNotEmpty ?? false, isTrue, reason: key);
+      final v = (t['verses'] as List?)?.cast<int>();
+      if (v == null) continue;
+      expect(quran.isValid(v[0], v[1]) && quran.isValid(v[0], v[2]) && v[1] <= v[2], isTrue, reason: key);
+    }
+  });
+}

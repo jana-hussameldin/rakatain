@@ -1,0 +1,4564 @@
+{
+  "widgetPinTitle": "ودجت الصلاة على الشاشة الرئيسية",
+  "widgetPinBody": "الصلاة القادمة وعدّاد الوقت أمامك من غير ما تفتح التطبيق.",
+  "widgetPinAction": "أضف الودجت",
+  "widgetPinLarge": "أضف الودجت الكبير للشاشة الرئيسية",
+  "widgetPinSmall": "أضف الودجت الصغير",
+  "widgetPinAsked": "وافق على الرسالة التي ظهرت، وسيُضاف الودجت إلى شاشتك الرئيسية.",
+  "countdownTitle": "الصلاة القادمة: {name}",
+  "@countdownTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "countdownSetting": "عدّاد الصلاة القادمة في الإشعارات",
+  "countdownSettingSub": "يظهر على شاشة القفل بوقت الصلاة القادمة وكم بقي عليها",
+  "rafiqToLatest": "إلى آخر المحادثة",
+  "explainByRafiq": "شرح رفيق",
+  "explainFailed": "لم يصل الشرح الآن، غالبًا بسبب الاتصال أو ضغط على الخدمة. حاول مرة أخرى بعد قليل.",
+  "explainNote": "الشرح من رفيق للفهم والتدبر، وفي الفتوى ارجع لأهل العلم.",
+  "tasbihPickDhikr": "اختر الذكر",
+  "tasbihCountLabel": "العدد",
+  "tasbihTimes": "{n} مرة",
+  "@tasbihTimes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqShowAgain": "اعرض الإجابة كاملة",
+  "rafiqClearChat": "مسح المحادثة",
+  "rafiqChatCleared": "تم مسح المحادثة",
+  "rafiqRoutineMorning": "بداية يوم من السنة، خطوة بعد خطوة. اضغط على أي خطوة وأفتحها لك:",
+  "rafiqRoutineNight": "ختام اليوم من السنة، خطوة بعد خطوة:",
+  "loadingSlow": "التحميل يأخذ وقتًا أطول من المعتاد. تأكد من اتصالك بالإنترنت، أو ارجع وحاول مرة أخرى.",
+  "rafiqRoleLine": "مهمتي الأولى أن أساعدك تستخدم ركعتين: قل «عايز أسبّح» أو «ابني لي خطة جديدة» وأوصلك. وأجيبك من المصحف والسنة الصحيحة، كل نص بمصدره.",
+  "capUse": "يدلك في البرنامج",
+  "capUseSub": "تسبّح؟ خطة جديدة؟ أوصلك لها",
+  "capUseAsk": "عايز أسبّح، أضغط فين؟",
+  "capStory": "قصص الأنبياء",
+  "capStorySub": "أحكي لك قصة أي نبي كما وردت في القرآن",
+  "capStoryAsk": "احكيلي قصة سيدنا يوسف",
+  "capSurah": "تعرّف على سورة",
+  "capSurahSub": "موضوعها وترتيب نزولها وسبب نزولها الثابت",
+  "capSurahAsk": "معلومات عن سورة الفجر",
+  "capNames": "أسماء من القرآن والسنة",
+  "capNamesSub": "أسماء بنات وأولاد، كل اسم بمصدره",
+  "capNamesAsk": "أسمي بنتي إيه؟",
+  "rafiqStoryIntro": "{title}. هذه أول القصة، والباقي في {count} فصول:",
+  "@rafiqStoryIntro": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqStoryRead": "اقرأ القصة كاملة",
+  "rafiqStoryWhere": "أين ذُكر في القرآن",
+  "rafiqSurahIntro": "سورة {name}: رقمها {number} في المصحف، {type}، آياتها {count}، وترتيبها في النزول {order}.",
+  "@rafiqSurahIntro": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "number": {
+        "type": "Object"
+      },
+      "type": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      },
+      "order": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqNoOccasion": "لم يثبت عندي سبب نزول صحيح لهذه السورة كاملة، وأكثر السور لم تنزل لسبب واحد. قد يكون لبعض آياتها سبب نزول، فاسألني عن الآية نفسها.",
+  "rafiqSearchOccasion": "ابحث في كتب أسباب النزول",
+  "rafiqNamesIntro": "أسماء لها أصل في القرآن أو السنة، كل اسم بمصدره. والقاعدة: اختر اسمًا حسن المعنى، وأحب الأسماء إلى الله عبد الله وعبد الرحمن.",
+  "rafiqNamesGirls": "للبنات",
+  "rafiqNamesBoys": "للأولاد",
+  "rafiqZakat": "الزكاة ربع العشر (2.5%) إذا بلغ المال النصاب ومرّ عليه عام هجري. نصاب الذهب 85 جرامًا من عيار 24. فتحت لك حاسبة الزكاة تكتب فيها ما معك وتحسبها.",
+  "rafiqTopicFound": "هذا ما ورد عن «{word}» في القرآن والسنة، كل نص بمصدره:",
+  "@rafiqTopicFound": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqTopicQuran": "من القرآن ({count} آية)",
+  "@rafiqTopicQuran": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqTopicSunnah": "من السنة",
+  "rafiqOpenBook": "{book} في {collection}",
+  "@rafiqOpenBook": {
+    "placeholders": {
+      "book": {
+        "type": "Object"
+      },
+      "collection": {
+        "type": "Object"
+      }
+    }
+  },
+  "capFindVerse": "ألاقيلك أي آية",
+  "capFindVerseSub": "اكتب كلمات منها وأقولك سورتها ورقمها",
+  "capFindVerseAsk": "في أي سورة: لكي لا تأسوا على ما فاتكم",
+  "capWhere": "أين ذُكر",
+  "capWhereSub": "كل المواضع التي ذُكر فيها نبي أو قوم",
+  "capWhereAsk": "أين ذُكر قوم لوط في القرآن؟",
+  "capDuas": "أدعية المواقف",
+  "capDuasSub": "الأدعية الثابتة للمذاكرة والسفر والمرض وغيرها",
+  "capDuasAsk": "دعاء للمذاكرة",
+  "rafiqVerseFoundOne": "هذه الآية في سورة {surah}، آية {ayah}:",
+  "@rafiqVerseFoundOne": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqVerseFoundMany": "وردت في {count} مواضع من القرآن:",
+  "@rafiqVerseFoundMany": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqVerseMore": "و{count} مواضع أخرى، اضغط على أي آية لتفتحها في المصحف",
+  "@rafiqVerseMore": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqMentionedIn": "ورد ذكر «{name}» صراحةً في {count} سورة، وهذه مواضعه:",
+  "@rafiqMentionedIn": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqAyahList": "الآيات {list}",
+  "@rafiqAyahList": {
+    "placeholders": {
+      "list": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqMentionNote": "هذه الآيات التي ورد فيها الاسم بنصه، وقد تمتد القصة في الآيات المجاورة. اضغط على السورة لتفتحها في المصحف.",
+  "rafiqStudyDuas": "دي أدعية المذاكرة والامتحان الثابتة في القرآن والسنة الصحيحة:",
+  "rafiqOpenStudyAdhkar": "افتح أذكار المذاكرة",
+  "rafiqDuasFor": "دي الأدعية الثابتة في موضوع «{topic}»:",
+  "@rafiqDuasFor": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "adminDashPushBackup": "أرسلها النظام الاحتياطي إلى {count} جهاز",
+  "@adminDashPushBackup": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidValueToday": "قيمة اليوم",
+  "kidValueOpen": "قصة قصيرة وسؤال ونجمة",
+  "kidReviewTitle": "مراجعة",
+  "kidReviewSub": "أسئلة عن قيم الأيام اللي فاتت",
+  "kidTellMe": "احكِ لي",
+  "kidStopTelling": "أوقف الحكاية",
+  "kidVoiceMissing": "لا يوجد صوت عربي على هذا الجهاز. اقرأها مع بابا أو ماما.",
+  "kidHearAyah": "اسمع الآية بصوت القارئ",
+  "kidProphetSaid": "قال النبي صلى الله عليه وسلم",
+  "kidTodayTask": "مهمتك اليوم",
+  "kidReadAgain": "اقرأها مرة أخرى",
+  "kidAyahMeaning": "معنى الآية",
+  "kidMeaningSource": "من التفسير الميسر",
+  "kidHearMeaning": "اسمع المعنى",
+  "kidHadithSource": "رواه {source}",
+  "@kidHadithSource": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "adminDashTitle": "لوحة المتابعة",
+  "adminDashError": "تعذّر تحميل الأرقام. تأكد من الاتصال، وأن تحديث قاعدة البيانات الأخير مطبّق.",
+  "adminDashUsers": "المستخدمون",
+  "adminDashAccounts": "كل الحسابات",
+  "adminDashNew7": "حسابات جديدة آخر ٧ أيام",
+  "adminDashActiveToday": "فتحوا التطبيق اليوم",
+  "adminDashActive7": "نشطون آخر ٧ أيام",
+  "adminDashActive30": "نشطون آخر ٣٠ يومًا",
+  "adminDashOpens30": "مرات الفتح آخر ٣٠ يومًا",
+  "adminDashDaily": "الاستخدام اليومي آخر أسبوعين",
+  "adminDashBarsHint": "عدد من فتح التطبيق كل يوم",
+  "adminDashNoData": "لا توجد بيانات بعد",
+  "adminDashNotices": "الإشعارات",
+  "adminDashPushOn": "فعّلوا الإشعارات",
+  "adminDashPushOff": "أوقفوا الإشعارات",
+  "adminDashBroadcasts": "رسائل أرسلتها",
+  "adminDashDevices": "أجهزة في النظام الاحتياطي",
+  "adminDashPlatforms": "الأجهزة آخر ٣٠ يومًا",
+  "adminDashWeb": "الموقع",
+  "adminDashFeatures": "استخدام الأقسام آخر ٣٠ يومًا",
+  "adminDashFeaturePrayers": "صلوات سُجّلت",
+  "adminDashFeatureReading": "مواضع قراءة حُفظت",
+  "adminDashFeatureAdhkar": "جلسات أذكار",
+  "adminDashFeatureHabits": "أيام عادات",
+  "adminDashFeatureHifz": "مراجعات حفظ",
+  "adminDashFeatureNotes": "ملاحظات على الآيات",
+  "adminDashHistory": "ما أُرسل للمستخدمين",
+  "adminDashToAll": "للجميع",
+  "adminDashPushSent": "وصل لخدمة الإشعارات",
+  "adminDashPushFailed": "فشل إرسال الإشعار",
+  "adminDashPushMissing": "الإشعار غير مُعدّ، ظهرت داخل التطبيق فقط",
+  "adminDashPushUnknown": "داخل التطبيق",
+  "adminDashNote": "الأرقام تحسب أصحاب الحسابات فقط، وتبدأ من يوم هذا التحديث. التذكيرات اليومية تُجهَّز على هاتف كل مستخدم، فلا تظهر هنا.",
+  "adminDashToOne": "إلى {email}",
+  "@adminDashToOne": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "a11yHuge": "خط كبير جدًا",
+  "a11yHugeSub": "لكبار السن",
+  "a11yReader": "لكل زر وصف يقرؤه قارئ الشاشة في هاتفك.",
+  "a11yTitle": "تسهيلات الاستخدام",
+  "a11yVibrate": "تنبيه بالاهتزاز",
+  "a11yVibrateSub": "بدل صوت الأذان",
+  "accountLabel": "الحساب",
+  "accountOffline": "الحسابات غير متاحة في هذه النسخة. يمكنك المتابعة دون حساب.",
+  "accuracyGood": "جيدة",
+  "accuracyWeak": "ضعيفة",
+  "achievements": "سجل إنجازاتي",
+  "achievementsEmpty": "لم يُسجَّل شيء اليوم بعد. ستظهر هنا كل خطوة تخطوها.",
+  "actExplain": "شرح",
+  "actListen": "استماع",
+  "actMemorize": "حفظ",
+  "actNote": "ملاحظة",
+  "actRepeat": "تكرار",
+  "actSave": "حفظ في المحفوظات",
+  "actShare": "مشاركة",
+  "actTafsir": "تفسير",
+  "actionLater": "لاحقًا",
+  "actionPrayed": "صليت",
+  "addChild": "إضافة طفل",
+  "addInfo": "أضف معلومة",
+  "addPerson": "أضف شخصًا",
+  "addPoundToday": "أضف جنيهًا اليوم",
+  "adhanNotice": "الأذان",
+  "adhkarEvening": "أذكار المساء",
+  "adhkarMorning": "أذكار الصباح",
+  "adhkarOf": "أذكار {name}",
+  "@adhkarOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "adhkarTitle": "الأذكار",
+  "afterDhikr": "ذكرتُ الله",
+  "afterPrayed": "صليتُ الفجر",
+  "afterRamadan": "بعد رمضان",
+  "afterWudu": "توضأتُ",
+  "ageAsk": "كم عمره؟",
+  "ageYears": "{n} سنوات",
+  "@ageYears": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "agree": "موافقة",
+  "agreeShort": "موافق",
+  "agreeTerms": "بالتسجيل فإنك توافق على الشروط وسياسة الخصوصية",
+  "aiAllowed": "تُرسَل الأسئلة الحرة إلى الخادم دون ما يدل على هويتك",
+  "aiAllowedSub": "الأوامر الثابتة تُفهم على هاتفك دائمًا",
+  "alarmAttempt": "أذان الفجر · المحاولة {n}",
+  "@alarmAttempt": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "alarmBuddyOpen": "أيقظني يا فلان",
+  "alarmEnabled": "المنبه مفعّل",
+  "alarmFirm": "الجمل الحازمة",
+  "alarmRotation": "تتغير العبارات كل يوم، ولا تتكرر قبل أن تنتهي جميعها.",
+  "alarmSet": "تم ضبط المنبه، ولا يتعارض مع موعد الفجر.",
+  "alarmTitle": "منبه الفجر",
+  "alarmVerify": "للتأكد من استيقاظك: قل الحمد لله",
+  "alarmVoice": "الصوت",
+  "allDone": "انتهينا",
+  "allInPlace": "كل الكلمات في مكانها.",
+  "almost": "اقتربت",
+  "am": "ص",
+  "anonRequest": "طلب دعاء دون ذكر اسمك",
+  "anonRequestHint": "دون أسماء أو تفاصيل تكشف أحدًا",
+  "anotherDua": "دعاء آخر",
+  "answerScope": "هذه الإجابة عن سؤالك بالتفاصيل التي كتبتها.",
+  "answered": "استُجيب",
+  "appName": "ركعتين",
+  "approvals": "موافقات",
+  "arafaEtc": "عرفة وعاشوراء وشوال",
+  "arafaEtcBody": "بتذكير قبلها",
+  "aroseGeneric": "قمتَ. تقبّل الله منك.",
+  "aroseNamed": "قمتَ يا {name}. تقبّل الله منك.",
+  "@aroseNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "askIfta": "اسأل دار الإفتاء",
+  "askTitle": "اسأل",
+  "attempt1": "صوت هادئ باسمك",
+  "attempt2": "عبارة مختلفة بصوت أعلى قليلًا",
+  "attempt3": "فضل الفجر في رسالة صوتية",
+  "attempt4": "تذكير حازم",
+  "attempt5": "ما زال هناك وقت قبل الشروق",
+  "audienceBody": "نحدد الواجهة بناءً على ذلك.",
+  "audienceFamily": "لي ولطفلي",
+  "audienceGenderWhy": "لنخاطبك بالصيغة الصحيحة في المنبه والرسائل.",
+  "audienceNameHint": "اسمك",
+  "audienceNameLabel": "بماذا نناديك؟",
+  "audiencePhoneLabel": "رقم هاتفك",
+  "audiencePhoneWhy": "يُحفظ في حسابك فقط، ولا نشاركه مع أحد.",
+  "audienceNote": "سيكون لك ملف شخصي،\nولكل طفل ملف شخصي وواجهة تناسب عمره.",
+  "audienceSelf": "لي وحدي",
+  "audienceTitle": "لمن ستستخدم التطبيق؟",
+  "audioError": "يحتاج الصوت إلى اتصال بالإنترنت. تأكد من الاتصال وحاول مرة أخرى.",
+  "ayahCount": "{n} آية",
+  "@ayahCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ayahRange": "آية {from}-{to}",
+  "@ayahRange": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "back": "رجوع",
+  "backToKid": "رجوع لواجهة الطفل",
+  "bankEmpty": "لا توجد إجابات منشورة بعد. تُنشر كل إجابة بعد موافقة الجهة المختصة.",
+  "bankRule": "يُنشر كل سؤال بعد موافقة السائل والشيخ، ودون أي تفاصيل تكشف صاحبه.",
+  "barakahNote": "عند اقتراب الأذان تتوقف الجلسة لتدرك الصلاة.",
+  "barakahTitle": "يومي بالبركة",
+  "beadAmber": "كهرمان",
+  "beadBlack": "أسود",
+  "beadJade": "يشم",
+  "beadPearl": "لؤلؤ",
+  "beadWood": "خشب",
+  "beadsLabel": "الحبات",
+  "beforeSleep": "قبل النوم",
+  "betweenYou": "هذا بينك وبين الله، ولا يطّلع عليه أحد.",
+  "boy": "ولد",
+  "buddyAfterLast": "بعد المحاولة الأخيرة",
+  "buddyBody": "إذا انتهت كل المحاولات ولم تستيقظ، نرسل رسالة إلى شخص تختاره ليتصل بك قبل الشروق.",
+  "buddyHint": "اسم من سيوقظك",
+  "buddyInvite": "أريد أن أستيقظ لصلاة الفجر، فهل تساعدني إن لم يوقظني المنبه؟ من تطبيق ركعتين.",
+  "buddyMessage": "طلب منك {name} أن توقظه للفجر. بقي 30 دقيقة على الشروق. اتصل به.",
+  "@buddyMessage": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "buddyMessageLabel": "الرسالة التي ستصله",
+  "buddyNeedsAccount": "يعمل الإرسال التلقائي عندما يكون الحسابان مسجلين وموافقين.",
+  "buddyPrivacy": "لن يرى صلاتك ولا تقدمك، ويمكنك إيقاف ذلك في أي وقت.",
+  "buddySend": "أرسل له دعوة",
+  "buddyWhen": "متى تُرسل إليه؟",
+  "byReciter": "بصوت {name}",
+  "@byReciter": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "calibrateBody": "تتأثر البوصلة بالحديد والمغناطيس. ابتعد عن الأغطية المغناطيسية والأجهزة القريبة.",
+  "calibrateHonest": "سنخبرك إن كانت الدقة ضعيفة، بدل أن نعرض اتجاهًا خاطئًا بثقة.",
+  "calibrateStep": "حرّك الهاتف في الهواء على شكل الرقم 8",
+  "calibrateStillOff": "إن بقيت غير مضبوطة",
+  "call107": "اتصل بـ 107",
+  "callByIt": "ادعُ به",
+  "callIfta": "دار الإفتاء: 107",
+  "calmSurahs": "سور السكينة",
+  "cancel": "إلغاء",
+  "cantSpeak": "لا تستطيع الكلام؟ اضغط هنا",
+  "capCare": "معك في حالك",
+  "capCareAsk": "أريد دعاءً",
+  "capCareSub": "دعاء موثق أو مساندة",
+  "capDo": "ينفذ",
+  "capDoSub": "افتح، شغّل، سجّل، أيقظني",
+  "capExplain": "يشرح",
+  "capExplainAsk": "اشرح الآية",
+  "capExplainSub": "من التفسير المعتمد",
+  "capGuide": "يوجهك",
+  "capGuideSub": "ماذا أفعل الآن؟",
+  "capPlan": "يضبط خطتك",
+  "capPlanAsk": "هذا الأسبوع مزدحم بالامتحانات",
+  "capPlanSub": "حين تتغير ظروفك",
+  "capTest": "يسمّع",
+  "capTestSub": "سمّع لي واختبرني",
+  "cardForFamily": "بطاقة لأهلي",
+  "cardTo": "لـ: الاسم",
+  "cardsTitle": "بطاقات المناسبات",
+  "catAnimals": "الحيوان",
+  "catCount": "{name} · {n}",
+  "@catCount": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "catEvening": "المساء",
+  "catMorning": "الصباح",
+  "catProphets": "الأنبياء",
+  "catSeerah": "السيرة",
+  "catSleep": "النوم",
+  "catWomen": "النساء",
+  "chDefaultHabit": "دعاء قبل النوم",
+  "chDefaultWho": "أمي",
+  "changeEmail": "غيّر البريد الإلكتروني",
+  "changeIt": "تغييره",
+  "charitiesEmpty": "لا تُضاف أي جهة قبل التحقق منها. ستظهر هنا فور مراجعتها.",
+  "charitiesTitle": "جهات التبرع الرسمية",
+  "charityRules": "ستنتقل إلى الموقع الرسمي للجهة مباشرة. لا يستلم التطبيق أي أموال، ويصلك الإيصال من الجهة نفسها.",
+  "charityShort": "الصدقة",
+  "chartTitle": "صلواتك المسجلة في آخر 4 أسابيع",
+  "childName": "اسم الطفل أو اسم التدليل",
+  "choicesSummary": "ملخص اختياراتك",
+  "citeAgreed": "متفق عليه ({bukhari}، {muslim})",
+  "@citeAgreed": {
+    "placeholders": {
+      "bukhari": {
+        "type": "Object"
+      },
+      "muslim": {
+        "type": "Object"
+      }
+    }
+  },
+  "citeGraded": "{text}، {grade}",
+  "@citeGraded": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      },
+      "grade": {
+        "type": "Object"
+      }
+    }
+  },
+  "citeJoin": " و",
+  "citeNarrated": "رواه {source}",
+  "@citeNarrated": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "cityAlex": "الإسكندرية",
+  "cityAmman": "عمّان",
+  "cityAswan": "أسوان",
+  "cityAsyut": "أسيوط",
+  "cityCairo": "القاهرة",
+  "cityDoha": "الدوحة",
+  "cityDubai": "دبي",
+  "cityGiza": "الجيزة",
+  "cityKuwait": "الكويت",
+  "cityLabel": "المدينة",
+  "cityLuxor": "الأقصر",
+  "cityMadinah": "المدينة المنورة",
+  "cityMakkah": "مكة المكرمة",
+  "cityMansoura": "المنصورة",
+  "cityRiyadh": "الرياض",
+  "cityTanta": "طنطا",
+  "clothesLabel": "الملابس",
+  "codeExpired": "انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.",
+  "codeHint": "اكتب الرمز",
+  "codeResend": "أرسل رمزًا جديدًا",
+  "codeResendIn": "يمكنك طلب رمز جديد بعد {s} ثانية",
+  "@codeResendIn": {
+    "placeholders": {
+      "s": {
+        "type": "Object"
+      }
+    }
+  },
+  "codeSentTo": "أرسلنا رمزًا من 6 أرقام إلى:",
+  "codeSpamHint": "إن لم يصلك خلال دقيقة، فابحث في مجلد الرسائل غير المرغوب فيها.",
+  "passwordHint": "كلمة المرور (6 أحرف على الأقل)",
+  "passwordShort": "كلمة المرور قصيرة. اكتب 6 أحرف على الأقل.",
+  "passwordWrong": "كلمة المرور غير صحيحة لهذا البريد.",
+  "codeTooMany": "محاولات كثيرة متتالية. انتظر دقيقة ثم حاول مرة أخرى.",
+  "codeWrong": "الرمز غير صحيح. حاول مرة أخرى.",
+  "collectionsIntro": "سور وآيات مجمّعة بحسب وقتك وحالك.",
+  "collectionsNote": "القراءة عبادة، والنتيجة بيد الله. ذُكر بجانب كل مجموعة سبب اختيارها.",
+  "comesBack": "سيعود إليك هذا السؤال في آخر الاختبار.",
+  "compassAccuracy": "دقة البوصلة",
+  "completeAyah": "أكمل الآية",
+  "computedFromYou": "محسوب بحسب موقعك.",
+  "confirm": "تأكيد",
+  "continueApple": "المتابعة بـ Apple",
+  "continueFromHere": "تابع من حيث توقفت",
+  "continueGoogle": "المتابعة بـ Google",
+  "continueLabel": "متابعة",
+  "continueNamed": "تابع: {name}",
+  "@continueNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueOnDevice": "تابع دون حساب",
+  "continueReading": "تابع من حيث توقفت",
+  "conversationsBody": "تُحفظ محادثتك مع رفيق على جهازك، وإذا سجلت الدخول تُحفظ في حسابك فتراها على كل أجهزتك. لا يراها أحد غيرك، وتقدر تمسحها في أي وقت.",
+  "conversationsLabel": "محادثاتك",
+  "correctAndRetry": "صحّح وأعد",
+  "correctWord": "صحيح",
+  "countCited": "{count} · {cite}",
+  "@countCited": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "cite": {
+        "type": "Object"
+      }
+    }
+  },
+  "countTap": "عُدّ",
+  "createKhatma": "ابدأ ختمة جديدة",
+  "createPin": "اختر رمزًا للأهل من 4 أرقام",
+  "dailyFiqhTitle": "فقه كل يوم",
+  "dailyLimit": "الحد اليومي",
+  "datesOfficial": "المواعيد تقديرية، والمعتمد ما تعلنه الجهات الرسمية في بلدك.",
+  "dayFriday": "الجمعة",
+  "dayMonday": "الاثنين",
+  "dayOf40": "يوم {n} من 40",
+  "@dayOf40": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "dayOf7": "يوم {n} من 7",
+  "@dayOf7": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "daySaturday": "السبت",
+  "daySunday": "الأحد",
+  "dayThursday": "الخميس",
+  "dayTuesday": "الثلاثاء",
+  "dayWednesday": "الأربعاء",
+  "deleteAccount": "حذف الحساب",
+  "deleteAsk": "هل أنت متأكد؟",
+  "deleteBody": "سيُحذف كل شيء من هاتفك ومن حسابك، ولا يمكن التراجع.",
+  "deleteConfirm": "احذف كل شيء",
+  "deleteNetwork": "نحتاج إلى اتصال بالإنترنت لحذف حسابك من الخادم. حاول مرة أخرى.",
+  "dhimmaNote": "أي في حفظ الله وأمانه.",
+  "dirE": "ق",
+  "dirN": "ش",
+  "dirS": "ج",
+  "dirW": "غ",
+  "donate": "تبرع",
+  "donatedLog": "تبرعتُ، سجّلها في سجلي",
+  "donationLogged": "تقبّل الله منك.",
+  "doneWord": "قُرئت",
+  "duaAnsweredAction": "استجاب الله لي",
+  "duaAsk": "بماذا تشعر الآن؟",
+  "duaFollow": "ذكّرني من خارج التطبيق",
+  "duaFollowNote": "مرة في اليوم لمدة 3 أيام، ثم يتوقف.",
+  "duaFollowOn": "حسنًا. مرة في اليوم لمدة 3 أيام، ثم يتوقف.",
+  "duaPrivateHint": "على هاتفك فقط",
+  "duaRequestRule": "لا أسماء ولا تفاصيل تكشف أحدًا، ولا جمع للأموال.",
+  "duaRequestsEmpty": "لا توجد طلبات الآن. يُراجَع كل طلب قبل ظهوره.",
+  "duaShort": "الدعاء",
+  "duaTitle": "دعاء لحالتك",
+  "duasAnswered": "استُجيبت · {n}",
+  "@duasAnswered": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "duasEmpty": "اكتب دعوة، ولن يراها أحد غيرك.",
+  "duasOpen": "أدعو بها · {n}",
+  "@duasOpen": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "edit": "تعديل",
+  "editLook": "غيّر مظهر طفلك",
+  "emailAsk": "ما بريدك الإلكتروني؟",
+  "emailInvalid": "اكتب بريدًا إلكترونيًا صحيحًا.",
+  "emailLabel": "البريد الإلكتروني",
+  "emailLater": "سنسألك مرة أخرى كل 48 ساعة إن كنت مستعدًا للأسئلة، لنعدّ لك خطة أدق.",
+  "emailWhy": "نستخدمه لحفظ تقدمك واسترجاعه فقط.",
+  "endSession": "إنهاء الجلسة",
+  "enoughToday": "يكفي اليوم",
+  "enter": "دخول",
+  "enterPin": "رمز الأهل المكوّن من 4 أرقام",
+  "errorsInvite": "إن وجدت خطأ، فاضغط «يوجد خطأ هنا» بجانب النص، فنراجعه ونصححه.",
+  "eventTitle": "{title} · {sub}",
+  "@eventTitle": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "sub": {
+        "type": "Object"
+      }
+    }
+  },
+  "everyDay": "كل يوم",
+  "everyTwoWeeks": "كل أسبوعين",
+  "everyWeek": "كل أسبوع",
+  "evtAwake": "استيقظتُ للفجر",
+  "evtDhikr": "أنهيتُ {ref}",
+  "@evtDhikr": {
+    "placeholders": {
+      "ref": {
+        "type": "Object"
+      }
+    }
+  },
+  "evtDua": "قرأتُ دعاءً",
+  "evtLearned": "حفظتُ {ref}",
+  "@evtLearned": {
+    "placeholders": {
+      "ref": {
+        "type": "Object"
+      }
+    }
+  },
+  "evtListened": "استمعتُ إلى {ref}",
+  "@evtListened": {
+    "placeholders": {
+      "ref": {
+        "type": "Object"
+      }
+    }
+  },
+  "evtOther": "خطوة جديدة",
+  "evtPages": "قرأتُ {n} صفحة",
+  "@evtPages": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "evtQuiz": "أنهيتُ اختبارًا",
+  "evtRepeated": "كررتُ {ref} {n} مرات",
+  "@evtRepeated": {
+    "placeholders": {
+      "ref": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "evtTafsir": "قرأتُ شرح {ref}",
+  "@evtTafsir": {
+    "placeholders": {
+      "ref": {
+        "type": "Object"
+      }
+    }
+  },
+  "evtTasbih": "{n} تسبيحة",
+  "@evtTasbih": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "excuseDay": "يوم عذر",
+  "explainTitle": "شرح الآية",
+  "exportData": "تنزيل بياناتي",
+  "factAmount": "المقدار",
+  "factUntil": "حتى",
+  "factWhen": "متى",
+  "fajrAt": "الفجر {time}",
+  "@fajrAt": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "fajrStage": "مرحلتك في الفجر: الخطوة {n}",
+  "@fajrStage": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "fajrStageBody": "{done} من {goal} مرة، ثم تثبت سنة الفجر.",
+  "@fajrStageBody": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "goal": {
+        "type": "Object"
+      }
+    }
+  },
+  "fajrTimes": "صليتَ الفجر {n} مرات",
+  "@fajrTimes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "familyKhatma": "ختمة العائلة",
+  "fastCancel": "ليس هذه المرة",
+  "fastPlanned": "سُجّل ذلك، وسنوقظك للسحور.",
+  "fastTomorrow": "سأصوم غدًا",
+  "fastingTitle": "صيام النوافل",
+  "fatihaStep": "الفاتحة · {n} من 7",
+  "@fatihaStep": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "filterAll": "الكل",
+  "filterEgypt": "مصر",
+  "filterHaramain": "الحرمين",
+  "filterMosques": "مساجد",
+  "filterTeacher": "المعلم",
+  "filterWomen": "مصليات نساء",
+  "finish": "انتهيت",
+  "finishRecite": "انتهيت",
+  "fiqhIntro": "أساسيات كل يوم بمصادرها، مع بيان المسائل الخلافية.",
+  "fiqhTitle": "تعلم الفقه",
+  "fixPlan": "ثبّت هذه الخطة",
+  "fontColors": "الخط والألوان والوضع الليلي",
+  "fontHuge": "كبير جدًا",
+  "fontLabel": "الخط",
+  "fontLarge": "كبير",
+  "fontNormal": "عادي",
+  "forMyself": "لنفسي",
+  "forParents": "للأهل فقط",
+  "formBeads": "حبات",
+  "formCounter": "عداد",
+  "formLabel": "الشكل",
+  "freeCount": "حر",
+  "fridayKahf": "اليوم الجمعة: سورة الكهف، والصلاة على النبي صلى الله عليه وسلم.",
+  "fridayReminder": "غدًا الجمعة. سنذكّرك بدعواتك في آخر ساعة قبل المغرب.",
+  "fromMushaf": "النص من المصحف المحفوظ في التطبيق.",
+  "fromName": "من {name} · ركعتين",
+  "@fromName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "genderFemale": "أنثى",
+  "genderMale": "ذكر",
+  "girl": "بنت",
+  "gm1": "يناير",
+  "gm10": "أكتوبر",
+  "gm11": "نوفمبر",
+  "gm12": "ديسمبر",
+  "gm2": "فبراير",
+  "gm3": "مارس",
+  "gm4": "أبريل",
+  "gm5": "مايو",
+  "gm6": "يونيو",
+  "gm7": "يوليو",
+  "gm8": "أغسطس",
+  "gm9": "سبتمبر",
+  "gotIt": "حفظتُها",
+  "gramPrice": "سعر الجرام اليوم (اكتبه بنفسك)",
+  "greatNameSaying": "قال صلى الله عليه وسلم عن هذا الدعاء: «لقد سأل الله باسمه الأعظم، الذي إذا دعي به أجاب وإذا سئل به أعطى».",
+  "greetEvening": "مساء الخير",
+  "greetMorning": "صباح الخير",
+  "greetNamed": "{greeting} يا {name}",
+  "@greetNamed": {
+    "placeholders": {
+      "greeting": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "guardianConsent": "أنا ولي الأمر، وأوافق على حفظ بيانات طفلي وفق سياسة الخصوصية.",
+  "habitDone": "أُنجزت",
+  "habitMorningAdhkar": "أذكار الصباح",
+  "habitMorningReason": "بداية يوم مع الله",
+  "habitMorningSmall": "3 أذكار فقط",
+  "hardToday": "صعبة اليوم",
+  "hardTomorrow": "غدًا يوم صعب؟ هل نصغّر الخطة؟",
+  "hardestNote": "{prayer} أصعب وقت عندك. هل نجرب تذكيرًا قبله هذا الأسبوع؟",
+  "@hardestNote": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "hasOccasion": "هل لها سبب نزول؟",
+  "haveAccount": "عندي حساب",
+  "headLabel": "الرأس",
+  "hearMe": "استمع إلى صوتك",
+  "heldLine": "كانت {prayer} الأثبت: {x} من 7.",
+  "@heldLine": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      },
+      "x": {
+        "type": "Object"
+      }
+    }
+  },
+  "hideAyat": "إخفاء الآيات",
+  "hideMore": "أخفِ أكثر",
+  "hifzLabel": "الحفظ",
+  "hifzPickNext": "اختر سورة جديدة",
+  "hifzPitch": "آية واحدة كل يوم من أول المصحف = نحو 3 أجزاء في السنة.",
+  "hint": "تلميح",
+  "hintFirstLetter": "أول حرف: {letter}",
+  "@hintFirstLetter": {
+    "placeholders": {
+      "letter": {
+        "type": "Object"
+      }
+    }
+  },
+  "hm1": "محرم",
+  "hm10": "شوال",
+  "hm11": "ذو القعدة",
+  "hm12": "ذو الحجة",
+  "hm2": "صفر",
+  "hm3": "ربيع الأول",
+  "hm4": "ربيع الآخر",
+  "hm5": "جمادى الأولى",
+  "hm6": "جمادى الآخرة",
+  "hm7": "رجب",
+  "hm8": "شعبان",
+  "hm9": "رمضان",
+  "homeAsk": "ماذا ستفعل اليوم؟",
+  "homeBeforeSleep": "قبل النوم",
+  "homeContinueQuran": "تابع القرآن",
+  "homeDate": "{weekday} · {day} {month}",
+  "@homeDate": {
+    "placeholders": {
+      "weekday": {
+        "type": "Object"
+      },
+      "day": {
+        "type": "Object"
+      },
+      "month": {
+        "type": "Object"
+      }
+    }
+  },
+  "homeDua": "دعاء",
+  "homeDuaSub": "لحالتك",
+  "homeNoHabit": "ابدأ عادة",
+  "homeStartQuran": "من الفاتحة",
+  "hotlineAbroad": "إن كنت خارج مصر، فابحث عن خط الدعم في بلدك أو اطلب الطوارئ إن كنت في خطر.",
+  "hotlineNote": "من داخل مصر.",
+  "hourMinute": "{h} ساعة و{m} دقيقة",
+  "@hourMinute": {
+    "placeholders": {
+      "h": {
+        "type": "Object"
+      },
+      "m": {
+        "type": "Object"
+      }
+    }
+  },
+  "hourlyNotice": "إشعار كل ساعة",
+  "hourlyWindow": "9 ص إلى 9 م",
+  "iDidnt": "ليس بعد",
+  "iKnewIt": "كنت أعرفها",
+  "iRose": "قمتُ",
+  "ifMissed": "إن فاتني يوم",
+  "iftaName": "دار الإفتاء المصرية",
+  "iftaNumbers": "من داخل مصر: 107. من خارج مصر: 25970400 202+",
+  "iftarIn": "الإفطار بعد",
+  "imAwake": "استيقظتُ",
+  "inDays": "بعد {n} يوم",
+  "@inDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "inDuration": "بعد {duration}",
+  "@inDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "Object"
+      }
+    }
+  },
+  "inNextPrayer": "في الصلاة القادمة:",
+  "inNextPrayerBody": "قف هنا لحظة، واستحضر حاجة واحدة تحتاج فيها إلى عون الله.",
+  "infoHint": "اكتب المعلومة…",
+  "infoJourney": "رحلة المعلومة",
+  "infoLabel": "المعلومة",
+  "infoLimit": "معلومة واحدة على الأكثر للجميع في اليوم.",
+  "intakeLater": "ليس الآن",
+  "intakeNow": "مستعد الآن",
+  "intakeOne": "سؤال واحد فقط",
+  "intakeReady": "هل أنت مستعد لأسئلة الخطة؟",
+  "intakeWhy": "دقيقتان فقط، فتكون خطتك على وقتك ومكانك لا خطة عامة. ويمكنك إنهاؤها على مراحل.",
+  "inviteCode": "رمز الدعوة",
+  "itsMeaning": "معناها",
+  "itsMeaningSimple": "المعنى",
+  "joinKhatma": "انضم بالكود",
+  "juzDone": "اكتمل {n} من 30 جزءًا",
+  "@juzDone": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "juzN": "الجزء {n}",
+  "@juzN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kahfListen": "سورة الكهف",
+  "kahfListenSub": "كاملة بصوت القارئ",
+  "karatLabel": "العيار",
+  "keepCharity": "الصدقة",
+  "keepCharitySub": "مرة في الأسبوع",
+  "keepGoing": "تابع",
+  "keepKhatma": "الختمة",
+  "keepKhatmaSub": "صفحتين يوميًا",
+  "keepQiyam": "القيام",
+  "keepQiyamSub": "نكمل بركعتين ووتر",
+  "keepShawwal": "6 أيام من شوال",
+  "keepShawwalSub": "مع تذكير",
+  "khatmaAdjusts": "إن فاتك يوم، تعدّل الخطة نفسها دون لوم.",
+  "khatmaAsk": "في كم يومًا تريد أن تختم؟",
+  "khatmaFamilyEmpty": "ابدأ ختمة مع عائلتك، أو انضم برمز دعوة.",
+  "khatmaFamilyNote": "الانضمام برمز دعوة. لا ترتيب بين المشاركين، والأسماء اختيارية.",
+  "khatmaProgress": "{read} من 604 صفحة · بقي {days} يومًا",
+  "@khatmaProgress": {
+    "placeholders": {
+      "read": {
+        "type": "Object"
+      },
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "khatmaRead": "اقرأ ورد اليوم",
+  "khatmaRestart": "ابدأ ختمة جديدة",
+  "khatmaTitle": "الختمة",
+  "khatmaToday": "ورد اليوم: {n} صفحات",
+  "@khatmaToday": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidEarned": "حصلتَ عليها بجهدك",
+  "kidEnough": "يكفي هذا اليوم. نكمل غدًا!",
+  "kidForgot": "نسيت يومًا؟ لا بأس. نكمل غدًا.",
+  "kidHearThenSay": "استمع إليها مني، ثم قلها.",
+  "kidHeard": "استمع",
+  "kidHello": "أهلًا يا {name}",
+  "@kidHello": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidLetsGo": "هيا نبدأ",
+  "kidMissions": "مهام لتنجزها",
+  "kidMyTrait": "صفتي هذا الأسبوع",
+  "kidNextWord": "ما الكلمة التالية؟",
+  "kidPlayTale": "اسمع آيات الحكاية بصوت القارئ",
+  "kidRepeatTogether": "نكرر معًا",
+  "kidSaidIt": "قلتُه الليلة",
+  "kidSay": "قل",
+  "kidListening": "أستمع إليك... اضغط عندما تنتهي",
+  "kidScreenOff": "ستُغلق الشاشة تلقائيًا في النهاية",
+  "kidSkyGlows": "سماؤك تضيء",
+  "kidStarWon": "أحسنت! ربحتَ نجمة.",
+  "kidTabMission": "مهمتي",
+  "kidTabQuran": "قرآني",
+  "kidTabStars": "نجومي",
+  "kidTabTales": "حكاياتي",
+  "kidTodayMission": "مهمة اليوم",
+  "kidTookWhat": "ماذا تعلّمتَ من الحكاية؟",
+  "kidTryAgain": "حاول مرة أخرى. أنا معك.",
+  "kidWaitParent": "ننتظر تأكيد أمي أو أبي",
+  "kidWithParent": "مع أمي أو أبي:",
+  "kinCalled": "اتصلتُ",
+  "kinEmpty": "أضف من تريد أن تبقى على تواصل معهم.",
+  "kinName": "الاسم",
+  "kinNever": "لم تُسجَّل مكالمة بعد",
+  "kinPhone": "الرقم (اختياري)",
+  "kinPrivate": "القائمة على هاتفك فقط.",
+  "kinSince": "منذ {n} يومًا",
+  "@kinSince": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kinTitle": "صلة الرحم",
+  "lastReview": "آخر مراجعة: {date}",
+  "@lastReview": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "lastThirdCity": "الثلث الأخير من الليل · بحسب مدينتك",
+  "lastThirdToday": "يبدأ الثلث الأخير من الليل اليوم",
+  "later": "لاحقًا",
+  "learnReadTitle": "أتعلم القراءة",
+  "leftN": "بقي {n}",
+  "@leftN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "leftWord": "بقي",
+  "legendLate": "متأخر",
+  "legendNone": "غير مسجّل",
+  "legendOnTime": "في وقتها",
+  "lessonOf": "الدرس {n} من {total}",
+  "@lessonOf": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "lessonSub": "الحرف مع الفتحة والكسرة والضمة",
+  "lessonsDone": "أنهيتَ {n} من {total}",
+  "@lessonsDone": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "lessonsEmpty": "ستظهر الدروس هنا بعد التأكد من حقوقها ومراجعتها.",
+  "lessonsLabel": "الدروس",
+  "lettersAsk": "هل يعرف الحروف؟",
+  "levelCalm": "هادئة",
+  "levelCalmFull": "هادئة: مرة في اليوم",
+  "levelCalmSub": "مرة في اليوم",
+  "levelMid": "متوسطة",
+  "levelMidFull": "متوسطة: 3 مرات في اليوم",
+  "levelMidSub": "3 مرات في اليوم",
+  "levelNear": "قريبة",
+  "levelNearFull": "قريبة: 5 مرات في اليوم",
+  "levelNearSub": "5 مرات في اليوم",
+  "listen": "استمع",
+  "listenSheikh": "استمع إلى الشيخ",
+  "listenTitle": "أستمع",
+  "listening": "أستمع إليك…",
+  "locationDenied": "تعذّر الوصول إلى موقعك. اختر مدينتك.",
+  "lockFailed": "الصفحة مقفلة. جرّب البصمة مرة أخرى.",
+  "make40": "اجعلها عادة 40 يومًا",
+  "maqraaBody": "سمّع لشيخ أو شيخة مجازين، بالصوت فقط ومجانًا، مع متطوعين.",
+  "maqraaEmpty": "لا يوجد متطوعون متاحون بعد. سيظهرون هنا فور مراجعتهم.",
+  "maqraaRules": "النساء مع النساء، والرجال مع الرجال. لا تبادل للأرقام، ويوجد زر للإبلاغ. الأطفال بحضور الأهل.",
+  "maqraaTitle": "المقرأة",
+  "meaningLabel": "معناه",
+  "meaningLine": "معناها: {text}",
+  "@meaningLine": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "memorization": "الحفظ",
+  "memorizeIt": "احفظها",
+  "memorizedAsk": "ماذا تحفظ من القرآن؟",
+  "memorizedEmpty": "ستظهر هنا أول آية تحفظها.",
+  "memorizedOf": "تحفظ {n} من {total} آية",
+  "@memorizedOf": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "mentalHotline": "الأمانة العامة للصحة النفسية: 16328",
+  "methodDubai": "دبي",
+  "methodEgyptian": "الهيئة المصرية",
+  "methodIsna": "أمريكا الشمالية",
+  "methodKarachi": "كراتشي",
+  "methodKuwait": "الكويت",
+  "methodLabel": "طريقة الحساب",
+  "methodMwl": "رابطة العالم الإسلامي",
+  "methodQatar": "قطر",
+  "methodUmmAlQura": "أم القرى",
+  "micLabel": "تحدّث",
+  "micOnTap": "الميكروفون عند الضغط فقط",
+  "micUnavailable": "الميكروفون غير متاح. اضغط الزر أدناه.",
+  "micUnavailableShort": "الميكروفون غير متاح.",
+  "minuteWord": "دقيقة",
+  "minutesShort": "{n} د",
+  "@minutesShort": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "modeComplete": "أكمل الآية",
+  "modeDark": "ليلي",
+  "modeDawnTitle": "وضع الفجر",
+  "modeDawnSub": "بداية اليوم",
+  "modeMorningTitle": "وضع الصباح",
+  "modeMorningSub": "بركة البكور",
+  "modeNoonTitle": "استراحة الظهر",
+  "modeNoonSub": "دقيقتان في منتصف اليوم",
+  "modeEveningTitle": "وضع المساء",
+  "modeEveningSub": "ختام اليوم",
+  "modeDawnBody": "صلِّ سنة الفجر، وابدأ يومك بأذكار الصباح.",
+  "modeMorningBody": "أجمل وقت لإنهاء وردك، وإدراك ركعتي الضحى.",
+  "modeNoonBody": "بين العمل والمذاكرة: صلاتك، وتسبيح خفيف، وصفحة.",
+  "modeEveningBody": "أذكار المساء، وآخر آيتين من سورة البقرة قبل دخول الليل.",
+  "modeActFajrSunnah": "سنة الفجر",
+  "modeActDuha": "صلاة الضحى",
+  "modeActWird": "وردك من القرآن",
+  "modeActPrayers": "سجّل صلاتك",
+  "modeActTasbih": "سبّح دقيقة",
+  "modeActPage": "صفحة واحدة",
+  "modeActBaqaraEnd": "اسمع آخر البقرة",
+  "modeActMulk": "سورة الملك",
+  "modeLabel": "الوضع",
+  "modeLight": "نهاري",
+  "modeNext": "الآية التالية",
+  "modeOrder": "رتّب",
+  "modeSystem": "مثل إعدادات الهاتف",
+  "moreCommunity": "المجتمع",
+  "moreFamily": "أسرتي",
+  "moreGood": "الخير",
+  "moreLearn": "أتعلم",
+  "moreListen": "أستمع",
+  "moreSeasons": "المواسم",
+  "moreYou": "لك",
+  "mulkBeforeSleep": "سورة الملك قبل النوم",
+  "mulkLength": "نحو 3 صفحات، في قرابة 10 دقائق.",
+  "mulkNightly": "سورة الملك كل ليلة",
+  "persistTitle": "داوم ولا تملّ",
+  "persistYujab": "قد تتأخر الإجابة لحكمة، لا لأن دعاءك نُسي. وقد بيّن النبي صلى الله عليه وسلم أن الذي يمنعها هو الاستعجال:",
+  "persistAktharu": "لا تضيع دعوة: فإما أن تتحقق، وإما أن يصرف الله عنك بها شرًّا لم تكن تراه. فأكثِر:",
+  "persistSifran": "يدك التي ترفعها لن تعود فارغة:",
+  "persistZakariya": "ظل زكريا عليه السلام يدعو بالولد حتى كبر وضعف، وقال في دعائه:",
+  "persistYaqub": "ظل يعقوب عليه السلام سنين ينتظر يوسف، ولم ينقطع رجاؤه قط، وقال لأبنائه:",
+  "persistNear": "الله قريب منك، ويسمعك الآن:",
+  "persistNext": "غيرها",
+  "myDuasTitle": "دعواتي",
+  "myHabit": "عادتي",
+  "myLook": "مظهر طفلي",
+  "myPage": "صفحتي",
+  "myProgress": "تقدمي",
+  "nAyahs": "{n} آيات",
+  "@nAyahs": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nDays": "{n} أيام",
+  "@nDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nHour": "{n} ساعة",
+  "@nHour": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nMinute": "{n} دقيقة",
+  "@nMinute": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nMinutes": "{n} دقائق",
+  "@nMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nPages": "{n} صفحات",
+  "@nPages": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nPagesRead": "{n} صفحة",
+  "@nPagesRead": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nPounds": "{n} جنيه",
+  "@nPounds": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nTales": "{n} حكايات",
+  "@nTales": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nameAge": "{name}، {age}",
+  "@nameAge": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "age": {
+        "type": "Object"
+      }
+    }
+  },
+  "nameDaily": "اسم من أسماء الله كل يوم",
+  "namesTitle": "أسماء الله الحسنى",
+  "nawafilIntro": "لكل نافلة سببها. اختر واحدة تبدأ بها.",
+  "nawafilTitle": "النوافل",
+  "needAccount": "تحتاج هذه الخدمة إلى حساب وتأكيد البريد الإلكتروني.",
+  "needMore": "ما زلت أحتاج",
+  "needSomeone": "أحتاج إلى أن أتحدث مع أحد",
+  "needsFocus": "تحتاج إلى تركيز",
+  "needsFocusLine": "أخطأتَ في الآية {ayah} {n} مرات",
+  "@needsFocusLine": {
+    "placeholders": {
+      "ayah": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "needsHelp": "ما يحتاج إلى مساعدة",
+  "needsLine": "{prayer}: {x} من 7.",
+  "@needsLine": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      },
+      "x": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkError": "الاتصال بالإنترنت غير مستقر الآن. حاول مرة أخرى بعد قليل.",
+  "neverReaches": "لا يصل أبدًا إلى",
+  "neverReachesBody": "صفحتي للتوبة، ودعواتي، وكلام الأطفال، وتسجيلات الحفظ.",
+  "newMuslimTitle": "مسلم جديد",
+  "next": "التالي",
+  "nextAyah": "الآية التالية",
+  "nextAyahAsk": "ما الآية التي تليها؟",
+  "nextHabit40": "عادتك القادمة · 40 يومًا",
+  "nextLesson": "الدرس التالي",
+  "nextName": "الاسم التالي",
+  "nextPrayer": "الصلاة القادمة",
+  "nextQuestion": "السؤال التالي",
+  "nextStepLabel": "الخطوة التالية",
+  "nextStepSunnah": "نضيف ركعتي سنة الفجر.",
+  "nextWeek": "الأسبوع القادم",
+  "nextWeekProposal": "نضيف تذكيرًا واحدًا قبل أصعب صلاة عليك. هل توافق؟",
+  "nightMsg": "هل تعلم أن رسول الله صلى الله عليه وسلم كان لا ينام حتى يقرأ سورة السجدة وسورة الملك؟",
+  "nightMsgNamed": "{name}، هل تعلم أن رسول الله صلى الله عليه وسلم كان لا ينام حتى يقرأ سورة السجدة وسورة الملك؟",
+  "@nightMsgNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "nightReviewTitle": "مراجعة الليل",
+  "nmFast": "الصيام والزكاة",
+  "nmFatiha": "الفاتحة وسور قصيرة",
+  "nmPrayer": "الصلاة خطوة خطوة",
+  "nmQuestions": "أسئلتك",
+  "nmShahada": "الشهادتان ومعناهما",
+  "nmSub": "جديد في الإسلام، أو عائد بعد انقطاع طويل.",
+  "nmWelcome": "أهلًا بك. سنمضي خطوة خطوة.",
+  "nmWudu": "الوضوء",
+  "noChildren": "لم يُضَف أطفال بعد.",
+  "noDepiction": "دون تصوير للأنبياء. صوت القارئ فقط.",
+  "noMoneyToday": "لا مال معك اليوم؟",
+  "noPunish": "نكمل غدًا، ولا عقاب",
+  "noQuestions": "لم ترسل أسئلة بعد.",
+  "noSpecialText": "لا يوجد هنا نص خاص بهذا الاسم، فلن نعدك بفضل محدد. ادعُ الله به بكلماتك.",
+  "noSurahPlan": "اختر سورة أولًا.",
+  "noWrongAnswer": "لا توجد إجابة خاطئة.",
+  "noneWord": "لا شيء",
+  "notChance": "ليست صدفة.",
+  "notChanceNamed": "ليست صدفة يا {name}.",
+  "@notChanceNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "notFatwaNote": "هذه ليست فتوى لحالتك. إن كان سؤالك يخصك، فاسأل متخصصًا.",
+  "notTonight": "ليس الليلة · أكمل نومي",
+  "notYet": "ليس بعد",
+  "noteHint": "اكتب ملاحظتك على الآية",
+  "noticeAdhanTitle": "أذان {prayer}، حيّ على الصلاة",
+  "@noticeAdhanTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticePreAdhanTitle": "بقيت ربع ساعة على أذان {prayer}",
+  "@noticePreAdhanTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeDuaTitle": "دعاء لحالتك: {label}",
+  "@noticeDuaTitle": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeFajrBody": "الصلاة خير من النوم.",
+  "noticeFajrTitle": "منبه الفجر",
+  "noticeHabitBody": "حان وقت عادتك الآن.",
+  "noticeHourlyTitle": "احفظني · {name}",
+  "@noticeHourlyTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeNameTitle": "اسم اليوم: {name}",
+  "@noticeNameTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeQiyamBody": "ركعتان فقط، والدنيا هادئة.",
+  "noticeQiyamTitle": "الثلث الأخير من الليل",
+  "noticeSuhoorBody": "بقيت 45 دقيقة على الفجر.",
+  "noticeSuhoorTitle": "منبه السحور",
+  "notifQuiet": "الإشعارات ومستوى المتابعة",
+  "nowInMushaf": "الآن في المصحف",
+  "occasionHonest": "إن وُجد سبب نزول صحيح ظهر هنا بمصدره، وإن لم يوجد قلنا ذلك بصراحة.",
+  "ofTotal": "من {n}",
+  "@ofTotal": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "officialSite": "الموقع الرسمي",
+  "offlineMode": "يعمل التطبيق على هاتفك فقط. بياناتك محفوظة هنا ومشفّرة.",
+  "oneAyah": "آية",
+  "oneHabitOnly": "أنهِ عادتك الحالية أولًا، فشيء واحد في كل مرة.",
+  "oneMonth": "شهر",
+  "onePage": "صفحة",
+  "open": "فتح",
+  "openChild": "افتح واجهة الطفل",
+  "openFullText": "افتح النص كاملًا",
+  "openHabit": "افتح",
+  "openLastPage": "افتح آخر صفحة",
+  "openMulk": "افتح سورة الملك",
+  "openQuranInstead": "افتح القرآن",
+  "or": "أو",
+  "orderAsk": "رتّب الآيات بالترتيب الصحيح",
+  "orderTryAgain": "اقتربت. حاول مرة أخرى، أو استمع إليها.",
+  "otherHabit": "عادة أخرى",
+  "ourSources": "مصادرنا",
+  "paceAsk": "بأي سرعة ستحفظ؟",
+  "paceDay": "سورة كل يوم",
+  "paceTwoWeeks": "كل أسبوعين",
+  "paceWeek": "كل أسبوع",
+  "pageJuz": "صفحة {page} · الجزء {juz}",
+  "@pageJuz": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "juz": {
+        "type": "Object"
+      }
+    }
+  },
+  "pageN": "صفحة {n}",
+  "@pageN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "pagesPerDay": "نحو {n} صفحات في اليوم",
+  "@pagesPerDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "parentDashboard": "لوحة الأهل",
+  "partOfSurah": "{surah} · {n} من {total}",
+  "@partOfSurah": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "pause": "إيقاف",
+  "stopListening": "إيقاف الاستماع",
+  "permAllow": "سماح",
+  "permDone": "تم",
+  "permFollowup": "مستوى المتابعة",
+  "permLocation": "الموقع",
+  "permLocationBody": "للمواقيت والقبلة، ولا نشاركه مع أحد.",
+  "permNotifications": "الإشعارات",
+  "permNotificationsBody": "الأذان وعادتك، ويمكنك التقليل في أي وقت.",
+  "permPickCity": "أختار مدينتي",
+  "permTitle": "أمران ليصلك الأذان",
+  "personalQuestion": "سؤالك شخصي؟ دار الإفتاء: 107",
+  "pickSurah": "اختر سورة",
+  "pickToKeep": "اختر ما تريد تثبيته، وليس لازمًا أن تختار الكل.",
+  "piggyHonest": "الحصالة رقم للتذكير فقط. المال ما زال معك، ولا يأخذه التطبيق.",
+  "piggyIntent": "نويتَ التبرع به هذا الشهر",
+  "piggyTitle": "حصالة الجنيه",
+  "placeHint": "اسم المكان والعنوان",
+  "placeMethod": "{city} · {method}",
+  "@placeMethod": {
+    "placeholders": {
+      "city": {
+        "type": "Object"
+      },
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
+  "placeSuggest": "أضف مكانًا للمراجعة",
+  "placesEmpty": "لا توجد أماكن مراجَعة في منطقتك بعد. أضف مكانًا تعرفه.",
+  "planBuilt": "مبنية على إجاباتك، وتُعدَّل كل أسبوع.",
+  "planChangeNote": "لا تشعر أنها مناسبة؟ غيّرها في أي وقت.",
+  "planEdit": "عدّل الخطة",
+  "planFocusFajr": "التركيز: الفجر",
+  "planFocusFajrBody": "منبه بصوت يناديك باسمك، ويتكرر حتى تستيقظ فعلًا.",
+  "planFocusOne": "التركيز: صلاة في وقتها",
+  "planFocusOneBody": "نبدأ بفرض واحد، ثم نضيف.",
+  "planHabit": "أول عادة لمدة 40 يومًا",
+  "planHabitBody": "أذكار الصباح، 5 دقائق بعد الفجر.",
+  "planQuran": "القرآن: {pages} بعد العشاء",
+  "@planQuran": {
+    "placeholders": {
+      "pages": {
+        "type": "Object"
+      }
+    }
+  },
+  "planQuranBody": "تبدأ من الفاتحة أو من آخر موضع توقفت عنده.",
+  "planStart": "نبدأ",
+  "planTitle": "خطتك لأول 7 أيام",
+  "play": "تشغيل",
+  "playAll": "شغّل الكل",
+  "playerTitle": "الاستماع",
+  "pleaseMakeDua": "ادعُ لي",
+  "pm": "م",
+  "pointToGood": "دلّ على خير",
+  "practice": "تدريب",
+  "practiceOf": "تدريب {title}",
+  "@practiceOf": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "prayForIt": "ادعُ",
+  "prayWithIt": "ادعُ بها في الصلاة",
+  "prayedForIt": "دعوتُ",
+  "prayedNamed": "صليتُ {prayer}",
+  "@prayedNamed": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "prayedWithYou": "هل أدّى المهمة معك؟",
+  "prayerAsr": "العصر",
+  "prayerDhuhr": "الظهر",
+  "prayerFajr": "الفجر",
+  "prayerIsha": "العشاء",
+  "prayerLogTitle": "متابعة الصلاة",
+  "prayerMaghrib": "المغرب",
+  "prayerSurahsPitch": "ما رأيك أن نحفظ سورة قصيرة جديدة، لتلقى الله في صلاتك بسور جديدة؟",
+  "prayerSurahsTitle": "سور الصلاة",
+  "prayerTitle": "الصلاة",
+  "prayersLabel": "الصلوات",
+  "privacyBody": "توبتك وأيام عذرك خاصة بك، ويمكنك تنزيل بياناتك في أي وقت.",
+  "privacyLabel": "الخصوصية",
+  "profilesKids": "الملفات الشخصية والأطفال",
+  "pronunciationTajweed": "النطق والتجويد",
+  "pullBead": "اسحب الحبة إلى الأسفل",
+  "qiblaAligned": "أنت في اتجاه القبلة",
+  "qiblaCalibrate": "البوصلة تحتاج إلى معايرة",
+  "qiblaFromNorth": "الزاوية من الشمال، في اتجاه عقارب الساعة",
+  "qiblaNoSensor": "لا يحتوي هاتفك على بوصلة. استخدم الزاوية.",
+  "qiblaOffline": "{city} · يعمل دون إنترنت",
+  "@qiblaOffline": {
+    "placeholders": {
+      "city": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiblaOpen": "القبلة",
+  "qiblaTitle": "اتجاه القبلة",
+  "qiblaTurn": "أدر الهاتف نحو الكعبة",
+  "qiblaHeadingNow": "اتجاه هاتفك الآن من الشمال",
+  "qiblaBearingIs": "القبلة عند {degrees}° من الشمال",
+  "@qiblaBearingIs": {
+    "placeholders": {
+      "degrees": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiblaTurnRight": "أدر الهاتف يمينًا {degrees}°",
+  "@qiblaTurnRight": {
+    "placeholders": {
+      "degrees": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiblaTurnLeft": "أدر الهاتف يسارًا {degrees}°",
+  "@qiblaTurnLeft": {
+    "placeholders": {
+      "degrees": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiblaWeak": "دقة البوصلة ضعيفة. اضبطها",
+  "qiyamCall": "ركعتان فقط، والدنيا هادئة.",
+  "qiyamCallNamed": "ركعتان فقط يا {name}، والدنيا هادئة.",
+  "@qiyamCallNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiyamNightly": "ركعتان كل ليلة",
+  "qiyamPlanTitle": "خطة القيام",
+  "qiyamR1": "1. أفضل صلاة بعد الفريضة",
+  "qiyamR2": "2. وقت الدعاء والاستغفار",
+  "qiyamR3": "3. من صفات عباد الرحمن",
+  "qiyamShort": "القيام",
+  "qiyamThuFri": "ركعتان ليلتي الخميس والجمعة",
+  "qiyamWeekly": "ركعتان ليلة في الأسبوع",
+  "qiyamWhy": "قيام الليل",
+  "questionBank": "بنك الأسئلة",
+  "questionHint": "اكتب سؤالك هنا…",
+  "questionOf3": "سؤال {n} من 3",
+  "@questionOf3": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "questionsWords": "أسئلة وكلمات",
+  "rabbAnswers": "الله يجيبك",
+  "rafiqCare": "هوّن الله عليك. هل تحب دعاءً أو سورة تستمع إليها؟ وإن كان الضيق شديدًا، فتحدث مع شخص تثق به أو مع متخصص، فهذا ليس عبئًا تحمله وحدك.",
+  "rafiqExplain": "هذا شرح الآية التي توقفت عندها، من التفسير الميسر. يُعرض نص التفسير دون تعديل.",
+  "rafiqHelpQ": "كيف يمكنني مساعدتك؟",
+  "rafiqIdentity": "أنا رفيق، مساعدك داخل ركعتين. مهمتي الأولى أن أساعدك تستخدم البرنامج: أفتح لك السبحة، وأبني لك خطة جديدة، وأوصلك لأي شاشة. وأجيبك من المصحف والسنة الصحيحة بمصادرها، وأحكي قصص الأنبياء. لستُ شيخًا ولا أُفتي، وفي الفتوى أدلّك على أهل العلم.",
+  "rafiqLightDone": "تم التخفيف، وستعود الخطة كما كانت بعد الجمعة.",
+  "rafiqLighten": "هل نخفف حتى الجمعة؟ الورد نصف صفحة، والحفظ مراجعة فقط، والعادة بنسختها الصغيرة. لن أغيّر شيئًا إلا بموافقتك.",
+  "rafiqLogged": "سجّلتُ {prayer}. تقبّل الله منك.",
+  "@rafiqLogged": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqNextPrayer": "{prayer} الساعة {time}.",
+  "@rafiqNextPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqNoFatwa": "هذا سؤال يحتاج إلى متخصص، ولا أستطيع الإفتاء فيه. وجدتُ لك هذه الجهات:",
+  "rafiqNotFound": "لم أجد شيئًا موثقًا عن هذا. جرّب أن تكتب الموضوع بكلمة واحدة، مثل: الصبر أو الرزق أو بر الوالدين.",
+  "rafiqNowDue": "لم تُسجَّل {prayer} بعد. بماذا تحب أن نبدأ؟",
+  "@rafiqNowDue": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqNowFree": "صلواتك مسجلة. هل نكمل وردك أو نقول الأذكار؟",
+  "rafiqOpened": "حاضر. سورة {name}، {n} آية.",
+  "@rafiqOpened": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqPage": "حاضر. صفحة {n}.",
+  "@rafiqPage": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqPrivacy": "رفيق وخصوصيتك",
+  "rafiqTest": "حاضر. تحفظ {n} آيات. هل تفضّل الأسئلة أم التسميع بصوتك؟",
+  "@rafiqTest": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqTitle": "رفيق",
+  "rafiqWeakIntro": "أصل الحديث متفق عليه، دون سرد الأسماء.",
+  "rafiqWeek": "هذا ما سُجّل لديك:",
+  "rafiqYes": "حاضر.",
+  "ramadanDay": "رمضان · اليوم {n}",
+  "@ramadanDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanKhatma": "ختمة رمضان",
+  "ramadanMode": "وضع رمضان",
+  "ramadanNotYet": "لم يحلّ رمضان بعد. هذه المواعيد مثال بمواقيت اليوم.",
+  "ramadanOver": "انقضى رمضان، ويبقى معك ما بدأته فيه.",
+  "rangeMonth": "الشهر",
+  "rangeWeek": "الأسبوع",
+  "rangeYear": "السنة",
+  "reachedAyah": "وصلتَ إلى الآية {n} · {surah}",
+  "@reachedAyah": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "surah": {
+        "type": "Object"
+      }
+    }
+  },
+  "reachedEvent": "وصلتَ إلى الحدث {n} من {total}",
+  "@reachedEvent": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "readForAll": "مقسّم للكبار والأطفال، ولا أحد يستعجلك.",
+  "readTogether": "نقرؤها معًا: الملك",
+  "readyRoutes": "مسارات جاهزة",
+  "reasonDefault": "أقرب إلى الله",
+  "recAbdulbasit": "عبد الباسط عبد الصمد",
+  "recAjamy": "أحمد العجمي",
+  "recAlafasy": "مشاري العفاسي",
+  "recAyyub": "محمد أيوب",
+  "recHudhaify": "علي الحذيفي",
+  "recHusary": "محمود خليل الحصري",
+  "recJibreel": "محمد جبريل",
+  "recMinshawi": "محمد صديق المنشاوي",
+  "recShuraim": "سعود الشريم",
+  "recSudais": "عبد الرحمن السديس",
+  "reciteItVoice": "سمّعها بصوتك",
+  "reciteVoice": "سمّع بصوتك",
+  "reciterLabel": "القارئ",
+  "recordMe": "سجّل صوتك",
+  "recordingLocal": "التسجيل على هاتفك فقط.",
+  "refAyah": "سورة {name}، آية {n}",
+  "@refAyah": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "refAyat": "سورة {name}، الآيات {from} إلى {to}",
+  "@refAyat": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "repeat3": "كرّرها 3 مرات",
+  "repeatHint": "اضغط لتستمع إليها وتُحسب مرة. سنشير إلى الكلمة التي تحتاج إلى مراجعة.",
+  "repeatIt": "كرّرها",
+  "repeatAyahPick": "كرّر آية",
+  "repeatAyahTitle": "اختر الآية التي تريد تكرارها حتى تحفظها",
+  "repeatN": "تكرار {n}",
+  "@repeatN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "repeatPin": "أعد كتابة الرمز",
+  "repeatTitle": "تكرار وحفظ",
+  "repentAsk": "عمّ تريد أن تبتعد؟",
+  "repentPrivate": "هذه الصفحة على هاتفك فقط وتفتح بالبصمة، لا تُزامَن ولا تخرج منه.",
+  "repentTitle": "صفحتي للتوبة",
+  "reportError": "يوجد خطأ هنا؟",
+  "reportReceived": "وصلنا بلاغك، وسنراجعه. شكرًا لك.",
+  "resultTitle": "نتيجة التسميع",
+  "retakeAgain": "أعد مرة أخرى",
+  "retakeSub": "الأسئلة والكلمات التي أخطأت فيها فقط.",
+  "retakeTitle": "الإعادة",
+  "revelationCount": "{type} · {n} آية",
+  "@revelationCount": {
+    "placeholders": {
+      "type": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "reviewDue": "مراجعة: {n} آيات أوشكت أن تُنسى",
+  "@reviewDue": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "reviewMistakes": "راجع الأخطاء",
+  "reviewNone": "لا أخطاء تنتظرك. أحسنت.",
+  "reviewNow": "راجع الآن",
+  "reviewSchedule": "غدًا، وبعد 3 أيام، وبعد أسبوع.",
+  "reviewWaiting": "{n} أسئلة أخطأتَ فيها من قبل تنتظرك.",
+  "@reviewWaiting": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "reviewedAnswers": "إجابات مراجعة",
+  "roadMode": "وضع الطريق",
+  "roadModeSub": "وردك كله صوتًا",
+  "roundLabel": "الجولة",
+  "roundOf": "الجولة {n}",
+  "@roundOf": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "sFalaq": "الفلق",
+  "sFatiha": "الفاتحة",
+  "sIkhlas": "الإخلاص",
+  "sNas": "الناس",
+  "sOther": "غير ذلك",
+  "samePlan": "نفس الخطة",
+  "save": "حفظ",
+  "savedEmpty": "ستظهر هنا الآيات التي تحفظها والملاحظات.",
+  "savedInLog": "سُجّلت في سجل إنجازاتك. يمكنك أن تعيد الآن أو تكمل غدًا.",
+  "savedTitle": "المحفوظات",
+  "sayDua": "قل هذا الدعاء بصوتك",
+  "sayItNow": "اضغط وقل",
+  "sayRafiq": "أستمع إليك…",
+  "sayyidTitle": "سيد الاستغفار",
+  "searchCount": "{n} نتيجة",
+  "@searchCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchEmpty": "لم أجد نتيجة. جرّب كلمة أخرى.",
+  "searchQuestions": "ابحث في الأسئلة",
+  "searchQuran": "ابحث في القرآن بكلمة",
+  "seasonWhen": "{sub} · بعد {n} يومًا · بتاريخ تقديري",
+  "@seasonWhen": {
+    "placeholders": {
+      "sub": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "seasonsTitle": "المناسبات",
+  "seeLetter": "انظر إلى الحرف في كلمة حقيقية.",
+  "seeResult": "اعرض النتيجة",
+  "seerahNote": "مع كل محطة آيات نزلت فيها أو تتحدث عن معناها، دون تمثيل لشخص النبي صلى الله عليه وسلم.",
+  "seerahTitle": "السيرة النبوية",
+  "send": "أرسل",
+  "sendCard": "أرسل البطاقة",
+  "sendCode": "أرسل رمز التأكيد",
+  "sendForReview": "أرسلها للمراجعة",
+  "sendToCharity": "أرسلها إلى جهة رسمية",
+  "sendToSomeone": "أرسله إلى من تحب له الخير",
+  "sentForReview": "أُرسلت للمراجعة. شكرًا لك.",
+  "sessionCount": "هذه الجلسة: {n} تسبيحة · تُسجَّل في إنجازاتك",
+  "@sessionCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "sessionNone": "جلسة 25 دقيقة",
+  "sessionStudy": "جلسة مذاكرة",
+  "sessionWork": "جلسة عمل",
+  "setAlarm": "اضبط المنبه",
+  "settingsTitle": "الإعدادات",
+  "shahadaMeaning": "أي لا معبود بحق إلا الله، وأن محمدًا صلى الله عليه وسلم رسوله.",
+  "shahadaText": "أشهد أن لا إله إلا الله، وأشهد أن محمدًا رسول الله",
+  "shareApp": "أرسله",
+  "shareText": "جرّب تطبيق ركعتين: قرآن وصلاة وأذكار، خطوة واحدة كل يوم.\nhttps://rakatain-website.vercel.app",
+  "sheikhLicensed": "الشيخ · مُجاز بالفتوى",
+  "sheikhVoice": "صوت الشيخ",
+  "showAyat": "إظهار الآيات",
+  "showNextAyah": "أرني",
+  "showRest": "أرني الباقي",
+  "showToReader": "اعرضها على مقرئ",
+  "signIn": "الدخول",
+  "signInFailed": "تعذّر فتح صفحة الدخول. حاول مرة أخرى.",
+  "signOut": "خروج",
+  "signupFull": "تسجيل كامل",
+  "signupFullBody": "دقيقتان من الأسئلة، وتحصل على خطة مخصصة لك من أول يوم.",
+  "signupHow": "كيف تبدأ؟",
+  "signupQuick": "تسجيل سريع",
+  "signupQuickBody": "البريد الإلكتروني فقط، وتدخل مباشرة.\nنسألك أسئلة الخطة لاحقًا.",
+  "signupTitle": "تسجيل جديد",
+  "sinceDays": "منذ {n} يومًا",
+  "@sinceDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "sixMonths": "6 أشهر",
+  "skinLabel": "البشرة",
+  "skip": "تخطٍّ",
+  "sleepDua": "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+  "sleepDuaRef": "دعاء النوم · رواه البخاري 6324",
+  "sleepN": "{n} د",
+  "@sleepN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "sleepTimer": "مؤقت",
+  "slotSleep": "قبل النوم",
+  "small5": "5 دقائق",
+  "smallListen": "{n} استماع",
+  "@smallListen": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "smallVersion": "النسخة الصغيرة: {text}",
+  "@smallVersion": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "smallerPlan": "أصغر",
+  "smileHelp": "ابتسم، وساعد، وقل كلمة طيبة.",
+  "snooze": "5 دقائق أخرى",
+  "solveThis": "حلّ هذه المسألة",
+  "someoneYouKnow": "شخص تعرفه",
+  "soundLabel": "الصوت",
+  "soundTick": "صوت الحبة",
+  "sourceHint": "اسم الكتاب، الرقم، أو الرابط",
+  "sourceMuyassar": "المصدر: التفسير الميسر.",
+  "sourceRequired": "المصدر (مطلوب)",
+  "speechUnavailable": "التعرف على الصوت غير متاح هنا. جرّب من Google Chrome أو Safari.",
+  "speechSilence": "لم أسمع صوتًا واضحًا. اقترب من الميكروفون وحاول مرة أخرى.",
+  "speechBlocked": "الميكروفون مغلق. اسمح للموقع باستخدامه من علامة القفل بجانب العنوان، ثم حاول مرة أخرى.",
+  "kidSayAgain": "اقتربت! استمع إليها مرة أخرى وقلها معي.",
+  "kidSayGood": "أحسنت! قلتها صحيحة.",
+  "speedN": "السرعة {n}",
+  "@speedN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "srcBukhari": "البخاري",
+  "srcHadithLabel": "الأحاديث",
+  "srcHadithValue": "بنصها ومصدرها ورقمها ودرجتها، ويُكتب بجانب الضعيف أنه ضعيف",
+  "srcMuslim": "مسلم",
+  "srcQuranLabel": "نص المصحف",
+  "srcQuranValue": "الرسم العثماني، رواية حفص، مطابق حرفًا بحرف لمصحف مجمع الملك فهد، مع ترقيم صفحات المصحف المدني",
+  "srcTafsirLabel": "التفسير",
+  "srcTafsirValue": "التفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف، بنصه دون تعديل",
+  "srcTimesLabel": "المواقيت",
+  "srcTimesValue": "تُحسب على هاتفك، ويمكن تعديلها من الإعدادات",
+  "stAll": "للكل",
+  "stApproved": "موافقة",
+  "stReview": "مراجعة",
+  "stSent": "أُرسلت",
+  "start": "ابدأ",
+  "startChildHabit": "ابدأ عادة لطفلك",
+  "startOrJoin": "ابدأ أو انضم",
+  "startRecite": "ابدأ",
+  "startSmall": "ابدأ صغيرًا:",
+  "startSmallStay": "نبدأ بالقليل، ونثبت عليه.",
+  "startSurah": "نبدأ بـ{name}",
+  "@startSurah": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "startTodayAyah": "ابدأ آية اليوم",
+  "startTonight": "سأبدأ الليلة",
+  "startTwoRakaat": "ابدأ بركعتين",
+  "startsWith": "بماذا تبدأ؟",
+  "statAyahs": "آية حفظتَها",
+  "statDuas": "دعاء قرأتَه",
+  "statFajr": "مرات الفجر",
+  "statOnTime": "صلاة في وقتها",
+  "statOpens": "مرة فتحتَ التطبيق",
+  "statPages": "صفحة قرآن",
+  "stayForNow": "أثبت على ما أنا عليه أولًا",
+  "stepNightReview": "مراجعة الليل",
+  "stepOf": "{step} من {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "stepPage": "صفحة من الورد",
+  "stepRegret": "ندمتُ ونويتُ ألا أعود",
+  "stepRestore": "أردّ الحق إلى صاحبه إن أمكن",
+  "stepStopped": "توقفتُ",
+  "stillAwake": "ما زلتَ مستيقظًا؟",
+  "stillAwakeNamed": "ما زلتَ مستيقظًا يا {name}؟",
+  "@stillAwakeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "stopRecording": "أوقف التسجيل",
+  "stopsAtPrayer": "{prayer} {time} · يتوقف تلقائيًا",
+  "@stopsAtPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "storiesNote": "القصص هنا من آيات القرآن نفسها، بصوت القارئ، دون تصوير للأنبياء.",
+  "storiesTitle": "القصص",
+  "styleMurattal": "مرتل",
+  "styleTeacher": "مرتل ومعلم",
+  "succeeded": "نجحتَ",
+  "sugOpenYasin": "افتح يس",
+  "sugTest": "اختبرني",
+  "sugWeek": "ماذا أنجزتُ هذا الأسبوع؟",
+  "sugWhatNow": "لديّ 5 دقائق، ماذا أفعل؟",
+  "suhoorIftar": "منبه السحور {suhoor} · الإفطار {iftar}",
+  "@suhoorIftar": {
+    "placeholders": {
+      "suhoor": {
+        "type": "Object"
+      },
+      "iftar": {
+        "type": "Object"
+      }
+    }
+  },
+  "suhoorIftarShort": "السحور {suhoor} · الإفطار {iftar}",
+  "@suhoorIftarShort": {
+    "placeholders": {
+      "suhoor": {
+        "type": "Object"
+      },
+      "iftar": {
+        "type": "Object"
+      }
+    }
+  },
+  "sumHabit": "العادة",
+  "sumListen": "ستستمع إلى",
+  "sumReason": "السبب",
+  "sumReview": "مراجعة",
+  "sumReviewValue": "بعد يوم، ثم 3 أيام، ثم أسبوع",
+  "sumSmall": "النسخة الصغيرة",
+  "sumStart": "ستبدأ بـ",
+  "sumStartValue": "سورة {name}، {n} في اليوم",
+  "@sumStartValue": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "sumTest": "أول اختبار",
+  "sumTestValue": "بعد أن تنهي 5 آيات",
+  "sumWhen": "موعدها",
+  "summaryNote": "مبنية على إجاباتك، ويمكنك تغيير أي شيء.",
+  "sunrise": "الشروق",
+  "sunriseAt": "الشروق {time}",
+  "@sunriseAt": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "supportBody": "لا يلزمك أن تحمل هذا وحدك. تحدّث مع شخص تثق به، أو مع خط الدعم.",
+  "supportTitle": "تحتاج إلى التحدث مع أحد؟",
+  "surahMulk": "الملك",
+  "surahMulkLabel": "سورة الملك",
+  "surahNamed": "سورة {name}",
+  "@surahNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahPage": "{surah} · صفحة {page}",
+  "@surahPage": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "page": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahStoryTitle": "حكاية السورة",
+  "surahThisWeek": "{name} · هذا الأسبوع",
+  "@surahThisWeek": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahsMemorized": "السور التي حفظتها",
+  "tabCollections": "التجميعات",
+  "tabHabit": "ابنِ عادة",
+  "tabHifz": "احفظني",
+  "tabHome": "الرئيسية",
+  "tabJuz": "الأجزاء",
+  "tabMore": "المزيد",
+  "tabQuran": "القرآن",
+  "tabSurahs": "السور",
+  "tabWorship": "عبادتي",
+  "tafsirMuyassar": "التفسير الميسر",
+  "tafsirPending": "شرح هذه الآية قيد المراجعة، وسيظهر هنا.",
+  "tagline": "خطوة واحدة كل يوم",
+  "tajweedHonest": "يقارن التطبيق الكلمات فقط، ولا يقيّم النطق أو التجويد. المقرئ هو المرجع.",
+  "tajweedIntro": "درس في اليوم، بصوت مقرئ وأمثلة من القرآن.",
+  "tajweedTitle": "تعلم التجويد",
+  "tapAnywhere": "اضغط في أي مكان من الشاشة",
+  "tapHint": "اضغط كلما قلتها. وعند الوصول إلى الصفر ينتقل إلى ما بعده.",
+  "tasbihForm": "شكل السبحة",
+  "tasbihTitle": "السبحة",
+  "teachesMe": "ماذا يعلّمني؟",
+  "testInfo": "معلومات",
+  "testInfoSub": "الصلاة، القرآن، التجويد",
+  "testPrivate": "بينك وبين نفسك. لا ترتيب ولا مقارنة.",
+  "testReciteSub": "الحفظ، والكلمات التي تحتاج إلى مراجعة",
+  "testSurahSub": "ما تحفظه: كلمات وترتيب",
+  "testTitle": "اختبر نفسك",
+  "thatsMe": "هذا شكلي",
+  "theRule": "القاعدة",
+  "thinkAboutIt": "تأمّل فيها",
+  "thinkPrompt": "ما الذي يشغلك اليوم، وماذا تقول لك هذه الآية؟",
+  "thinking": "أبحث في المكتبة المعتمدة…",
+  "thisAttempt": "هذه المحاولة",
+  "thisWeek": "هذا الأسبوع",
+  "time1030": "10:30 مساءً",
+  "timeBody": "تنبيه خفيف عند تجاوز حدّ تختاره. يُغلق بضغطة، ولا يطّلع أحد على شيء.",
+  "timeLabel": "الميعاد",
+  "timePending": "تحتاج هذه الميزة إلى موافقة Apple وGoogle على إذن استخدام التطبيقات، فهي غير مفعّلة بعد.",
+  "timesMethod": "المواقيت وطريقة الحساب",
+  "toSunrise": "بقي على الشروق {duration}",
+  "@toSunrise": {
+    "placeholders": {
+      "duration": {
+        "type": "Object"
+      }
+    }
+  },
+  "todayAyah": "آية اليوم: {surah} {n}",
+  "@todayAyah": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "todayAyahTitle": "احفظني · آية اليوم",
+  "todayLabel": "اليوم",
+  "todayName": "اسم اليوم",
+  "todayReview": "مراجعة اليوم",
+  "todaySituation": "موقف اليوم",
+  "todaySurahAyah": "آية اليوم",
+  "tomorrowDay": "غدًا {day}",
+  "@tomorrowDay": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      }
+    }
+  },
+  "tomorrowPlain": "غدًا {day}",
+  "@tomorrowPlain": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      }
+    }
+  },
+  "topicBackbite": "الغيبة والنميمة",
+  "topicGaze": "النظر",
+  "topicOaths": "كثرة الحلف",
+  "topicOther": "أمر آخر",
+  "traitHard": "لا بأس. غدًا فرصة جديدة.",
+  "traitSituation": "سيذكر أحدهم شخصًا غائبًا بسوء. غيّر الموضوع بلطف.",
+  "traitTongue": "حفظ اللسان",
+  "traitWhy": "كلمة واحدة قد ترفع أو تجرح، ونحن نقولها كل يوم دون أن ننتبه.",
+  "traitWin": "بارك الله فيك.",
+  "tryAgain": "حاول مرة أخرى",
+  "tryIt": "جرّب",
+  "twoAyahs": "آيتان",
+  "twoMonths": "شهران",
+  "twoPages": "صفحتان بعد كل صلاة تكفيان اليوم.",
+  "typeOrSpeak": "اكتب أو تحدّث",
+  "underReview": "قيد المراجعة",
+  "understandTitle": "أصلي وأنا أفهم",
+  "understood": "فهمتُ",
+  "unlocking": "نفتح الصفحة…",
+  "useLocation": "موقعي الحالي",
+  "verified": "تم التأكد.",
+  "verifyNote": "إن لم نتأكد خلال 5 دقائق، يرنّ المنبه مرة أخرى.",
+  "voiceFemale": "صوت أنثوي هادئ",
+  "voiceMale": "صوت رجالي هادئ",
+  "voiceStaysLocal": "صوتك لا يغادر هاتفك",
+  "weNoticed": "لاحظنا أمرًا",
+  "weakListing": "رواية سرد الأسماء: ضعيفة",
+  "weakNotShown": "لذلك لا تُعرض في التطبيق حديثًا. وهذا مصدر أصل الحديث:",
+  "weakSource": "رواه الترمذي 3507، وضعّفها الألباني.",
+  "weekN": "أسبوع {n}",
+  "@weekN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "weekNoData": "لا توجد تسجيلات كافية هذا الأسبوع بعد.",
+  "weekReportTitle": "تقرير الأسبوع",
+  "weeklyTrait": "خلق الأسبوع",
+  "weightGrams": "وزنك بالجرام",
+  "welcomeBody": "قرآن وصلاة وأذكار،\nوخطة تناسبك أنت وأولادك.",
+  "werdLabel": "الورد",
+  "whatHeld": "ما ثبتَ عليه",
+  "whatIsIt": "ما معناه؟",
+  "whatToDo": "ماذا تفعل؟",
+  "whereTitle": "أين أصلي؟",
+  "whichVoice": "صوت مَن؟",
+  "whiteDays": "الأيام البيض",
+  "whiteDaysBody": "13 و14 و15 من الشهر الهجري",
+  "whoTitle": "لمن الدخول؟",
+  "wholeSurah": "السورة كاملة",
+  "whyLabel": "لماذا؟",
+  "whyLine": "لماذا؟ {why}",
+  "@whyLine": {
+    "placeholders": {
+      "why": {
+        "type": "Object"
+      }
+    }
+  },
+  "whyMonThu": "لماذا الاثنين والخميس؟",
+  "whyPray": "لماذا أصليها؟",
+  "whyThisTime": "لماذا هذا الوقت؟",
+  "willReview": "ستُراجَع مرة أخرى",
+  "wipeNow": "احذف كل شيء الآن",
+  "withWhom": "مع مَن",
+  "wordsColor": "تتلوّن الكلمات أثناء قراءتك، ويمكنك إخفاء الآية إن كنت تسمّع من حفظك.",
+  "wordsToReview": "كلمات تحتاج إلى مراجعة:",
+  "writeDua": "اكتب دعوة",
+  "xDoneOfY": "أنهيتَ {x} من {y}",
+  "@xDoneOfY": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      },
+      "y": {
+        "type": "Object"
+      }
+    }
+  },
+  "xOf5": "{x} من 5 مسجلة",
+  "@xOf5": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      }
+    }
+  },
+  "xOfY": "{x} من {y}",
+  "@xOfY": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      },
+      "y": {
+        "type": "Object"
+      }
+    }
+  },
+  "y1": "لماذا أصلي وأنا لا أشعر بشيء؟",
+  "y2": "لديّ شكوك في الدين، فماذا أفعل؟",
+  "y3": "أخطأتُ كثيرًا، فهل يقبلني الله؟",
+  "y4": "كيف أتعامل مع أهلي؟",
+  "yearPassed": "هل مرّ عليه عام هجري؟",
+  "yes": "نعم",
+  "youChoose": "أنت من يختار، وهذه مجرد أفكار.",
+  "yourLocation": "موقعك",
+  "yourMap": "خريطتك",
+  "yourReason": "نيتك: {reason}",
+  "@yourReason": {
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "yourStep": "خطوتك الآن",
+  "yourSteps": "خطواتك",
+  "yourTimeTitle": "وقتك",
+  "youthIntro": "لا يوجد سؤال سيئ. اسأل بحرية.",
+  "youthNote": "الإجابات من متخصصين، ودون حكم عليك، ولا يظهر أي اسم.",
+  "youthQuestions": "أسئلة الشباب",
+  "youthSupport": "إن كنت متعبًا نفسيًا، فهناك من يساعدك: اعرف كيف",
+  "zakatBelow": "هذا الوزن أقل من النصاب (85 جرامًا من عيار 24).",
+  "zakatGrams": "{g} جرام عيار {k}",
+  "@zakatGrams": {
+    "placeholders": {
+      "g": {
+        "type": "Object"
+      },
+      "k": {
+        "type": "Object"
+      }
+    }
+  },
+  "zakatNoYear": "لم يمرّ عليه عام بعد.",
+  "zakatNote": "النصاب والحالات الخاصة (مثل الذهب المستعمل للزينة) من إعداد المراجع الشرعي، والحساب للاسترشاد.",
+  "zakatRate": "الزكاة = ربع العشر (2.5%)",
+  "zakatTitle": "حاسبة الزكاة",
+  "zakatValue": "أو قيمتها {v}",
+  "@zakatValue": {
+    "placeholders": {
+      "v": {
+        "type": "Object"
+      }
+    }
+  },
+  "catCompanions": "الصحابة",
+  "catRighteous": "الصالحون",
+  "copiedForBio": "نُسخت، ضعها في النبذة التعريفية",
+  "copyForBio": "انسخها للنبذة التعريفية",
+  "downloadFailed": "لم يكتمل التنزيل، حاول مرة أخرى وأنت متصل",
+  "downloadSurah": "تنزيل للاستماع دون إنترنت",
+  "removeDownload": "حذف النسخة المنزّلة",
+  "historySource": "المصدر التاريخي: {source}",
+  "@historySource": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "ayatCount": "{count} آية",
+  "@ayatCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "moshafCount": "{count} سورة متاحة",
+  "@moshafCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "meaningQuestion": "ما معنى الآية {ayah} من سورة {surah}؟",
+  "@meaningQuestion": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeVerseTitle": "آية اليوم: {topic}",
+  "@noticeVerseTitle": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "lessonForYou": "الدرس لك",
+  "libraryFailed": "لم يُحمَّل المحتوى، افتح الصفحة مرة أخرى",
+  "meaningMuyassar": "المعنى",
+  "muyassarSource": "التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف",
+  "meaningQuizTitle": "معاني الآيات",
+  "meaningQuizSub": "اختر السورة واختبر فهمك لكل آية",
+  "meaningQuizIntro": "في كل سؤال آية وأربعة معانٍ من التفسير الميسر، واحد منها فقط هو معناها.",
+  "namesListNote": "العدد ثابت في البخاري ومسلم. أما سرد الأسماء بهذا الترتيب فمن رواية الترمذي 3507، وضعّفه الألباني وأحمد شاكر، ومعانيها ثابتة من القرآن والسنة.",
+  "openInMushaf": "افتحها في المصحف",
+  "peopleTitle": "قصص الصحابة والصالحين",
+  "peopleNote": "مع كل قصة دليلها من القرآن أو الحديث بالرقم.",
+  "recitationsTitle": "مكتبة التلاوات",
+  "recitationsSub": "السورة كاملة بصوت الشيخ الذي تحبه",
+  "recitationsOffline": "نحتاج إلى الإنترنت في المرة الأولى لجلب قائمة القراء",
+  "retry": "حاول مرة أخرى",
+  "searchReciter": "ابحث عن قارئ",
+  "searchSurah": "ابحث عن سورة",
+  "shareAsStory": "شاركها قصةً أو مقطعًا قصيرًا",
+  "shareAsText": "شاركها نصًّا",
+  "sliceNote": "هذا جزء من الآية، والآية كاملة أدناه في المعنى والمصحف.",
+  "strengthsTitle": "نقاط قوتك كمؤمن",
+  "strengthsIntro": "تصرفات يومية لها أصل في القرآن والسنة، مع كل منها مصدرها ودرجتها.",
+  "weakTitle": "منتشرة لكنها ضعيفة",
+  "weakIntro": "كلام يُتداول كثيرًا على أنه حديث، وقد ضعّف العلماء إسناده. قد يكون معناه حسنًا، لكن لا تصح نسبته إلى النبي صلى الله عليه وسلم بثقة. الحكم المذكور هو حكم الشيخ الألباني.",
+  "verseDaily": "آية كل ليلة",
+  "verseForYou": "آية تناسبك",
+  "verseForYouIntro": "أخبرنا بما تشعر به أو بما تركّز عليه في حياتك، فنختار لك آيات تناسبك، تضعها في نبذتك أو تنشرها قصةً.",
+  "verseFromMushaf": "من المصحف",
+  "verseHowFeel": "بماذا تشعر؟ أو على ماذا تركّز؟",
+  "verseNoMatch": "لم نجد شيئًا، جرّب كلمة أخرى",
+  "verseOfDay": "آية اليوم",
+  "verseSearchHint": "مثلًا: قلق، عمل، امتحانات، أهلي",
+  "actSimilar": "متشابهات",
+  "adhkarSleep": "أذكار النوم",
+  "askRafiqWhere": "لم تجد ما تبحث عنه؟ اسأل رفيقًا: «أين ختمة المتوفى؟» أو «ما معنى اللطيف؟»",
+  "chKahf": "الكهف يوم الجمعة",
+  "chMulk": "الملك كل ليلة",
+  "chDuha": "ركعتا الضحى",
+  "chFajr": "الفجر في وقته",
+  "chAdhkar": "أذكار الصباح والمساء",
+  "chSadaqa": "صدقة ولو قليلة",
+  "chQiyam": "ركعتا قيام",
+  "chSilatRahim": "تواصل مع أحد أقاربك",
+  "challengeNone": "لا يوجد تحدٍّ هذا الأسبوع بعد",
+  "challengePick": "اختر تحدي الأسبوع للحلقة:",
+  "circleFull": "اكتمل عدد هذه الحلقة",
+  "circleInvite": "أرسل الدعوة",
+  "circleInviteText": "انضم إليّ في حلقة «{title}» على تطبيق ركعتين: ختمة مشتركة وتحدٍّ كل أسبوع. رمز الدخول: {code}",
+  "@circleInviteText": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleJoin": "ادخل برمز",
+  "circleLeave": "اخرج من الحلقة",
+  "circleMembers": "{count} في الحلقة · الرمز {code}",
+  "@circleMembers": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleNew": "حلقة أصدقاء جديدة",
+  "circleNotFound": "هذا الرمز غير موجود، تأكد منه",
+  "circleProgress": "{read} من 30 جزءًا · {members} مشاركين",
+  "@circleProgress": {
+    "placeholders": {
+      "read": {
+        "type": "Object"
+      },
+      "members": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleRound": "الختمة رقم {n}",
+  "@circleRound": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleTapHint": "اضغط على جزء فارغ لتأخذه، واضغط على جزئك لتقرأه أو لتعلّمه منتهيًا.",
+  "circleTitleHint": "اسم الحلقة، مثلًا: أصدقاء الجامعة",
+  "circleTryAgain": "لم يتم ذلك، حاول مرة أخرى",
+  "circlesIntro": "حلقة صغيرة من أصدقائك: ختمة مشتركة وتحدٍّ أسبوعي. لا يرى أحد عبادة غيره، بل يرى الجميع أين وصلت الحلقة.",
+  "circlesNeedAccount": "تحتاج الحلقات والختمات المشتركة إلى حساب لتتزامن بينكم. سجّل الدخول من الإعدادات.",
+  "circlesPrivacy": "لا يظهر اسم من أخذ أي جزء، بل يظهر فقط أنه أُخذ أو اكتمل.",
+  "circlesTitle": "صحبة",
+  "create": "إنشاء",
+  "excusedBanner": "هذا وقت للذكر والدعاء والاستماع، ومتابعتك محفوظة",
+  "excusedEnd": "انتهت أيام العذر",
+  "excusedIdeas": "عبادات يمكنكِ أداؤها الآن",
+  "excusedIntro": "في أيام العذر لا تُطلب الصلاة. يوقف التطبيق متابعتها دون أن تنقطع أيامك المتتالية، ودون أي شعور بالذنب.",
+  "excusedOff": "وضع العذر غير مفعّل",
+  "excusedOn": "اليوم {n} من أيام العذر",
+  "@excusedOn": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "excusedPrivacy": "تبقى هذه المعلومة على هاتفك فقط، ولا تُزامَن مع أي خادم.",
+  "excusedQuiet": "أسكتي الأذان في هذه الأيام",
+  "excusedStart": "ابدئي أيام العذر",
+  "excusedTitle": "وضع العذر",
+  "identifyBest": "الأقرب",
+  "identifyIntro": "هل يقرأ أحد أمامك، في الصلاة أو المذياع أو مقطع مصوّر؟ اضغط على الميكروفون ودعه يستمع، فنخبرك بالسورة ورقم الآية.",
+  "identifyListening": "أستمع…",
+  "identifyNone": "لم نتعرّف على الآية، قرّب الهاتف من الصوت وحاول مرة أخرى",
+  "identifyTap": "اضغط ودعه يستمع",
+  "identifyTitle": "تعرّف على هذه الآية",
+  "identifyMicOff": "الميكروفون غير متاح. اسمح للتطبيق باستخدامه من إعدادات الهاتف.",
+  "journalEmpty": "لم تكتب أي خاطرة بعد. اضغط على أي آية في المصحف واختر «ملاحظة».",
+  "journalIntro": "خواطرك على الآيات، مرتبة بحسب السور، ويمكنك مشاركة أي منها صورةً.",
+  "journalTitle": "دفتر التدبر",
+  "juzFree": "متاح",
+  "juzMarkDone": "أنهيتُه",
+  "juzMine": "معي",
+  "juzRead": "اقرأه الآن",
+  "juzReadDone": "اكتمل",
+  "juzRelease": "اتركه لغيري",
+  "juzTaken": "مع شخص آخر",
+  "memorialFor": "ختمة لروح {name}",
+  "@memorialFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "memorialHonoree": "اسم المتوفى",
+  "memorialIntro": "ختمة صدقة جارية لروح شخص عزيز. أرسل الرمز إلى الأهل والأصدقاء، فيأخذ كل منهم جزءًا، ويرى الجميع أين وصلت الختمة.",
+  "memorialInviteText": "شاركنا ختمة «{title}» صدقةً جارية على تطبيق ركعتين. خذ جزءًا واقرأه. رمز الختمة: {code}",
+  "@memorialInviteText": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "memorialNew": "ختمة جديدة لروح متوفى",
+  "memorialTitle": "ختمة صدقة جارية",
+  "memorialTitleHint": "اسم الختمة (اختياري)",
+  "moreQuran": "القرآن",
+  "moreWorship": "عبادتي",
+  "noticeQadaTitle": "قضاء الفوائت",
+  "noticeQadaBody": "بقي {n}. صلاة قضاء واحدة مع الفرض القادم تقرّبك.",
+  "@noticeQadaBody": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaDays": "بهذه الخطة تنتهي في نحو {n} يومًا",
+  "@qadaDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaDone": "أنهيتَ كل ما عليك، تقبّل الله",
+  "qadaEdit": "عدّل العدد أو الخطة",
+  "qadaEmpty": "لا توجد خطة قضاء بعد",
+  "qadaEstimate": "لا تتذكر العدد؟",
+  "qadaFasts": "أيام صيام",
+  "qadaFill": "احسبها",
+  "qadaHowMany": "كم عليك؟",
+  "qadaIntro": "إن كانت عليك صلوات أو أيام صيام فائتة، فاكتب عددها واختر خطة تسير عليها، ويتابعك التطبيق حتى تنتهي.",
+  "qadaLeft": "بقي {n}",
+  "@qadaLeft": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaNote": "التقدير بعدد السنين تقريبي، وفي طريقة القضاء وترتيبه تفصيل بين المذاهب، فاسأل دار الإفتاء إن احتجت.",
+  "qadaOf": "بقي {left} من {total}",
+  "@qadaOf": {
+    "placeholders": {
+      "left": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaPace": "خطتك",
+  "qadaPaid": "قضيتُ واحدة",
+  "qadaPrivate": "هذه الأرقام على هاتفك فقط.",
+  "qadaStart": "ابدأ خطة القضاء",
+  "qadaTitle": "قضاء الفوائت",
+  "qadaTwiceEach": "اثنتان مع كل فرض",
+  "qadaTwoDaily": "اثنتان في اليوم",
+  "qadaUndo": "تراجع عن واحدة",
+  "qadaWithEach": "واحدة مع كل فرض",
+  "qadaYearsHint": "كم سنة تقريبًا؟",
+  "rafiqNameMeaning": "{name}: {meaning}",
+  "@rafiqNameMeaning": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "meaning": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqWhere": "ستجد «{title}» في: {where}.\n{about}",
+  "@rafiqWhere": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "where": {
+        "type": "Object"
+      },
+      "about": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchAll": "ابحث في التطبيق",
+  "searchAllHint": "ابحث عن أي شيء: ميزة، سورة، اسم من الأسماء الحسنى…",
+  "searchAllIntro": "اكتب ما تحتاج إليه بكلماتك، مثلًا «ختمة لروح أبي» أو «قضاء» أو «قبل النوم».",
+  "searchFeatures": "في التطبيق",
+  "searchSurahs": "السور",
+  "similarIntro": "كل آية في السورة تشبه آية في موضع آخر، والكلمات المختلفة ملوّنة، وهي التي يخلط فيها الحافظ. اضغط على أي آية لتفتحها في المصحف.",
+  "similarLegend": "الملوّن هو المختلف عن الآية الأولى في كل مربع",
+  "similarNone": "لا توجد آيات متشابهة قريبة من هذه",
+  "similarTitle": "المتشابهات",
+  "sleepIntro": "آية الكرسي وخواتيم البقرة والمعوذات متتالية، ويتوقف الصوت تلقائيًا.",
+  "sleepStart": "شغّل وأنا أنام",
+  "sleepStopAfter": "يتوقف بعد",
+  "sleepTitle": "وضع النوم",
+  "sourceEnglish": "Saheeh International",
+  "sourceWasit": "التفسير الوسيط للقرآن الكريم، الشيخ محمد سيد طنطاوي، شيخ الأزهر الأسبق",
+  "sugName": "ما معنى اللطيف؟",
+  "sugToday": "ماذا أحتاج اليوم؟",
+  "sugWhere": "أين ختمة المتوفى؟",
+  "tabEnglish": "English",
+  "tabMuyassar": "الميسر",
+  "tabWasit": "الوسيط",
+  "todayReviews": "مراجعة {n} آيات",
+  "@todayReviews": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "translationLabel": "الترجمة",
+  "travelBack": "دعاء الرجوع",
+  "travelBanner": "يبدو أنك مسافر: دعاء السفر وقصر الصلاة",
+  "travelDua": "دعاء السفر",
+  "travelIntro": "حين تبتعد عن بيتك أكثر من 83 كيلومترًا تقريبًا، يذكّرك التطبيق بدعاء السفر ورخصة القصر.",
+  "travelNewHome": "هذا مكاني الجديد، لستُ مسافرًا",
+  "travelQasr": "قصر الصلاة في السفر",
+  "travelQasrSub": "الرباعية ركعتين، وفي المسافة والمدة تفصيل بين المذاهب.",
+  "travelTitle": "ورد السفر",
+  "wasitGrouped": "هذا الشرح للآيات من {n} مجتمعة",
+  "@wasitGrouped": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "wasitLoading": "نحمّل تفسير السورة للمرة الأولى…",
+  "wasitOffline": "يُنزَّل التفسير الوسيط أول مرة تفتح فيها السورة ويحتاج إلى الإنترنت، ثم يعمل دونه.",
+  "weeklyChallenge": "تحدي الأسبوع",
+  "widgetsAndroid": "اضغط مطولًا على مكان فارغ في الشاشة الرئيسية، واختر «الأدوات» أو «Widgets»، وابحث عن ركعتين واسحبه.",
+  "widgetsHow": "كيف تضيفه",
+  "widgetsIntro": "الصلاة القادمة وآية اليوم على الشاشة الرئيسية دون فتح التطبيق.",
+  "widgetsIos": "أداة الآيفون قادمة في تحديث قريب.",
+  "widgetsRefresh": "حدّث الأداة",
+  "widgetsTitle": "أداة الشاشة",
+  "widgetsUpdated": "تم التحديث",
+  "habitAmountHint": "العدد كل يوم (اختياري)، مثلًا 1000",
+  "habitCatQuran": "قرآن",
+  "habitCatDhikr": "ذكر",
+  "habitCatPrayer": "صلاة",
+  "habitCatGood": "خير",
+  "habitChange": "اختر عادة أخرى",
+  "habitCountDaily": "كم مرة في اليوم؟",
+  "habitPagesDaily": "كم صفحة في اليوم؟",
+  "habitCustom": "عادة من اختيارك",
+  "habitCustomHint": "اسم العادة، مثلًا: أتصل بأمي كل يوم",
+  "habitCustomSub": "اكتب عادتك بنفسك وحدد عددها ومدتها",
+  "habitFinished": "أتممتَ المدة كاملة، تقبّل الله",
+  "habitFinishedSub": "يمكنك متابعة العادة نفسها أو بدء عادة جديدة.",
+  "habitPickNext": "اختر العادة القادمة",
+  "habitLength": "المدة",
+  "habitNameNeeded": "اكتب اسم العادة أولًا",
+  "habitNoReminder": "دون تذكير",
+  "habitReminder": "التذكير",
+  "habitReminderOff": "دون تذكير",
+  "habitPickIntro": "اختر عادة واحدة تركّز عليها. مع كل منها دليلها، ويمكنك تحديد العدد والمدة وموعد التذكير.",
+  "habitSavedDone": "سُجّل أنك أدّيتها اليوم",
+  "habitSavedExcused": "سُجّل اليوم يوم عذر، ولن يقطع سلسلة أيامك",
+  "habitSavedCleared": "حُذف تسجيل اليوم",
+  "habitStart": "ابدأ",
+  "habitStarted": "بدأت العادة، أعانك الله",
+  "habitStop": "أوقف هذه العادة",
+  "habitStopTitle": "إيقاف العادة؟",
+  "habitStopBody": "ستبقى الأيام التي أدّيتها محفوظة، ويمكنك بدء عادة جديدة بعدها.",
+  "habitStopConfirm": "نعم، أوقفها",
+  "habitTargetReached": "بلغتَ هدف اليوم، ما شاء الله",
+  "habitTodayDone": "سُجّل اليوم أنك أدّيتها. اضغطة أخرى تلغي التسجيل.",
+  "habitTodayExcused": "اليوم يوم عذر. ضغطة أخرى تلغي التسجيل.",
+  "habitTodayOpen": "لم تسجّل اليوم بعد.",
+  "habitUndoOne": "احذف واحدة",
+  "habitWhyOptional": "لماذا تريد أن تبدأها؟ (اختياري)",
+  "habitWhyHint": "سيظهر لك السبب كل يوم ليذكّرك",
+  "excuseNothingLeft": "كل صلوات اليوم مسجلة، فلا شيء يُعلَّم عذرًا",
+  "excuseSaved": "عُلِّمت الصلوات غير المسجلة عذرًا",
+  "habitDayOf": "اليوم {day} من {total}",
+  "@habitDayOf": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitDays": "{n} يومًا",
+  "@habitDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitPerDay": "{n} في اليوم",
+  "@habitPerDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitSmallNote": "في الأيام الصعبة: {small} تكفي حتى لا تنقطع.",
+  "@habitSmallNote": {
+    "placeholders": {
+      "small": {
+        "type": "Object"
+      }
+    }
+  },
+  "prayerSavedOnTime": "سُجّلت {prayer} في وقتها",
+  "@prayerSavedOnTime": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "prayerSavedLate": "سُجّلت {prayer} متأخرة",
+  "@prayerSavedLate": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitSuggested": "مقترح لك",
+  "habitStartThis": "ابدأ هذه العادة",
+  "widgetsWeb": "تعمل الأداة في التطبيق المثبّت على الهاتف فقط، لا في نسخة الويب.",
+  "webNoNotifications": "في نسخة الويب لا تصل الإشعارات والتطبيق مغلق. إعداداتك هنا محفوظة، وستعمل في التطبيق المثبّت.",
+  "webNoAlarm": "يحتاج منبه الفجر إلى التطبيق المثبّت، فالمتصفح لا يستطيع إيقاظ الهاتف.",
+  "rafiqOpening": "أفتح لك «{title}»",
+  "@rafiqOpening": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqOpeningWhere": "أفتح لك «{title}». في المرة القادمة ستجدها في: {where}",
+  "@rafiqOpeningWhere": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "where": {
+        "type": "Object"
+      }
+    }
+  },
+  "openAgain": "افتحها مرة أخرى",
+  "@@locale": "ar",
+  "broadcastDuaTitle": "دعوة للجميع",
+  "broadcastMessageTitle": "رسالة من ركعتين",
+  "broadcastAmeen": "آمين",
+  "broadcastGotIt": "حسنًا",
+  "broadcastAll": "كل الرسائل",
+  "today": "اليوم",
+  "yesterday": "أمس",
+  "daysAgo": "منذ {n} أيام",
+  "@daysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "messagesTitle": "الرسائل",
+  "messagesOffline": "تصل الرسائل عندما تعمل الحسابات في هذه النسخة.",
+  "messagesEmpty": "لا توجد رسائل بعد. ستجد هنا أول دعوة تُرسل.",
+  "messagesError": "تعذّر جلب الرسائل الآن. حاول مرة أخرى بعد قليل.",
+  "broadcastTitle": "أرسل إلى الجميع",
+  "broadcastIntro": "سيصل ما تكتبه إلى كل من لديهم التطبيق، في الرئيسية وفي الرسائل. راجع النص والمصدر جيدًا قبل الإرسال.",
+  "broadcastKindDua": "دعاء",
+  "broadcastKindMessage": "رسالة",
+  "broadcastTitleHint": "عنوان قصير (اختياري)",
+  "broadcastBodyHint": "اكتب الدعاء أو الرسالة",
+  "broadcastSourceHint": "المصدر إن كان آية أو حديثًا (مثلًا: رواه مسلم 2733)",
+  "broadcastByEmail": "أرسلها بالبريد الإلكتروني أيضًا",
+  "broadcastByEmailSub": "إلى كل الحسابات التي فعّلت البريد، ولن تصل إلى من أوقفوا الرسائل.",
+  "broadcastPreview": "ستظهر هكذا",
+  "broadcastPreviewEmpty": "سيظهر النص هنا",
+  "broadcastSend": "أرسل",
+  "broadcastConfirmTitle": "إرسالها إلى الجميع؟",
+  "broadcastConfirmApp": "ستظهر لجميع المستخدمين في التطبيق وتصلهم إشعارًا على أجهزتهم، ولن تستطيع سحبها منهم.",
+  "broadcastConfirmEmail": "ستظهر لجميع المستخدمين في التطبيق، وتُرسل بالبريد الإلكتروني أيضًا. البريد المرسل لا يُسترجع.",
+  "broadcastFailed": "لم تُرسل. تأكد من الاتصال بالإنترنت ومن أن حسابك مشرف.",
+  "broadcastSent": "أُرسلت إلى الجميع.",
+  "broadcastSentEmail": "أُرسلت إلى الجميع، ووصلت بالبريد الإلكتروني إلى {n} حساب.",
+  "@broadcastSentEmail": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "broadcastSentNoEmail": "أُرسلت في التطبيق. البريد الإلكتروني غير مفعّل على الخادم بعد.",
+  "broadcastNotAdmin": "هذه الشاشة للمشرفين فقط.",
+  "settingsMessages": "الرسائل",
+  "settingsBroadcast": "أرسل دعاءً أو رسالة",
+  "emailPrefTitle": "رسائل البريد الإلكتروني",
+  "emailPrefSub": "تصلك الدعوات المرسلة للجميع على بريدك الإلكتروني أيضًا",
+  "settingsOffline": "القرآن دون إنترنت",
+  "offlineTitle": "القرآن دون إنترنت",
+  "offlineIntro": "نص المصحف كاملًا داخل التطبيق. احفظ التلاوة التي تستمع إليها كثيرًا، فتعمل معك في أي مكان دون شبكة.",
+  "offlineAppLabel": "نسخة التطبيق",
+  "offlineAppSub": "احفظ نسخة من الموقع على هذا الجهاز ليفتح ويُقرأ المصحف دون إنترنت.",
+  "offlineAppSaved": "محفوظة على هذا الجهاز",
+  "offlineAppSave": "احفظ نسخة",
+  "offlineAppRefresh": "حدّث النسخة",
+  "offlineAppRemove": "احذف النسخة",
+  "offlineBundled": "نص المصحف محفوظ داخل التطبيق ويعمل دائمًا دون إنترنت.",
+  "offlineAudioLabel": "التلاوة بصوت {reciter}",
+  "@offlineAudioLabel": {
+    "placeholders": {
+      "reciter": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineAudioCount": "محفوظ {saved} من ١١٤ سورة",
+  "@offlineAudioCount": {
+    "placeholders": {
+      "saved": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineJuzAmma": "جزء عمّ",
+  "offlineFavourites": "الكهف ويس والسجدة والواقعة والملك",
+  "offlineAllSurahs": "كل السور",
+  "offlineSaving": "يُحفظ {done} من {total}",
+  "@offlineSaving": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineStop": "أوقف",
+  "offlineSaved": "محفوظة",
+  "offlineFailed": "توقف التنزيل. تأكد من الاتصال وحاول مرة أخرى.",
+  "offlineRemoveAsk": "حذف تلاوة {surah} من الجهاز؟",
+  "@offlineRemoveAsk": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineRemove": "احذفها",
+  "offlineChangeReciter": "غيّر القارئ",
+  "veilOn": "أخفِ الآيات للتسميع",
+  "veilOff": "أظهر الآيات",
+  "veilHint": "الآيات مخفية. اضغط على الميكروفون وسمّع من حفظك، أو اضغط على أي آية لكشفها.",
+  "permLocationDenied": "المتصفح لا يسمح بالوصول إلى الموقع. اختر مدينتك، أو فعّله من إعدادات المتصفح.",
+  "permNotificationsDenied": "الإشعارات معطّلة. يمكنك تفعيلها من إعدادات الهاتف.",
+  "permNotificationsWeb": "يصل الأذان والتذكيرات إشعاراتٍ في تطبيق الهاتف. وعلى الموقع تظهر المواعيد داخل الصفحة.",
+  "rafiqAboutSubject": "هذه آيات عن {subject}:",
+  "@rafiqAboutSubject": {
+    "placeholders": {
+      "subject": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqVersesWith": "هذه آيات فيها «{words}»:",
+  "@rafiqVersesWith": {
+    "placeholders": {
+      "words": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqHadithFound": "هذا حديث صحيح في الموضوع:",
+  "rafiqExplainVerse": "تفسير الآية",
+  "kidJourneyTitle": "رحلتي مع القرآن",
+  "kidJourneySub": "اختر سورة ونحفظها آية آية. كل آية تقولها ٣ مرات تربح بها نجمة.",
+  "kidSurahDone": "حفظتَها كلها، أحسنت!",
+  "kidAyahsOf": "قلتَ {said} من {total} آيات",
+  "@kidAyahsOf": {
+    "placeholders": {
+      "said": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidAllSurahs": "السور",
+  "kidAyahNumber": "الآية {n} من {total}",
+  "@kidAyahNumber": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidSaidBefore": "قلتَ هذه الآية من قبل، ويمكنك مراجعتها مرة أخرى.",
+  "kidPrevAyah": "السابقة",
+  "kidNextAyah": "الآية التالية",
+  "kidWellDone": "أحسنت!",
+  "kidGoodMorning": "صباح الخير يا {name}",
+  "@kidGoodMorning": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidGoodEvening": "مساء الخير يا {name}",
+  "@kidGoodEvening": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidAyahsSaid": "قلتَ {n} آية حتى الآن",
+  "@kidAyahsSaid": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidContinueAt": "نكمل من {surah}، الآية {ayah}",
+  "@kidContinueAt": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidBadges": "أوسمتي",
+  "kidThisWeek": "أيامي الجميلة هذا الأسبوع",
+  "parentKidSummary": "{stars} نجمة · {ayahs} آية · {surahs} سورة كاملة",
+  "@parentKidSummary": {
+    "placeholders": {
+      "stars": {
+        "type": "Object"
+      },
+      "ayahs": {
+        "type": "Object"
+      },
+      "surahs": {
+        "type": "Object"
+      }
+    }
+  },
+  "parentMinutesToday": "وقت اليوم",
+  "parentMinutesOf": "{used} من {limit} دقيقة",
+  "@parentMinutesOf": {
+    "placeholders": {
+      "used": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqBuildHabit": "ابنِ لها عادة",
+  "habitReminderByPrayer": "هذه العادة مرتبطة بوقت صلاة، فستتذكرها مع تذكير الصلاة نفسه. وإن أردت تذكيرًا إضافيًا فاختر موعده.",
+  "habitFajrAlarm": "اضبط منبه الفجر",
+  "habitDoneLines": "سُجّلت. تقبّل الله منك.|سُجّلت. يوم آخر على الطريق.|سُجّلت. هذا الثبات يكبر بك.|سُجّلت. أحب الأعمال إلى الله أدومها وإن قلّ.|سُجّلت. تذكّر أنك أدّيتها اليوم وأنت متعب.|سُجّلت. خطوة صغيرة، وأثرها كبير.",
+  "revelationOrder": "ترتيبها في النزول: {n}",
+  "@revelationOrder": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "revelationOrderNote": "بحسب ترتيب النزول المعتمد في مصحف الأزهر، وهو اجتهاد العلماء بحسب أول ما نزل من السورة.",
+  "surahAbout": "عمّ تتحدث؟",
+  "surahNotice": "ستلاحظ أثناء قراءتها",
+  "surahRefrain": "آية تتكرر فيها {times} مرة:",
+  "@surahRefrain": {
+    "placeholders": {
+      "times": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahLetters": "تبدأ بحروف مقطّعة، وهي من الحروف التي افتُتحت بها ٢٩ سورة.",
+  "surahSajda": "فيها سجدة تلاوة عند الآية {ayahs}.",
+  "@surahSajda": {
+    "placeholders": {
+      "ayahs": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahProphets": "ذُكر فيها بالاسم: {names}.",
+  "@surahProphets": {
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahOtherNames": "من أسمائها: {names}.",
+  "@surahOtherNames": {
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahVirtue": "فضلها",
+  "surahOccasion": "سبب نزولها",
+  "surahNoBismillah": "السورة الوحيدة التي لا تبدأ بالبسملة.",
+  "reciteListening": "سمّع من حفظك. ستظهر الكلمات أثناء قراءتك، ويظهر الخطأ باللون الأحمر.",
+  "reciteAllCorrect": "ما شاء الله. سمّعتَ الصفحة دون خطأ.",
+  "reciteSlipsTitle": "توجد كلمات تحتاج إلى مراجعة",
+  "reciteSlipsSub": "استمع إلى الشيخ وهو يقرأ الآية، ثم سمّعها مرة أخرى.",
+  "reciteHearAyah": "استمع إلى {surah}، الآية {ayah}",
+  "@reciteHearAyah": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "charityHowTitle": "كيف يتم التبرع؟",
+  "charityStep1": "اختر جهة من الجهات الرسمية أدناه.",
+  "charityStep2": "ستُفتح صفحتها الرسمية، فتتبرع منها مباشرة بالطريقة التي تناسبك. لا يستلم التطبيق أي مبلغ.",
+  "charityStep3": "إن شئت، عُد وسجّل أنك تبرعت. يُحفظ التسجيل عندك فقط، ولا يطّلع عليه أحد.",
+  "donationLogTitle": "تسجيل هذا التبرع؟",
+  "donationLogSub": "تقبّل الله منك. التسجيل لترى خيرك يكبر، ولا يُرسل إلى أحد.",
+  "donationFromPiggy": "تبرعتُ بما في الحصالة، صفّرها",
+  "donationDirect": "تبرعتُ من غير الحصالة",
+  "donationsLogged": "سجّلت {n} تبرعًا حتى الآن. تقبّل الله منك.",
+  "@donationsLogged": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "cardCustom": "مناسبة أخرى",
+  "cardCustomTitleHint": "اسم المناسبة",
+  "cardCustomLineHint": "اكتب تهنئتك بكلماتك",
+  "zakatGold": "ذهب",
+  "zakatMoney": "أموال ومدخرات",
+  "zakatSavings": "المبلغ الذي معك (جنيه)",
+  "gramPrice24": "سعر جرام الذهب عيار 24 اليوم (اكتبه بنفسك)",
+  "zakatNeedPrice": "اكتب سعر جرام عيار 24 لنعرف النصاب.",
+  "zakatNisabValue": "النصاب: قيمة 85 جرامًا من عيار 24 = {v} جنيه",
+  "@zakatNisabValue": {
+    "placeholders": {
+      "v": {
+        "type": "Object"
+      }
+    }
+  },
+  "zakatCashBelow": "هذا المبلغ أقل من النصاب، فلا زكاة عليه.",
+  "zakatCashDue": "زكاتك: {v} جنيه",
+  "@zakatCashDue": {
+    "placeholders": {
+      "v": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeMissedTitle": "لم تفتحني اليوم، اشتقتُ إلى دقيقتك",
+  "settingsMissedNudge": "ذكّرني إن لم أفتح التطبيق",
+  "settingsMissedNudgeSub": "رسالة واحدة ليلًا بآية، في الأيام التي لا تفتحه فيها فقط.",
+  "homeTodayLine": "رسالة اليوم",
+  "catAfterPrayer": "بعد الصلاة",
+  "searchDidYouMean": "هل تقصد «{q}»؟",
+  "@searchDidYouMean": {
+    "placeholders": {
+      "q": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchUseSuggestion": "نعم",
+  "searchNothing": "لم أجد «{q}» في الأدعية والأذكار والأحاديث المتوفرة لدينا.",
+  "@searchNothing": {
+    "placeholders": {
+      "q": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchDuaFor": "أدعية {k}",
+  "@searchDuaFor": {
+    "placeholders": {
+      "k": {
+        "type": "Object"
+      }
+    }
+  },
+  "duaSearchHint": "اكتب أي دعاء أو كلمة منه",
+  "rafiqSearchWeb": "ابحث في الإنترنت (مصادر غير مراجَعة)",
+  "rafiqGreetBack": "أهلًا وسهلًا، ربنا يسعد أيامك. أقدر أساعد في إيه النهارده؟",
+  "rafiqFoundThese": "وجدتُ هذا في الأدعية والأذكار:",
+  "rafiqDuaPick": "أخبرني لأي شيء تريد الدعاء، مثل: الضيق أو السفر أو المذاكرة، أو اختر من القائمة.",
+  "installTitle": "ثبّت ركعتين على شاشتك",
+  "installBody": "يفتح مثل أي تطبيق، مباشرة ودون شريط المتصفح.",
+  "installAction": "ثبّت التطبيق",
+  "installLater": "لاحقًا",
+  "installSettings": "ثبّت التطبيق على الشاشة الرئيسية",
+  "installDone": "تم التثبيت، وستجده على شاشتك الرئيسية.",
+  "installAlready": "التطبيق مثبّت بالفعل على جهازك.",
+  "installUnsupported": "هذا المتصفح لا يدعم التثبيت. افتح الموقع من Google Chrome، أو من Safari على الآيفون.",
+  "installIosTitle": "تثبيت ركعتين على الآيفون",
+  "installIosStep1": "اضغط على زر المشاركة في Safari",
+  "installIosStep2": "اختر «إضافة إلى الشاشة الرئيسية»",
+  "installIosStep3": "اضغط «إضافة»، وستجد ركعتين على شاشتك",
+  "installIosNote": "إن لم تجد هذا الخيار، فافتح الموقع من Safari أولًا.",
+  "installGotIt": "حسنًا",
+  "pushTitle": "دعني أذكّرك بلطف",
+  "pushBody": "تذكير خفيف كل ثلاث ساعات تقريبًا: أذكار، وذكر، وسورة، وحديث. ويمكنك إيقافه من الإعدادات في أي وقت.",
+  "pushAction": "فعّل التذكيرات",
+  "pushToggle": "تذكيرات خفيفة على الهاتف",
+  "pushOn": "حسنًا، سأذكّرك بلطف.",
+  "pushRefused": "الإشعارات معطّلة. اسمح بها من إعدادات المتصفح وحاول مرة أخرى.",
+  "askSearchTitle": "ابحث عن إجابة سؤالك",
+  "askSearchAction": "ابحث",
+  "askFromQuran": "من القرآن والسنة الصحيحة",
+  "askFromDuas": "من الأدعية والأذكار",
+  "askNothing": "لم أجد إجابة لسؤالك في المحتوى المراجَع لدينا. اسأل جهة الفتوى الرسمية بالأرقام أدناه، أو ابحث في مواقعها.",
+  "askOfficial": "ابحث في مواقع الفتوى الرسمية",
+  "askSearchIfta": "موقع دار الإفتاء",
+  "askSearchAzhar": "موقع الأزهر",
+  "iftaHours": "الخط الساخن من داخل مصر.",
+  "azharFatwaName": "مركز الأزهر العالمي للفتوى الإلكترونية",
+  "azharFatwaHours": "بسعر المكالمة العادية، في أيام العمل الرسمية.",
+  "callNumber": "اتصل بـ {number}",
+  "callAbroad": "من خارج مصر: {number}",
+  "@callNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "@callAbroad": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "duaMore": "مواقف أخرى ({count})",
+  "@duaMore": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "duaFewer": "أقل",
+  "compassAllow": "شغّل البوصلة",
+  "compassDenied": "تحتاج البوصلة إلى إذن الحركة. افتح الصفحة مرة أخرى واسمح به.",
+  "settingsCompanion": "رفيق اليوم",
+  "settingsCompanionSub": "تذكير خفيف كل ثلاث ساعات تقريبًا: أذكار، وذكر تردده، وسورة، وحديث، ومواعيد الجمعة.",
+  "settingsNightThird": "تذكير الثلث الأخير من الليل",
+  "settingsNightThirdSub": "يصل في بداية الثلث الأخير من الليل، وقت النزول الإلهي.",
+  "settingsDuaInNotice": "اعرض دعوتي في التذكيرات",
+  "settingsDuaInNoticeSub": "بعد الأذان وفي ساعة الجمعة والثلث الأخير. أوقفه إن كنت لا تريد ظهور دعواتك على شاشة القفل.",
+  "homeListen": "اضغط واستمع",
+  "homeListenStop": "إيقاف",
+  "sunnahTitle": "مكتبة الحديث",
+  "sunnahIntro": "صحيح البخاري وصحيح مسلم كاملين، وما في الصحيحين من رياض الصالحين والأربعين النووية. كل حديث بنصه ورقمه.",
+  "sunnahCount": "{n} حديث",
+  "sunnahSearchHint": "ابحث في الكتاب كله بكلمة أو أكثر",
+  "sunnahFilterHint": "ابحث في هذا الباب",
+  "sunnahNoResults": "لا توجد نتائج، جرّب كلمة أخرى",
+  "sunnahFirstResults": "أول {n} نتيجة، أضف كلمة لتدقيق البحث",
+  "sunnahShare": "شارك الحديث",
+  "@sunnahCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@sunnahFirstResults": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "hisnTitle": "حصن المسلم",
+  "hisnIntro": "أدعية اليوم والمواقف من حصن المسلم، كل دعاء برقمه في مصدره. وما لم نجد له مصدرًا صحيحًا حذفناه.",
+  "hisnSearchHint": "ابحث عن موقف: سفر، مطر، مريض...",
+  "hisnTimes": "{n} مرات",
+  "@hisnTimes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catQuranStories": "قصص القرآن",
+  "homeListenWhole": "هذه الآية كاملة كما تُتلى، وما كان ظاهرًا جزء منها.",
+  "rafiqSearching": "رفيق يبحث في المصادر وأقوال العلماء...",
+  "rafiqSources": "المصادر التي اعتمد عليها رفيق:",
+  "rafiqOnline": "مساعد ذكي، جاهز لسؤالك",
+  "rafiqListening": "يستمع إليك...",
+  "rafiqAgentName": "رفيق · مساعدك الذكي",
+  "similarChange": "تغيير السورة",
+  "similarNoneInSurah": "لا توجد في هذه السورة آيات مشهورة بالتشابه يخلط فيها الحفاظ. اختر سورة أخرى.",
+  "similarCount": "عدد المواضع المتشابهة في هذه السورة: {n}",
+  "@similarCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "similarStories": "القصة نفسها في مواضع أخرى",
+  "similarSource": "المصدر: بيانات المتشابهات المفتوحة المبنية على عمل القارئ إدريس العاصم رحمه الله.",
+  "tadabburTitle": "تدبر اليوم",
+  "tadabburIntro": "صفحة من المصحف كل يوم بالترتيب، معها وقفات تدبرية من كتب التفسير، وتوجيهات، وعمل تطبقه اليوم، ومعاني الكلمات.",
+  "tadabburProgress": "الصفحة {n} من {total}",
+  "@tadabburProgress": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "tadabburMarkDone": "قرأتها وتدبرتها",
+  "tadabburMore": "أريد صفحة أخرى الآن",
+  "tadabburDoneToday": "أحسنت، أتممت تدبر اليوم. الصفحة التالية تنتظرك غدًا، ويمكنك أن تكمل الآن إن شئت.",
+  "tadabburFinished": "أتممت تدبر القرآن كله صفحة صفحة. بارك الله فيك، ويمكنك أن تعيد من أوله.",
+  "tadabburDoneNote": "سُجّل تدبر هذه الصفحة",
+  "tadabburAboutSurah": "عن السورة",
+  "tadabburPauses": "وقفات تدبرية",
+  "tadabburLessons": "توجيهات",
+  "tadabburActions": "العمل بالآيات",
+  "tadabburWords": "معاني الكلمات",
+  "tadabburWrite": "اكتب خاطرتك عن هذه الآيات",
+  "tadabburSource": "المصدر: كتاب «تدبر وعمل» من مركز تدبر، والوقفات منقولة من كتب التفسير المذكورة بجانب كل منها. والتفسير الميسر من مجمع الملك فهد.",
+  "tadabburOpen": "تدبر اليوم",
+  "tadabburOpenSub": "الصفحة {n} من {total}",
+  "@tadabburOpenSub": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "tadabburRestart": "ابدأ التدبر من أول المصحف",
+  "qadaClear": "مسح خطة القضاء",
+  "qadaClearAsk": "مسح خطة القضاء؟",
+  "qadaClearBody": "ستُحذف الأعداد التي كتبتها وتتوقف تذكيرات القضاء. يمكنك أن تبدأ خطة جديدة في أي وقت.",
+  "noticeAdhanQada": "صلِّ معها {prayer} واحدة من قضائك، بقي عليك {n}.",
+  "@noticeAdhanQada": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeCustomTitle": "تذكيرك",
+  "customTitle": "تذكيراتي",
+  "customIntro": "اكتب أي شيء تريد أن يذكّرك به التطبيق، واختر وقته.",
+  "customAdd": "إضافة تذكير",
+  "customWhat": "بماذا أذكّرك؟",
+  "customHint": "مثلًا: صلة الرحم، ورد الاستغفار، قراءة سورة الملك",
+  "customTime": "الوقت",
+  "customDaily": "كل يوم",
+  "customOnce": "مرة واحدة",
+  "customToday": "اليوم",
+  "customTomorrow": "غدًا",
+  "customEmpty": "لا تذكيرات بعد. اضغط + لتضيف ما تريد.",
+  "customFull": "وصلت إلى عشرة تذكيرات، احذف واحدًا لتضيف غيره.",
+  "customDeleted": "حُذف التذكير",
+  "catWake": "الاستيقاظ",
+  "catStudy": "العلم والمذاكرة",
+  "catHome": "الخروج من البيت",
+  "referPreview": "الرسالة التي ستصله",
+  "referWhy": "كل آية يقرؤها، وكل صلاة يحافظ عليها، وكل ذكر يقوله بسبب هذه الرسالة، لك مثل أجره ولا ينقص من أجره شيء.",
+  "referHadith": "أرسل الحديث مع الرابط",
+  "referHadithText": "«{text}» رواه {src}\n\n{app}",
+  "@referHadithText": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      },
+      "src": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "myTracks": "مساراتي",
+  "trackAdd": "مسار جديد",
+  "myTracksEmpty": "اصنع مسارك: اختر السور التي تحب سماعها بالترتيب الذي تريده، مثل يس والرحمن والواقعة والملك.",
+  "trackNameHint": "اسم المسار (اختياري)",
+  "trackPick": "اضغط على السور بالترتيب الذي تريد سماعها به",
+  "trackDelete": "حذف المسار",
+  "explainHadith": "اشرح لي الحديث",
+  "explainHadithAsk": "اشرح هذا الحديث شرحًا مبسطًا: معناه، وسبب وروده وقصته إن ثبت له سبب، وما يُستفاد منه، ومتى أعمل به في يومي. ({src}): {text}",
+  "@explainHadithAsk": {
+    "placeholders": {
+      "src": {
+        "type": "Object"
+      },
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "quizRestToday": "أتممت أسئلة اليوم، بارك الله فيك. نلتقي غدًا بأسئلة جديدة.",
+  "quizAllMastered": "أجبت عن كل أسئلة هذا الباب إجابة صحيحة. اختر بابًا آخر.",
+  "quizMore": "أريد أسئلة أكثر الآن",
+  "quizAllTopics": "كل الأبواب",
+  "quizDailyLabel": "عدد الأسئلة في اليوم",
+  "quizNoRepeat": "السؤال الذي تجيب عنه إجابة صحيحة لا يتكرر، والخطأ يعود إليك في مراجعة اليوم.",
+  "testHifzTitle": "اختبر حفظك في أي سورة",
+  "quizTodayCount": "أسئلة اليوم: {n} من {total}",
+  "@quizTodayCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "quizDailyN": "{n} في اليوم",
+  "@quizDailyN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "quizLeftOf": "بقي {n} من {total}",
+  "@quizLeftOf": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "testHifzSub": "إكمال الآية وترتيبها وما بعدها. آخر سورة: {name}",
+  "@testHifzSub": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "storyRead": "قرأتها",
+  "storyMarkRead": "علّمها مقروءة",
+  "storyChaptersIntro": "القصة كما حكاها القرآن، فصلًا فصلًا، ومع كل فصل آياته.",
+  "catIstighfar": "ورد الاستغفار",
+  "catSalawat": "ورد الصلاة على النبي",
+  "catTasbih": "ورد التسبيح",
+  "broadcastToHint": "إلى (اختياري): إيميل شخص معيّن",
+  "broadcastToNote": "اتركه فارغًا ليصل للجميع. وإن كتبت إيميل مستخدم في التطبيق وصل له وحده، في صندوق رسائله وإشعارًا على جهازه.",
+  "broadcastNoSuchUser": "لا يوجد مستخدم في التطبيق بهذا الإيميل",
+  "broadcastConfirmOne": "ستصل الرسالة إلى {email} وحده، في صندوق رسائله وإشعارًا على جهازه.",
+  "@broadcastConfirmOne": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "callAzhar": "مركز الأزهر للفتوى: 19906",
+  "rafiqAskScholars": "سؤالك عن حكم شرعي، وأنا لا أستطيع الوصول الآن إلى مصادري لأجيبك بدقة. الأفضل أن تسأل أهل العلم مباشرة، وهذه الجهات ترد عليك مجانًا:",
+  "rafiqDiagnostic": "للمدير فقط، سبب عدم الرد: {reason}",
+  "@rafiqDiagnostic": {
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "broadcastFailedWhy": "لم تُرسل. السبب من السيرفر: {reason}",
+  "@broadcastFailedWhy": {
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "passwordForgot": "نسيت كلمة المرور؟",
+  "passwordForgotEmail": "اكتب بريدك الإلكتروني أولًا، ثم اضغط «نسيت كلمة المرور».",
+  "passwordResetSent": "أرسلنا لك رابطًا على بريدك. افتحه لتختار كلمة مرور جديدة، وانظر في الرسائل غير المرغوب فيها إن لم تجده.",
+  "passwordNewTitle": "كلمة مرور جديدة",
+  "passwordNewBody": "اختر كلمة مرور جديدة لحسابك، ست خانات على الأقل.",
+  "passwordChanged": "تم تغيير كلمة المرور",
+  "rafiqAskMore": "اسأل رفيق أكتر",
+  "batteryBody": "بعض الهواتف توقف التطبيقات في الخلفية فتتأخر الأذكار والأذان. افتح إعدادات البطارية واسمح لركعتين بالعمل دائمًا.",
+  "batteryOpen": "افتح إعدادات البطارية",
+  "batteryTitle": "خلّي ركعتين تشتغل في الخلفية",
+  "curatedTitle": "إشعارات التطبيق",
+  "curatedIntro": "اللي تضيفه هنا بيوصل كإشعار لكل مستخدمي ركعتين في الوقت والمدة اللي تحددها. محدش يشوف الصفحة دي غير حساب الأدمن.",
+  "curatedAdd": "إشعار جديد",
+  "curatedEdit": "تعديل الإشعار",
+  "curatedPlanned": "الإشعارات اللي هتتبعت",
+  "curatedToday": "النهارده",
+  "curatedTomorrow": "بكرة",
+  "curatedMine": "الإشعارات اللي أضفتها",
+  "curatedEmpty": "لسه مضفتش إشعارات. دوس + وضيف دعاء أو ذكر.",
+  "curatedLoadFailed": "مقدرناش نحمّل الإشعارات دلوقتي. جرّب تاني بعد شوية.",
+  "curatedBadge": "إضافتك",
+  "curatedUntitled": "بعنوان تلقائي",
+  "curatedOn": "شغّال",
+  "curatedOff": "متوقف",
+  "curatedSaved": "اتحفظ، وهيتبعت في مواعيده",
+  "curatedSaveFailed": "متحفظش. اتأكد إنك داخل بحساب الأدمن وإن النت شغال.",
+  "curatedDeleted": "اتمسح الإشعار",
+  "curatedDelete": "امسح الإشعار",
+  "curatedDeleteAsk": "تمسح الإشعار ده؟ مش هيتبعت تاني لأي حد.",
+  "curatedSave": "احفظ",
+  "curatedWhat": "يعمل إيه",
+  "curatedModeAdd": "زيادة",
+  "curatedModeReplace": "بدل اللي بيتبعت",
+  "curatedModeSkip": "وقّف اللي بيتبعت",
+  "curatedModeAddSub": "يتبعت كإشعار زيادة جنب الإشعار المعتاد في نفس الوقت.",
+  "curatedModeReplaceSub": "ياخد مكان الإشعار المعتاد في الوقت ده في أيامه بس، وباقي الأيام يرجع المعتاد.",
+  "curatedModeSkipSub": "ميتبعتش الإشعار المعتاد في الوقت ده خلال المدة اللي تحددها.",
+  "curatedBodyHint": "الدعاء أو الذكر بالظبط",
+  "curatedTitleHint": "العنوان (اختياري)",
+  "curatedWhen": "وقته في اليوم",
+  "curatedSlotMorning": "الصبح",
+  "curatedSlotMidday": "نص النهار",
+  "curatedSlotNoon": "بعد الضهر",
+  "curatedSlotEvening": "العصر",
+  "curatedSlotMaghrib": "بعد المغرب",
+  "curatedSlotNight": "قبل النوم",
+  "curatedSlotLastThird": "الثلث الأخير",
+  "curatedWindow": "المدة",
+  "curatedAlways": "دايمًا",
+  "curatedHijriMonth": "شهر هجري",
+  "curatedDates": "من تاريخ لتاريخ",
+  "curatedFrom": "من",
+  "curatedUntil": "لحد",
+  "curatedRhythm": "بيتكرر كل قد إيه",
+  "curatedRhythmSub": "لو فيه كذا إشعار في نفس الوقت، بيتبعتوا بالدور يوم ورا يوم مش مع بعض.",
+  "curatedEveryDay": "كل يوم",
+  "curatedEveryWeek": "كل أسبوع",
+  "curatedEveryTwoWeeks": "كل أسبوعين",
+  "curatedEveryMonth": "كل شهر",
+  "curatedActive": "شغّال",
+  "broadcastSchedule": "وكمان ضيفه لإشعارات التطبيق",
+  "broadcastScheduleSub": "بعد الإرسال تحدد وقته ومدته وبيتبعت كإشعار.",
+  "curatedEveryNDays": "كل {n} أيام",
+  "@curatedEveryNDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "curatedInMonth": "في شهر {month}",
+  "@curatedInMonth": {
+    "placeholders": {
+      "month": {
+        "type": "Object"
+      }
+    }
+  },
+  "curatedBetween": "من {from} لحد {until}",
+  "@curatedBetween": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "until": {
+        "type": "Object"
+      }
+    }
+  },
+  "curatedSkipCard": "وقف إشعار {slot}",
+  "@curatedSkipCard": {
+    "placeholders": {
+      "slot": {
+        "type": "Object"
+      }
+    }
+  },
+  "statQiyam": "ليالي القيام",
+  "qiyamMarked": "تقبّل الله قيامك، اتسجل في تطوراتك",
+  "qiyamMarkedShort": "اتسجل قيام الليلة",
+  "qiyamIPrayed": "قمت الليلة",
+  "qiyamAlarm": "منبّه القيام",
+  "qiyamMoodStart": "ابدأ صغيرًا: ركعتان بعشر آيات تكفي ألا تُكتب من الغافلين. والوتر ولو ركعة واحدة.",
+  "qiyamMoodPrayed": "ما شاء الله، قمت الليلة الماضية. ثبّتها الليلة ولو بركعتين، فأحب الأعمال إلى الله أدومها.",
+  "qiyamMoodMeant": "أمس نويت القيام ولم يتيسر، ولا بأس. الليلة ركعتان خفيفتان فقط، ثم الوتر.",
+  "qiyamMoodAway": "مر وقت على آخر قيام. ارجع الليلة بركعة الوتر فقط، والله يحب من يعود.",
+  "qiyamTonight": "قيام الليلة",
+  "qiyamRakaatAsk": "كم ركعة؟",
+  "qiyamVersesAsk": "كم آية تقرأ؟",
+  "qiyamIntention": "نيتك الليلة",
+  "qiyamDuaTonight": "دعاء الليلة",
+  "qiyamDuaWhy": "سر هذا الدعاء",
+  "qiyamWitr": "الوتر",
+  "qiyamVirtue": "من فضل القيام",
+  "qiyamPlanNote": "الفاتحة في كل ركعة ولا تُحسب. ويجوز القراءة من المصحف في صلاة الليل.",
+  "qiyamStartReading": "افتح المصحف من أول القراءة",
+  "qiyamWitrRakah": "ركعة الوتر",
+  "qiyamPartWhole": "سورة {surah} كاملة ({n})",
+  "@qiyamPartWhole": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiyamPartRange": "{surah} من {from} إلى {to}",
+  "@qiyamPartRange": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiyamRakahN": "الركعة {n}",
+  "@qiyamRakahN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qiyamMoodSlipped": "مرت ليالٍ على آخر قيام سجلته. ارجع الليلة ولو بركعتين.",
+  "rakahOne": "ركعة واحدة",
+  "rakahTwo": "ركعتان",
+  "rakahFew": "ركعات",
+  "rakahMany": "ركعة",
+  "ayahOne": "آية واحدة",
+  "ayahTwo": "آيتان",
+  "ayahFew": "آيات",
+  "ayahMany": "آية",
+  "qiyamVersesLabel": "الآيات",
+  "qiyamRakaatLabel": "الركعات",
+  "qiyamMoodStreak": "ما شاء الله، عدد ليالي قيامك المتتالية: {n}. استمر، فأحب الأعمال إلى الله أدومها وإن قل.",
+  "@qiyamMoodStreak": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqMissedPoint": "عذرًا، يبدو أن إجابتي لم تكن ما تقصده. اكتب سؤالك بصيغة أخرى أو أضف تفصيلة صغيرة، وسأجيبك إجابة مختلفة.",
+  "homeTodayLineFor": "رسالتك اليوم يا {name}",
+  "@homeTodayLineFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "whereRefresh": "حدّث مكاني",
+  "whereSearching": "نبحث عن أقرب المساجد حولك…",
+  "whereNoLocation": "لم نستطع معرفة مكانك. اسمح للتطبيق بالوصول للموقع ثم اضغط «حدّث مكاني».",
+  "whereOffline": "تعذّر البحث عن المساجد الآن. تأكد من الإنترنت ثم اضغط «حدّث مكاني».",
+  "whereFromSaved": "البحث حول مدينتك المحفوظة لأن الموقع الحالي غير متاح.",
+  "whereNoneNear": "لم نجد مساجد مسجّلة على الخريطة في حدود ٤ كم منك. أضف مكانًا تعرفه ليستفيد غيرك.",
+  "whereNoWomen": "لم نجد مصليات نساء مسجّلة قريبة منك. أضف مكانًا تعرفه ليستفيد غيرك.",
+  "mosqueUnnamed": "مسجد",
+  "whereOsmCredit": "بيانات المساجد من خريطة OpenStreetMap. اضغط على المسجد ليفتح لك الطريق إليه.",
+  "whereCommunity": "أماكن أضافها مستخدمو ركعتين",
+  "distanceMeters": "{n} م",
+  "@distanceMeters": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "distanceKm": "{n} كم",
+  "@distanceKm": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "walkMinutes": "{n} دقيقة مشيًا",
+  "@walkMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "sahabaTitle": "قصص وشخصيات",
+  "sahabaIntro": "قصص الصحابة كاملة بترتيب أحداثها، في فصول. كل فصل من حديث صحيح أو آية ومصدره مكتوب تحته.",
+  "sahabaListen": "اسمع الحكاية",
+  "sahabaPause": "إيقاف مؤقت",
+  "sahabaResume": "أكمل الحكاية",
+  "sahabaLesson": "الدرس",
+  "sahabaMissing": "لم نجد هذه الحكاية.",
+  "sahabaVoiceNote": "يقرأ الحكاية صوت الجهاز. والآيات لا تُقرأ بهذا الصوت احترامًا للقرآن، اضغط عليها لتسمعها بصوت القارئ.",
+  "radiyaAnhu": "رضي الله عنه",
+  "radiyaAnha": "رضي الله عنها",
+  "sahabaSource": "المصدر: {src}",
+  "@sahabaSource": {
+    "placeholders": {
+      "src": {
+        "type": "Object"
+      }
+    }
+  },
+  "stationOne": "محطة واحدة",
+  "stationTwo": "محطتان",
+  "stationFew": "محطات",
+  "stationMany": "محطة",
+  "surahTouchTitle": "بين البداية والختام",
+  "surahOpensWith": "تبدأ بـ",
+  "surahClosesWith": "وتختم بـ",
+  "surahHeartOf": "ومن قلبها",
+  "surahTouchNote": "تأمّل يقرّب معنى السورة إلى قلبك، وليس تفسيرًا. للتفسير افتح التفسير الميسّر.",
+  "formRing": "مسبحة كاملة",
+  "formFingers": "الأصابع",
+  "fingersHint": "اضغط في أي مكان؛ كل ضغطة تضيء عُقدة من أصابع يدك اليمنى.",
+  "barakahWhy": "لماذا «يومي بالبركة»؟",
+  "barakahWhyBody": "جلسة تركيز مدتها ٢٥ دقيقة للمذاكرة أو العمل، تتوقف وحدها قبل الأذان حتى لا تنشغل عن الصلاة. فيومك يدور حول الصلاة، لا الصلاة حول يومك.",
+  "barakahHow": "ابدأ بعد الفجر إن استطعت، فقد دعا النبي ﷺ بالبركة في أول النهار. اجعل نيتك أن تنفع نفسك وأهلك، وخذ بعد كل جلسة دقائق راحة أو ذكر.",
+  "focusAddTitle": "مهمة جديدة",
+  "focusTaskHint": "مثال: الدرس الأول فيزياء",
+  "focusMinutes": "مدة الجلسة",
+  "focusWhen": "متى؟",
+  "focusAnyTime": "أي وقت",
+  "focusAdd": "أضف مهمة",
+  "focusBeforeBody": "ابدأ باسم الله، وادعُ بدعاء موسى عليه السلام قبل أن تبدأ:",
+  "focusBismillah": "بسم الله، ابدأ",
+  "focusAfterBody": "احمد الله الذي أعانك، واختم جلستك بكفارة المجلس:",
+  "focusTakeBreak": "هاخد بريك",
+  "focusNextTask": "المهمة التالية",
+  "focusDoneEarly": "خلّصت",
+  "focusStop": "إيقاف",
+  "focusNow": "تعمل الآن على",
+  "focusStart": "ابدأ",
+  "focusDelete": "احذف",
+  "focusEmpty": "أضف مهام يومك، وحدد لكل مهمة مدتها ووقتها قبل الصلاة أو بعدها. كل مهمة تبدأ بذكر وتنتهي بذكر.",
+  "focusDoneNoticeTitle": "انتهت جلستك",
+  "breakTitle": "بريك خمس دقائق؟ تعالى نقرأ:",
+  "breakGo": "يلا",
+  "breakNo": "لا، شكرًا",
+  "breakSurahSub": "تأمل لطيف في بداية السورة وختامها.",
+  "breakDua": "دعاء من الأدعية المأثورة",
+  "breakDuaSub": "اختر دعاءً تحفظه اليوم.",
+  "focusMinutesN": "{n} دقيقة",
+  "@focusMinutesN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusBefore": "قبل {prayer}",
+  "@focusBefore": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusAfter": "بعد {prayer}",
+  "@focusAfter": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusBeforeTitle": "قبل «{task}»",
+  "@focusBeforeTitle": {
+    "placeholders": {
+      "task": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusWellDone": "أحسنت! أنجزت «{task}»",
+  "@focusWellDone": {
+    "placeholders": {
+      "task": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusToday": "أنجزت اليوم {done} من {all}",
+  "@focusToday": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "all": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusDoneNoticeBody": "أحسنت! خلّصت «{task}». ادخل وسجّلها وخد بريك.",
+  "@focusDoneNoticeBody": {
+    "placeholders": {
+      "task": {
+        "type": "Object"
+      }
+    }
+  },
+  "breakCompanion": "حكاية {name}",
+  "@breakCompanion": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "breakSurah": "سورة {name}",
+  "@breakSurah": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "focusPrayerStop": "حان وقت الصلاة، توقفت الجلسة. صلِّ ثم أكمل مهمتك، فهي باقية في قائمتك.",
+  "homeMeaning": "المعنى",
+  "verseMeaningTitle": "معنى الآية",
+  "shareVerse": "انشر الآية",
+  "shareWithMeaning": "انشرها بالمعنى",
+  "sharedFromApp": "من تطبيق ركعتين",
+  "shareHadith": "انشر الحديث",
+  "shareWithExplanation": "انشره بالشرح",
+  "explanationLabel": "الشرح",
+  "verseStory": "القصة: {title}",
+  "@verseStory": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahStoryOf": "حكاية سورة {name}",
+  "@surahStoryOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "askAboutVerse": "اشرح لي {verse}",
+  "@askAboutVerse": {
+    "placeholders": {
+      "verse": {
+        "type": "Object"
+      }
+    }
+  },
+  "legendExcused": "عذر",
+  "fatihaByAyah": "الفاتحة آية آية",
+  "understandMeaning": "المعنى",
+  "understandWhy": "لماذا؟",
+  "sahabaWho": "من هو؟",
+  "sahabaWhoF": "من هي؟",
+  "storyAbout": "عن القصة",
+  "groupSahaba": "الصحابة",
+  "groupWomen": "نساء في السنة",
+  "groupQuranWomen": "نساء في القرآن",
+  "groupWomenIntro": "قصص نساء من السنة النبوية: هاجر وعائشة وفاطمة وأسماء وأم سليم وغيرهن. كل فصل من حديث صحيح ومصدره تحته.",
+  "groupQuranWomenIntro": "نساء ذكرهن القرآن: مريم وامرأة فرعون وأم موسى وملكة سبأ وامرأة نوح وامرأة لوط وغيرهن. كل فصل معه آياته، اضغط على الآية لتسمعها بصوت القارئ.",
+  "groupFamily": "حول النبي ﷺ",
+  "groupProphets": "الأنبياء",
+  "storyChapters": "فصول القصة",
+  "chapterOne": "فصل واحد",
+  "chapterTwo": "فصلان",
+  "chapterFew": "فصول",
+  "chapterMany": "فصلًا",
+  "groupFamilyIntro": "من عاشوا حول النبي ﷺ في طفولته: أمه آمنة، ومرضعتاه ثويبة وحليمة، وحاضنته أم أيمن.",
+  "groupProphetsIntro": "قصص الأنبياء كاملة بترتيب أحداثها كما حكاها القرآن، وكل فصل معه آياته.",
+  "storyOpen": "اقرأ القصة",
+  "readMinutes": "{n} د قراءة",
+  "@readMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "chapterN": "الفصل {n}",
+  "@chapterN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "storyNext": "القصة التالية: {name}",
+  "@storyNext": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugQiyam10": "عايز أقوم الليل بـ١٠ آيات",
+  "sugQiyam100": "عايز أقوم الليل بـ١٠٠ آية",
+  "sugQiyam1000": "قيام الليل بألف آية",
+  "sugWitr": "اشرحلي الوتر",
+  "sugMorning": "روتين صباحي",
+  "sugNight": "روتين قبل النوم",
+  "sugStory": "احكيلي قصة {name}",
+  "@sugStory": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugHowto": "إزاي {title}",
+  "@sugHowto": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugOpen": "افتحلي {title}",
+  "@sugOpen": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugSurah": "احكيلي عن سورة {name}",
+  "@sugSurah": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugName2": "معنى اسم الله {name}",
+  "@sugName2": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "groupFigures": "شخصيات من القرآن",
+  "groupBattles": "الغزوات",
+  "catWomenStories": "نساء مؤثرات",
+  "storyAllVerses": "اقرأ آيات القصة كاملة بالتفسير",
+  "groupFiguresIntro": "شخصيات ذكرها القرآن: ذو القرنين ولقمان وقارون وطالوت وغيرهم.",
+  "groupBattlesIntro": "غزوات النبي ﷺ: مكانها وزمانها وسببها، وأحداثها بالترتيب من الأحاديث الصحيحة والقرآن.",
+  "groupWomenAllIntro": "نساء مؤثرات في القرآن والسنة: زوجات الأنبياء، وأمهات المؤمنين، والصحابيات، ومن حول النبي ﷺ.",
+  "groupQuranStoriesIntro": "قصص القرآن: أصحاب الكهف وكلبهم، وموسى والخضر، والحوت، والهدهد، والنملة، وغيرها، بآياتها.",
+  "storiesFromVerses": "قصص بآياتها",
+  "rafiqAskDuaFor": "دعاء لإيه؟ اختار، أو اكتب حاجتك بكلامك:",
+  "duaForRizq": "للرزق",
+  "duaForExams": "للمذاكرة والنجاح",
+  "duaForWorry": "لتفريج الهم",
+  "duaForSick": "للمريض",
+  "duaForTravel": "للسفر",
+  "duaForParents": "للوالدين",
+  "duaForDead": "للمتوفى",
+  "rafiqAskFiqh": "تفضّل، سؤالك في أي باب؟ اختار وكمّل سؤالك:",
+  "fiqhPrayer": "الصلاة",
+  "fiqhFasting": "الصيام",
+  "fiqhPurity": "الطهارة",
+  "fiqhZakat": "الزكاة",
+  "fiqhDealings": "البيع والمعاملات",
+  "fiqhFamily": "الأسرة والزواج",
+  "rafiqAskShareTopic": "تحب الآية تكون عن إيه؟",
+  "shareMore": "آيات تانية",
+  "duaFor": "دعاء {what}",
+  "@duaFor": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "fiqhAbout": "سؤال في {what}: ",
+  "@fiqhAbout": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareVerseAbout": "آية ستوري عن {topic}",
+  "@shareVerseAbout": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqShareFound": "آيات عن {topic} تنفع تنزلها:",
+  "@rafiqShareFound": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "startShare": "آية أنزلها ستوري عن ",
+  "startDua": "دعاء ",
+  "startFiqh": "سؤال في الفقه: ",
+  "startStory": "احكيلي قصة ",
+  "startHow": "إزاي أصلي ",
+  "startQiyam": "عايز أقوم الليل بـ",
+  "startMeaning": "معنى ",
+  "startOpen": "افتحلي ",
+  "startAyah": "آية ",
+  "rafiqAskAyah": "تحب تعرف إيه عن الآية؟",
+  "ayahChoiceTopic": "آية عن موضوع",
+  "ayahChoiceWhere": "سمعت آية وعايز أعرف سورتها",
+  "ayahChoiceCount": "كلمة اتكررت كام مرة",
+  "ayahChoiceTafsir": "تفسير آية",
+  "ayahChoiceShare": "آية للستوري",
+  "ayahStartTopic": "آية عن ",
+  "ayahStartWhere": "فين الآية اللي بتقول: ",
+  "ayahStartCount": "كام مرة اتكررت كلمة ",
+  "ayahStartTafsir": "اشرحلي آية ",
+  "rafiqCountMost": "أكثر السور ذكرًا لها:",
+  "rafiqCountNote": "العدّ يشمل الكلمة وصيغها القريبة (مثل: الصبر، صبروا، اصبر) كما كُتبت في المصحف.",
+  "rafiqCountFound": "كلمة «{word}» وصيغها وردت في القرآن {times} مرة، في {verses} آية من {surahs} سورة.",
+  "@rafiqCountFound": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      },
+      "times": {
+        "type": "Object"
+      },
+      "verses": {
+        "type": "Object"
+      },
+      "surahs": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqCountNone": "لم أجد كلمة «{word}» في المصحف بهذا الرسم. جرّب كتابتها بصيغة أخرى.",
+  "@rafiqCountNone": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      }
+    }
+  },
+  "ayahAbout": "آية عن {topic}",
+  "@ayahAbout": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "countOf": "كام مرة اتكررت كلمة {word}",
+  "@countOf": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      }
+    }
+  },
+  "nightActSajdaMulk": "سورة السجدة",
+  "nightActMulk": "سورة الملك",
+  "nightActKursi": "آية الكرسي",
+  "nightActBaqara": "آخر آيتين من البقرة",
+  "nightActQuls": "الإخلاص والمعوذتان في الكفين",
+  "nightActWudu": "الوضوء والنوم على الجنب الأيمن",
+  "nightActDuas": "دعاء النوم",
+  "nightActTasbih": "التسبيح ٣٣ والتحميد ٣٣ والتكبير ٣٤",
+  "nightOpenSleepAdhkar": "أذكار النوم كاملة",
+  "nightPickIntro": "اختر ما تيسّر لك الليلة، كلها من هدي النبي ﷺ قبل النوم:",
+  "inviteToday": "قصة اليوم",
+  "inviteKnowMore": "عايز تعرف أكتر عن {name}؟",
+  "@inviteKnowMore": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "inviteProphet": "تيجي تقرأ قصة {name}؟",
+  "@inviteProphet": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "inviteBattle": "إيه اللي حصل في {name}؟",
+  "@inviteBattle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "bareAll": "اعرض الكل",
+  "bareStoryAsk": "قصة عن مين؟ اختار نوع أو واحدة من دول:",
+  "bareKindProphets": "قصة نبي",
+  "bareKindCompanions": "قصة صحابي",
+  "bareKindBattles": "قصة غزوة",
+  "bareKindWomen": "قصص النساء",
+  "bareProphetAsk": "أي نبي تحب تقرأ قصته؟",
+  "bareCompanionAsk": "أي صحابي تحب تعرف عنه؟",
+  "bareBattleAsk": "أي غزوة تحب تعرف أحداثها؟",
+  "bareWomenAsk": "مين تحب تقرأ قصتها؟",
+  "bareSurahAsk": "أي سورة؟ اختار واحدة أو قولي آية سمعتها وأقولك هي من أي سورة:",
+  "bareHadithHere": "حديث صحيح بمصدره:",
+  "bareHadithExplain": "اشرحه لي",
+  "bareAnother": "غيره",
+  "bareHadithTopic": "حديث عن موضوع معين",
+  "bareHadithTopicStart": "حديث صحيح عن ",
+  "barePrayerAsk": "تحب تعرف إيه عن الصلاة؟",
+  "barePrayerTimes": "مواقيت الصلاة",
+  "barePrayerUnderstand": "أصلي وأنا أفهم",
+  "bareAdhkarAsk": "أي أذكار؟",
+  "bareAdhkarSleep": "أذكار النوم",
+  "bareAdhkarPrayer": "أذكار بعد الصلاة",
+  "bareAdhkarTasbih": "السبحة",
+  "bareNameAsk": "أي اسم من أسماء الله الحسنى تحب تعرف معناه؟",
+  "dayFactLabel": "معلومة النهارده",
+  "dayFactsTitle": "معلومات كل يوم",
+  "dayFactsIntro": "كل يوم بتنزل معلومة جديدة، واللي قريتها بتفضل هنا ترجع لها وقت ما تحب.",
+  "dayFactToday": "النهارده",
+  "dayFactBefore": "اللي فات ({n})",
+  "@dayFactBefore": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "dayFactDaysAgo": "من {n} يوم",
+  "@dayFactDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidCatHeroes": "أبطال",
+  "kidHeroesIntro": "أبطال حقيقيون عاشوا مع النبي ﷺ. اختار بطل واسمع قصته.",
+  "inboxTitle": "الإشعارات",
+  "inboxToday": "النهارده",
+  "inboxYesterday": "امبارح",
+  "inboxTomorrow": "بكرة",
+  "inboxArrived": "اللي وصلت",
+  "inboxComing": "اللي جاية",
+  "inboxEmpty": "لسه مفيش إشعارات. أول ما يجي وقت تذكير هتلاقيه هنا.",
+  "inboxNoneComing": "مفيش تذكيرات جاية النهارده وبكرة.",
+  "noticesOffTitle": "الإشعارات مقفولة",
+  "noticesOffBody": "موبايلك مش بيظهر تذكيرات ركعتين. كل التذكيرات بتتحفظ هنا في الإشعارات، بس لو فعّلتها هتوصلك في وقتها حتى والبرنامج مقفول.",
+  "noticesOffAction": "فعّل الإشعارات",
+  "missedNotices": "فاتك {n} من تذكيرات النهارده",
+  "@missedNotices": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqAboutTitle": "أنا رفيق: مساعد ذكاء اصطناعي",
+  "rafiqAboutBody": "شغلي إني أوصلك للمعلومة الموجودة في المصحف والسنة الصحيحة وكتب التفسير المعتمدة، وأقولك مصدرها. مش بفتي ومش بفسّر من عندي. لو سؤالك محتاج فتوى في حالتك، اسأل المختصين:",
+  "ramadanPlanTitle": "خطتي في رمضان",
+  "ramadanPlanEdit": "غيّر العادات",
+  "ramadanPlanWarmup": "جرّب خطتك من دلوقتي، وأول يوم رمضان هتكون متعود.",
+  "ramadanPlanMonth": "شهرك",
+  "ramadanPlanLastTen": "العشر الأواخر",
+  "ramadanPlanAllDone": "خلصت خطة النهارده كلها. ربنا يتقبل منك.",
+  "ramadanPlanGrowNote": "كل أسبوع الخطوة بتكبر شوية، عشان العادة تتبني بالتدريج وتفضل معاك بعد رمضان.",
+  "ramadanPlanStart": "ابدأ خطتي",
+  "ramadanPlanPickTitle": "عايز تبني إيه في رمضان ده؟",
+  "ramadanPlanPickBody": "اختار لحد ٣ عادات بس. هتبدأ بخطوة صغيرة، وكل أسبوع تكبر خطوة، لحد ما تبقى عادة ثابتة.",
+  "ramadanPlanCard": "خطتي في رمضان",
+  "ramadanPlanCardSub": "ابني ٣ عادات خطوة بخطوة، وتابع شهرك يوم بيوم",
+  "ramadanPlanDay": "اليوم {n} من رمضان",
+  "@ramadanPlanDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanDaysLeft": "فاضل {n} يوم على رمضان",
+  "@ramadanPlanDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanWeek": "الأسبوع {n}: الخطوة كبرت شوية",
+  "@ramadanPlanWeek": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanToday": "النهارده: {done} من {all}",
+  "@ramadanPlanToday": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "all": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanMonthNote": "{n} يوم كامل لحد دلوقتي",
+  "@ramadanPlanMonthNote": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanFromTo": "من «{from}» لحد «{to}»",
+  "@ramadanPlanFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanPickLimit": "الحد {n} عادات، لأن القليل الدائم أحسن من الكتير اللي بيقف",
+  "@ramadanPlanPickLimit": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "guideTitle": "دليلك السريع",
+  "guideIntro": "البرنامج فيه حاجات كتير، بس مش لازم تستخدمها كلها. خد اللي محتاجه:",
+  "guidePrayers": "عايز مواقيت الصلاة بس؟ هي اللي فوق دي، ودوس عليها تشوف اليوم كله",
+  "guideMushaf": "المصحف من تبويب القرآن، وبيفتح على آخر صفحة وقفت عندها",
+  "guideRafiq": "تهت أو مش لاقي حاجة؟ اكتب لرفيق وهو يوصلك",
+  "guideBell": "أي إشعار فاتك تلاقيه في الجرس اللي فوق بيومه وساعته",
+  "guideGotIt": "تمام، فهمت",
+  "shareSign": "من تطبيق ركعتين",
+  "storyShareMore": "... والقصة كاملة بفصولها ومصادرها في تطبيق ركعتين.",
+  "shareSurahTouch": "انشرها",
+  "shareStory": "انشر القصة",
+  "storiesAskTitle": "عايز قصة مين؟",
+  "storiesAskHint": "اكتب اسم نبي أو صحابي أو غزوة، ورفيق يفتحهالك",
+  "surahShareOpen": "افتُتحت سورة {name} بقوله تعالى: ﴿{text}﴾",
+  "@surahShareOpen": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahShareClose": "وخُتمت بقوله تعالى: ﴿{text}﴾",
+  "@surahShareClose": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahShareHeart": "وفي قلبها قوله تعالى: ﴿{text}﴾",
+  "@surahShareHeart": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "knowThatM": "خليك عارف إن {lesson}",
+  "@knowThatM": {
+    "placeholders": {
+      "lesson": {
+        "type": "Object"
+      }
+    }
+  },
+  "knowThatF": "خليكي عارفة إن {lesson}",
+  "@knowThatF": {
+    "placeholders": {
+      "lesson": {
+        "type": "Object"
+      }
+    }
+  },
+  "tourHello": "أهلًا بيك في ركعتين! أنا رفيق. تعالى ألففك لفة سريعة في البرنامج عشان تعرف كل حاجة فين.",
+  "tourPrayer": "دي مواقيت الصلاة: الصلاة الجاية وفاضل عليها قد إيه. لو عايز المواقيت بس، هتلاقيها هنا أول ما تفتح. ودوس عليها تشوف اليوم كله.",
+  "tourDaily": "دي رسالتك اليومية: آية أو حديث مختار ليك كل يوم. دوس «المعنى» تفهمها، وتقدر تنشرها.",
+  "tourBell": "هنا كل الإشعارات: اللي وصلتلك واللي جاية، بيومها وساعتها. حتى لو الإشعارات مقفولة، هتلاقيها هنا.",
+  "tourRafiq": "وده أنا! اكتبلي أي حاجة: قصة نبي، دعاء لحاجة معينة، آية سمعتها، أو حتى «فين السبحة»، وأنا أوصلك وأقولك المصدر.",
+  "tourQuran": "المصحف: تقرا من آخر صفحة وقفت عندها، وفيه التفسير والختمة ومعلومة عن كل سورة.",
+  "tourHabit": "هنا تبني عادة جديدة خطوة بخطوة، والبرنامج يفكرك ويتابع معاك.",
+  "tourWorship": "عباداتك: الصلوات وتتبعها، الأذكار، السبحة، القيام، والبركة.",
+  "tourMore": "والباقي كله هنا: القصص، حساب الأطفال، رمضان، الإعدادات، وحاجات كتير تكتشفها براحتك.",
+  "tourEnd": "كده خلصنا! ولو حبيت تشوف الشرح ده تاني، هتلاقيه في «المزيد» تحت اسم «شرح البرنامج».",
+  "tourNext": "تمام",
+  "tourLast": "يلا نبدأ",
+  "tourStop": "وقف الشرح",
+  "tourAgain": "شرح البرنامج",
+  "inboxHeaderSub": "كل اللي وصلك بيومه وساعته، حتى لو الموبايل خبّاه.",
+  "noticeMixTitle": "إيه اللي يوصلك طول اليوم؟",
+  "noticeMixEntrySub": "اختار: أحاديث، أذكار، آيات بالترتيب، من وردك، أو من سورة معينة",
+  "inboxTodayCount": "{n} إشعار النهارده",
+  "@inboxTodayCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "mixIntro": "الإشعارات بتوصلك في أوقات ثابتة طول اليوم. اختار إيه اللي يكون فيها، وتقدر تغيّر وقت ما تحب.",
+  "mixDefault": "تشكيلة ركعتين (الافتراضي)",
+  "mixDefaultSub": "أذكار الصباح والمساء، ذكر، سورة، حديث، وتذكيرات الجمعة والثلث الأخير من الليل",
+  "mixOrPick": "أو اختار اللي يوصلك",
+  "mixHadith": "أحاديث",
+  "mixHadithSub": "حديث صحيح بمصدره، كل مرة حديث مختلف",
+  "mixDhikr": "تذكير بالذكر",
+  "mixDhikrSub": "ذكر خفيف وفضله ومصدره",
+  "mixOrdered": "آيات بالترتيب",
+  "mixOrderedSub": "آية ورا آية من أول المصحف، وكل يوم تكمّل من مكان ما وقفت",
+  "mixWird": "من وردك",
+  "mixWirdSub": "الآيات اللي بعد آخر مكان قريت فيه",
+  "mixSurah": "من سورة معينة",
+  "mixWhichSurah": "السورة",
+  "mixKeepDefault": "وكمان خلّي تشكيلة ركعتين معاهم",
+  "mixKeepDefaultSub": "يتبادلوا مع اختياراتك طول اليوم",
+  "mixOrderedRestart": "ابدأ الآيات بالترتيب من الأول",
+  "mixPreview": "اللي هيوصلك الجاي",
+  "mixSurahSub": "آيات سورة {name} بالترتيب طول اليوم",
+  "@mixSurahSub": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "storyTodayDone": "خلصت قصة النهارده",
+  "storyTodayTomorrow": "بكرا تستناك قصة جديدة. دوس تشوف باقي القصص.",
+  "storyTodayFinish": "خلصت قصة اليوم",
+  "storyTodayDoneTitle": "قريت قصة {name}",
+  "@storyTodayDoneTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidTabPlay": "العب واتعلم",
+  "kidAskRafiq": "اسأل رفيق",
+  "kidAskRafiqSub": "اسألني أي سؤال من دول وأنا أجاوبك",
+  "kidGameAyah": "كمّل الآية",
+  "kidGameAyahSub": "اختار الكلمة الناقصة واسمع الآية",
+  "kidGameShadow": "خمّن الظل",
+  "kidGameShadowSub": "الظل ده لمين؟",
+  "kidGameMemory": "كروت الذاكرة",
+  "kidGameMemorySub": "لاقي كل صورتين شبه بعض",
+  "kidGameManners": "تعمل إيه؟",
+  "kidGameMannersSub": "اختار التصرف الحلو",
+  "kidGameOrder": "رتّب القصة",
+  "kidGameOrderSub": "رتّب أحداث قصة النبي",
+  "kidGameStar": "خدت نجمة النهارده على اللعبة دي",
+  "kidPlayAgain": "العب تاني",
+  "kidListenAyah": "اسمع الآية",
+  "kidShadowAsk": "بص على الظل ده واختار صاحبه",
+  "kidMemoryAsk": "افتح كارتين، ولو شبه بعض يفضلوا مفتوحين",
+  "kidOrderAsk": "دوس على الأحداث بالترتيب: إيه اللي حصل الأول؟",
+  "kidRafiqPick": "اختار سؤال:",
+  "kidSayItToMe": "قولهالي بصوتك",
+  "kidBravoBoy": "برافو يا {name}! إنت شاطر",
+  "@kidBravoBoy": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidBravoGirl": "برافو يا {name}! إنتي شاطرة",
+  "@kidBravoGirl": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidAyahAsk": "سورة {name}: إيه الكلمة الناقصة؟",
+  "@kidAyahAsk": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidRafiqHelloBoy": "أهلًا يا {name}! أنا رفيق صاحبك. عايز تسألني عن إيه؟",
+  "@kidRafiqHelloBoy": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidRafiqHelloGirl": "أهلًا يا {name}! أنا رفيق صاحبتك. عايزة تسأليني عن إيه؟",
+  "@kidRafiqHelloGirl": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidReadThisPage": "اقرالي الصفحة دي",
+  "kidSafeTitle": "طفلك هنا في أمان",
+  "kidSafeNoAds": "مفيش إعلانات ولا روابط بتخرج برا البرنامج.",
+  "kidSafeNoChat": "مفيش شات ولا كلام مع حد غريب. رفيق بتاع الأطفال بيجاوب على أسئلة جاهزة بس، ومفيش خانة كتابة.",
+  "kidSafeOffline": "كل حاجة شغالة من جوه البرنامج، والإنترنت بيتستخدم لصوت القرآن بس.",
+  "kidSafeSources": "كل آية من المصحف، وكل حديث صحيح ومكتوب مصدره، وكل لعبة بتعلّم حاجة: آية، خُلق، أو قصة نبي.",
+  "kidSafeTime": "وقت الطفل في اليوم محدود بالدقائق اللي إنت تختارها، وبعدها البرنامج يقفل لوحده.",
+  "parentGamesWeek": "لعب {n} لعبة تعليمية الأسبوع ده",
+  "@parentGamesWeek": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidListenNarrator": "اسمع الحكاية من الراوية",
+  "kidSourcesTitle": "المصادر (للأهل)",
+  "kidSourcesNote": "كل معلومة في الحكاية من القرآن الكريم أو الحديث الصحيح أو كتب التفسير والسيرة المعتمدة. وأي معلومة من التفسير بتتقال في الحكاية على إنها من كلام المفسرين.",
+  "kidBattlesTitle": "غزوات النبي ﷺ"
+}
