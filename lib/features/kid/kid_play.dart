@@ -42,7 +42,7 @@ class _Game {
 
 const _games = [
   _Game('ayah', 'book', AppColors.kidLeaf, minAge: 5),
-  _Game('shadow', 'moon', AppColors.kidSky),
+  _Game('shadow', 'whale', AppColors.kidSky),
   _Game('memory', 'star', AppColors.kidSun),
   _Game('manners', 'heart', AppColors.kidPink, minAge: 5),
   _Game('order', 'path', AppColors.kidCoral, minAge: 6),
@@ -425,13 +425,24 @@ class KidGameScreen extends ConsumerWidget {
   final String game;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => switch (game) {
-    'ayah' => const _AyahGame(),
-    'shadow' => const _ShadowGame(),
-    'memory' => const _MemoryGame(),
-    'manners' => const _MannersGame(),
-    _ => const _OrderGame(),
-  };
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Every round needs the pictures and riddles, so nothing is shown half
+    // loaded: the game starts once they are in.
+    final ready = ref.watch(kidPlayProvider).hasValue && ref.watch(kidTalesProvider).hasValue;
+    if (!ready) {
+      return const Scaffold(
+        backgroundColor: AppColors.kidBackground,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return switch (game) {
+      'ayah' => const _AyahGame(),
+      'shadow' => const _ShadowGame(),
+      'memory' => const _MemoryGame(),
+      'manners' => const _MannersGame(),
+      _ => const _OrderGame(),
+    };
+  }
 }
 
 /// Shared round-keeping for the games: which round, a celebration on a win,
@@ -644,68 +655,82 @@ class _ShadowGame extends ConsumerStatefulWidget {
 }
 
 class _ShadowGameState extends ConsumerState<_ShadowGame> with _Rounds {
-  List<List<String>> _pictures = const [];
-  List<String> _target = const [];
-  List<List<String>> _options = const [];
+  List<Json> _deck = const [];
+  List<Json> _options = const [];
+
+  Json get _target => _deck[round % _deck.length];
 
   @override
-  int get rounds => 6;
+  int get rounds => 5;
 
   @override
-  String get gameId => 'shadow';
+  String get gameId => 'riddle';
 
   @override
   void setUp() {
-    final all = ref.read(kidPlayProvider).valueOrNull;
-    if (all == null) {
-      unawaited(ref.read(kidPlayProvider.future).then((_) => mounted ? setState(setUp) : null));
-      return;
-    }
-    _pictures = [for (final p in all['shadow'] as List) (p as List).cast<String>()];
-    final pick = (List.of(_pictures)..shuffle(random)).take(3).toList();
-    _target = pick.first;
-    _options = pick..shuffle(random);
+    final all = ((ref.read(kidPlayProvider).valueOrNull?['riddles'] as List?) ?? const []).cast<Json>();
+    if (all.length < 3) return;
+    if (round == 0) _deck = (List.of(all)..shuffle(random)).take(rounds).toList();
+    final others =
+        (List.of(all)
+              ..remove(_target)
+              ..shuffle(random))
+            .take(2);
+    _options = [_target, ...others]..shuffle(random);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    if (_target.isEmpty) return frame(l.kidGameShadow, const Center(child: CircularProgressIndicator()));
+    if (_deck.isEmpty) return frame(l.kidGameShadow, const Center(child: CircularProgressIndicator()));
+    final t = _target;
     return frame(
       l.kidGameShadow,
       ListView(
         padding: EdgeInsets.symmetric(horizontal: 14.u),
         children: [
-          Text(l.kidShadowAsk, textAlign: TextAlign.center, style: _kidStyle(12)),
-          SizedBox(height: 8.u),
           KidTile(
-            child: Center(
-              child: locked
-                  ? KidArt(_target[0], size: 120)
-                  : ColorFiltered(
-                      colorFilter: const ColorFilter.mode(AppColors.kidPlum, BlendMode.srcIn),
-                      child: KidArt(_target[0], size: 120),
-                    ),
+            color: AppColors.kidSky,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RafiqBot(size: 50.u, kid: kidRafiqColor(profile)),
+                SizedBox(width: 10.u),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.kidRiddleSays, style: _kidStyle(10, color: AppColors.kidMuted)),
+                      SizedBox(height: 4.u),
+                      Text(t['clue'] as String, style: _kidStyle(14, bold: true)),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          if (locked) ...[
-            SizedBox(height: 6.u),
-            Text(_target[1], textAlign: TextAlign.center, style: _kidStyle(15, bold: true)),
-          ],
+          SizedBox(height: 14.u),
+          Text(l.kidRiddleAsk, textAlign: TextAlign.center, style: _kidStyle(12)),
           SizedBox(height: 10.u),
           Row(
             children: [
               for (final (i, o) in _options.indexed) ...[
-                if (i > 0) SizedBox(width: 7.u),
+                if (i > 0) SizedBox(width: 10.u),
                 Expanded(
                   child: _Choice(
-                    right: o == _target,
+                    right: o == t,
                     onRight: win,
                     child: Column(
-                      key: ValueKey('$round${o[0]}'),
+                      key: ValueKey('$round${o['art']}'),
                       children: [
-                        KidArt(o[0], size: 58),
-                        Text(o[1], style: _kidStyle(9.5, bold: true)),
+                        KidArt(o['art'] as String, size: 64),
+                        SizedBox(height: 6.u),
+                        Text(
+                          o['name'] as String,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: _kidStyle(10.5, bold: true),
+                        ),
                       ],
                     ),
                   ),
@@ -713,6 +738,10 @@ class _ShadowGameState extends ConsumerState<_ShadowGame> with _Rounds {
               ],
             ],
           ),
+          if (locked) ...[
+            SizedBox(height: 14.u),
+            Text(l.kidRiddleRight(t['name'] as String), textAlign: TextAlign.center, style: _kidStyle(16, bold: true)),
+          ],
         ],
       ),
     );

@@ -4486,8 +4486,8 @@
   "kidAskRafiqSub": "اسألني أي سؤال من دول وأنا أجاوبك",
   "kidGameAyah": "كمّل الآية",
   "kidGameAyahSub": "اختار الكلمة الناقصة واسمع الآية",
-  "kidGameShadow": "خمّن الظل",
-  "kidGameShadowSub": "الظل ده لمين؟",
+  "kidGameShadow": "مين أنا؟",
+  "kidGameShadowSub": "اقرا اللغز واختار الصورة",
   "kidGameMemory": "كروت الذاكرة",
   "kidGameMemorySub": "لاقي كل صورتين شبه بعض",
   "kidGameManners": "تعمل إيه؟",
@@ -4562,5 +4562,15 @@
   "kidSourcesNote": "كل معلومة في الحكاية من القرآن الكريم أو الحديث الصحيح أو كتب التفسير والسيرة المعتمدة. وأي معلومة من التفسير بتتقال في الحكاية على إنها من كلام المفسرين.",
   "kidBattlesTitle": "غزوات النبي ﷺ",
   "kidListenDua": "اسمع الدعاء من الشيخ",
-  "kidListenVerses": "اسمع الآيات من الشيخ"
+  "kidListenVerses": "اسمع الآيات من الشيخ",
+  "kidRiddleSays": "رفيق بيقولك لغز:",
+  "kidRiddleAsk": "دوس على الصورة الصح",
+  "kidRiddleRight": "صح! ده {name}",
+  "@kidRiddleRight": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  }
 }

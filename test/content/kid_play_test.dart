@@ -30,10 +30,11 @@ void main() {
       expect((m['o'] as List).length, 3);
       expect(m['a'], inInclusiveRange(0, 2));
     }
-    for (final kind in ['memory', 'shadow']) {
-      for (final p in play[kind] as List) {
-        expect(File('assets/kid_art/${(p as List)[0]}.svg').existsSync(), isTrue, reason: '$p');
-      }
+    for (final p in play['memory'] as List) {
+      expect(File('assets/kid_art/${(p as List)[0]}.svg').existsSync(), isTrue, reason: '$p');
+    }
+    for (final r in (play['riddles'] as List).cast<Map<String, dynamic>>()) {
+      expect(File('assets/kid_art/${r['art']}.svg').existsSync(), isTrue, reason: '$r');
     }
   });
 
