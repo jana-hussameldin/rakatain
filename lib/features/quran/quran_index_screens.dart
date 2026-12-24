@@ -6,6 +6,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/learn/day_facts.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
@@ -66,6 +67,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
               }
             },
           ),
+          if (_tab == 0) const DayFactCard(DayFactKind.surahs),
           if (position != null)
             AppCard(
               onTap: () => context.push('/mushaf?page=${position['page']}'),

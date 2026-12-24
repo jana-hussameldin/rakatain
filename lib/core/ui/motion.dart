@@ -45,8 +45,14 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     super.initState();
     final delay = widget.index.clamp(0, 8) * 36;
     final total = Motion.medium.inMilliseconds + delay;
-    _controller = AnimationController(vsync: this, duration: Duration(milliseconds: total));
-    _fade = CurvedAnimation(parent: _controller, curve: Interval(delay / total, 1, curve: Motion.enter));
+    _controller = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: total),
+    );
+    _fade = CurvedAnimation(
+      parent: _controller,
+      curve: Interval(delay / total, 1, curve: Motion.enter),
+    );
   }
 
   @override
@@ -123,7 +129,10 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
       animation: Listenable.merge([_fade, _inView]),
       // The child keeps its own recorded picture, so fading and shifting it
       // while the page scrolls only recomposites instead of repainting it.
-      child: _LayoutWatch(onLayout: _afterLayout, child: RepaintBoundary(child: widget.child)),
+      child: _LayoutWatch(
+        onLayout: _afterLayout,
+        child: RepaintBoundary(child: widget.child),
+      ),
       builder: (context, child) {
         final enter = _fade.value;
         final view = Curves.easeOut.transform(_inView.value);

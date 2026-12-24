@@ -33,9 +33,7 @@ class FeatureArt extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: _rim,
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF173D35).withValues(alpha: 0.18), offset: Offset(0, size.u * 0.1)),
-        ],
+        boxShadow: [BoxShadow(color: const Color(0xFF173D35).withValues(alpha: 0.18), offset: Offset(0, size.u * 0.1))],
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -48,9 +46,7 @@ class FeatureArt extends StatelessWidget {
           ),
           border: Border.all(color: const Color(0x55E8CF98), width: 0.6),
         ),
-        child: Center(
-          child: glyph,
-        ),
+        child: Center(child: glyph),
       ),
     );
     return breathe ? Breathing(depth: 0.025, child: badge) : badge;
@@ -70,7 +66,10 @@ class Breathing extends StatefulWidget {
 }
 
 class _BreathingState extends State<Breathing> with SingleTickerProviderStateMixin {
-  late final AnimationController _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  late final AnimationController _breath = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
   bool _started = false;
 
   @override

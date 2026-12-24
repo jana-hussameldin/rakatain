@@ -74,19 +74,14 @@ class _AlarmSetupScreenState extends ConsumerState<AlarmSetupScreen> {
     final now = DateTime.now();
     var day = schedule.day(now);
     if (day.fajr.isBefore(now)) day = schedule.day(now.add(const Duration(days: 1)));
-    final labels = [
-      context.l.attempt1,
-      context.l.attempt2,
-      context.l.attempt3,
-      context.l.attempt4,
-      context.l.attempt5,
-    ];
+    final labels = [context.l.attempt1, context.l.attempt2, context.l.attempt3, context.l.attempt4, context.l.attempt5];
     return AppScreen(
       title: context.l.alarmTitle,
       rafiq: false,
       footer: AppButton(context.l.save, busy: _busy, onTap: _save),
       children: [
-        if (ref.watch(isWebProvider)) InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoAlarm, size: 10)),
+        if (ref.watch(isWebProvider))
+          InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoAlarm, size: 10)),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -126,33 +121,17 @@ class _AlarmSetupScreenState extends ConsumerState<AlarmSetupScreen> {
             ],
           ),
         ),
-        _SwitchRow(
-          label: context.l.alarmEnabled,
-          value: _enabled,
-          onChanged: (v) => setState(() => _enabled = v),
-        ),
+        _SwitchRow(label: context.l.alarmEnabled, value: _enabled, onChanged: (v) => setState(() => _enabled = v)),
         SectionLabel(context.l.alarmVoice),
         Wrap(
           spacing: 6.u,
           runSpacing: 6.u,
           children: [
-            Pill(
-              context.l.voiceFemale,
-              selected: _voice == 'female',
-              onTap: () => setState(() => _voice = 'female'),
-            ),
-            Pill(
-              context.l.voiceMale,
-              selected: _voice == 'male',
-              onTap: () => setState(() => _voice = 'male'),
-            ),
+            Pill(context.l.voiceFemale, selected: _voice == 'female', onTap: () => setState(() => _voice = 'female')),
+            Pill(context.l.voiceMale, selected: _voice == 'male', onTap: () => setState(() => _voice = 'male')),
           ],
         ),
-        _SwitchRow(
-          label: context.l.alarmVerify,
-          value: _verify,
-          onChanged: (v) => setState(() => _verify = v),
-        ),
+        _SwitchRow(label: context.l.alarmVerify, value: _verify, onChanged: (v) => setState(() => _verify = v)),
         _SwitchRow(label: context.l.alarmFirm, value: _firm, onChanged: (v) => setState(() => _firm = v)),
         Muted(context.l.alarmRotation),
         AppButton(
@@ -277,10 +256,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
         Muted(context.l.alarmAttempt(widget.attempt + 1), size: 10.5, center: true),
         SizedBox(height: 14.u),
         ScaleTransition(
-          scale: Tween(
-            begin: 0.96,
-            end: 1.04,
-          ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
+          scale: Tween(begin: 0.96, end: 1.04).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
           child: Center(
             child: Container(
               width: 74.u,
@@ -299,12 +275,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
         Text(
           _line ?? '',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 15.u,
-            height: 1.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.nightInk,
-          ),
+          style: TextStyle(fontSize: 15.u, height: 1.5, fontWeight: FontWeight.w600, color: AppColors.nightInk),
         ),
         const Spacer(),
         AppButton(context.l.imAwake, onTap: _awake),

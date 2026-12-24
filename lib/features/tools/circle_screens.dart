@@ -178,8 +178,7 @@ class CirclesScreen extends ConsumerWidget {
       title: memorial ? context.l.memorialTitle : context.l.circlesTitle,
       children: [
         Muted(memorial ? context.l.memorialIntro : context.l.circlesIntro, size: 10),
-        if (circles.isLoading)
-          const VerseLoader(),
+        if (circles.isLoading) const VerseLoader(),
         if (circles.hasValue && circles.valueOrNull == null)
           InfoCard(color: context.tone.amberLight, child: Body(context.l.circlesNeedAccount, size: 10)),
         if (memorial) section(context.l.memorialTitle, true) else section(context.l.circlesTitle, false),
@@ -241,12 +240,7 @@ class CircleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(circlesProvider).valueOrNull?.where((c) => c.id == id).firstOrNull;
     if (c == null) {
-      return AppScreen(
-        title: context.l.circlesTitle,
-        children: [
-          const VerseLoader(),
-        ],
-      );
+      return AppScreen(title: context.l.circlesTitle, children: [const VerseLoader()]);
     }
     final colors = {
       JuzState.free: (surfaceOf(context), inkOf(context)),

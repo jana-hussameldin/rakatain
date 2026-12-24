@@ -115,4 +115,23 @@ void main() {
     expect(rafiqMissedPoint('لا مش كده يا رفيق'), isTrue);
     expect(rafiqMissedPoint('ما هو فضل قيام الليل'), isFalse);
   });
+
+  test('open requests are told apart so Rafiq can ask back', () {
+    expect(rafiqShareAsk('عايز آية أنزلها ستوري'), isEmpty);
+    expect(rafiqShareAsk('آية ستوري عن الرزق'), ['الرزق']);
+    expect(rafiqShareAsk('ما فضل الصبر'), isNull);
+    expect(rafiqBareDuaAsk('عايز دعاء'), isTrue);
+    expect(rafiqBareDuaAsk('دعاء للمذاكرة'), isFalse);
+    expect(rafiqBareFiqhAsk('عندي سؤال فقهي'), isTrue);
+    expect(rafiqBareFiqhAsk('ما حكم صلاة الجمعة للمسافر'), isFalse);
+  });
+
+  test('a bare verse request and a word count are recognised', () {
+    expect(rafiqBareAyahAsk('آية'), isTrue);
+    expect(rafiqBareAyahAsk('عايز آية'), isTrue);
+    expect(rafiqBareAyahAsk('آية عن الصبر'), isFalse);
+    expect(rafiqCountAsk('كام مرة اتكررت كلمة الصبر'), 'الصبر');
+    expect(rafiqCountAsk('كلمة الجنة اتذكرت كام مرة في القرآن'), 'الجنه');
+    expect(rafiqCountAsk('ما معنى الصبر'), isNull);
+  });
 }

@@ -200,15 +200,17 @@ class AppEvents {
       final seen = await store.setting('broadcast_seen');
       if (seen != null && !newest.createdAt.isAfter(DateTime.parse(seen))) return;
       await store.setSetting('broadcast_notified', newest.id);
-      await _container.read(notificationServiceProvider).schedule(
-        LocalNotice(
-          id: NoticeIds.broadcast,
-          at: DateTime.now().add(const Duration(seconds: 3)),
-          title: newest.title ?? (newest.isDua ? l.broadcastDuaTitle : l.broadcastMessageTitle),
-          body: newest.body,
-          payload: '/messages',
-        ),
-      );
+      await _container
+          .read(notificationServiceProvider)
+          .schedule(
+            LocalNotice(
+              id: NoticeIds.broadcast,
+              at: DateTime.now().add(const Duration(seconds: 3)),
+              title: newest.title ?? (newest.isDua ? l.broadcastDuaTitle : l.broadcastMessageTitle),
+              body: newest.body,
+              payload: '/messages',
+            ),
+          );
     } on Exception {
       // No connection or no backend: the inbox shows it next time.
     }

@@ -165,7 +165,10 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
               ProgressBar(mine.length / 114),
               if (_surah != null) ...[
                 SizedBox(height: 6.u),
-                _progress(context, '${quran.surah(_surah!).name} · ${context.l.offlineSaving(digits(_done), digits(_total))}'),
+                _progress(
+                  context,
+                  '${quran.surah(_surah!).name} · ${context.l.offlineSaving(digits(_done), digits(_total))}',
+                ),
               ],
             ],
           ),
@@ -204,7 +207,11 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
         children: [
           Row(
             children: [
-              Icon(saved ? Ic.circleCheck : Ic.wifiOff, size: 14.u, color: saved ? context.tone.pine : context.tone.muted),
+              Icon(
+                saved ? Ic.circleCheck : Ic.wifiOff,
+                size: 14.u,
+                color: saved ? context.tone.pine : context.tone.muted,
+              ),
               SizedBox(width: 8.u),
               Expanded(child: Heading(context.l.offlineAppLabel, size: 10.5)),
               if (saved) Muted(context.l.offlineAppSaved),

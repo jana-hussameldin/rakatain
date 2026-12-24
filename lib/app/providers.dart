@@ -74,8 +74,7 @@ final placeProvider = FutureProvider<SavedPlace?>((ref) async {
   ref.watch(revisionProvider);
   final raw = await ref.read(storeProvider).setting('place');
   final method =
-      CalcMethod.values.asNameMap()[await ref.read(storeProvider).setting('calc_method')] ??
-      CalcMethod.egyptian;
+      CalcMethod.values.asNameMap()[await ref.read(storeProvider).setting('calc_method')] ?? CalcMethod.egyptian;
   if (raw == null) return SavedPlace(cairo, null, method);
   final j = jsonDecode(raw) as Map<String, dynamic>;
   return SavedPlace(GeoPoint(j['lat'] as double, j['lng'] as double), j['city'] as String?, method);

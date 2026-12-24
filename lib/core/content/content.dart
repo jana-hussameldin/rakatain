@@ -49,8 +49,7 @@ class FlowQuestion {
   String? replyFor(String option, int turn) => _pick(replies[option], turn);
   Evidence? evidenceFor(String option, int turn) => _pick(evidence[option], turn);
 
-  static T? _pick<T>(List<T>? items, int turn) =>
-      items == null || items.isEmpty ? null : items[turn % items.length];
+  static T? _pick<T>(List<T>? items, int turn) => items == null || items.isEmpty ? null : items[turn % items.length];
 }
 
 List<T> _oneOrMany<T>(Object? value, T Function(Object?) read) =>
@@ -135,6 +134,7 @@ class AppContent {
       final raw = await bundle.loadString('assets/content/$name.json', cache: false);
       return raw.length > 100000 ? compute(jsonDecode, raw) : jsonDecode(raw);
     }
+
     List<Json> list(dynamic v) => (v as List).cast<Json>();
     final results = await Future.wait([
       for (final n in [
@@ -160,10 +160,8 @@ class AppContent {
         read(n),
     ]);
     final hadith = (results[1] as Json).map(
-      (k, v) => MapEntry(
-        k,
-        HadithEntry(k, v['text'] as String, (v['src'] as List).cast<String>(), v['grade'] as String?),
-      ),
+      (k, v) =>
+          MapEntry(k, HadithEntry(k, v['text'] as String, (v['src'] as List).cast<String>(), v['grade'] as String?)),
     );
     final parts = <String, QuestionPart>{};
     for (final p in list(results[2])) {
@@ -178,9 +176,7 @@ class AppContent {
           ),
       ]);
     }
-    final adhkar = (results[4] as Json).map(
-      (k, v) => MapEntry(k, [for (final z in list(v)) Dhikr.fromJson(z)]),
-    );
+    final adhkar = (results[4] as Json).map((k, v) => MapEntry(k, [for (final z in list(v)) Dhikr.fromJson(z)]));
     return AppContent(
       quran: QuranData.fromJson(results[0] as Json),
       hadith: hadith,
@@ -204,8 +200,7 @@ class AppContent {
   }
 
   static Future<Map<int, String>> loadTafsir(AssetBundle bundle, int surah) async {
-    final raw =
-        jsonDecode(await bundle.loadString('assets/content/tafsir/$surah.json', cache: false)) as Json;
+    final raw = jsonDecode(await bundle.loadString('assets/content/tafsir/$surah.json', cache: false)) as Json;
     return raw.map((k, v) => MapEntry(int.parse(k), v as String));
   }
 }

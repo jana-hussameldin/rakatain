@@ -43,12 +43,9 @@ class QuranData {
   factory QuranData.fromJson(Json json) {
     final surahs = [
       for (final s in json['surahs'] as List)
-        SurahInfo(
-          s['n'] as int,
-          s['name'] as String,
-          s['type'] as String,
-          [for (final a in s['ayahs'] as List) forQuranFont(a as String)],
-        ),
+        SurahInfo(s['n'] as int, s['name'] as String, s['type'] as String, [
+          for (final a in s['ayahs'] as List) forQuranFont(a as String),
+        ]),
     ];
     final offsets = <int>[];
     final folded = <String>[];
@@ -165,8 +162,7 @@ class QuranData {
 
   /// For each word of verse B, whether it also appears in order in verse A.
   /// Words marked false are the difference to look at.
-  List<bool> sharedWords(AyahPosition a, AyahPosition b) =>
-      sharedWordsOf(ayah(a.surah, a.ayah), ayah(b.surah, b.ayah));
+  List<bool> sharedWords(AyahPosition a, AyahPosition b) => sharedWordsOf(ayah(a.surah, a.ayah), ayah(b.surah, b.ayah));
 
   /// Verses [from] to [to] of one surah as a single run of words.
   String span(int s, int from, int to) => [for (var a = from; a <= to; a++) ayah(s, a)].join(' ');

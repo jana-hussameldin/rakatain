@@ -42,19 +42,27 @@ Future<String> rafiqDeviceId(AppStore store) async {
 
 /// Lines the model writes for the app (ACTION:, AYAH:) are never shown while
 /// an answer streams in; the finished answer has them parsed out already.
-String withoutMarkers(String text) =>
-    text.split('\n').where((line) => !RegExp(r'^\s*(?:ACTION|ROUTE|AYAH)\s*:', caseSensitive: false).hasMatch(line)).join('\n');
+String withoutMarkers(String text) => text
+    .split('\n')
+    .where((line) => !RegExp(r'^\s*(?:ACTION|ROUTE|AYAH|CHOICES)\s*:', caseSensitive: false).hasMatch(line))
+    .join('\n');
 
 /// One answer from the model: text, verses to show from the bundled mushaf,
 /// an in-app route, and the pages the answer was grounded on.
 class RafiqAnswer {
-  const RafiqAnswer(this.reply, this.verses, this.routes, this.sources, {this.model = '', this.cached = false});
+  const RafiqAnswer(
+    this.reply,
+    this.verses,
+    this.routes,
+    this.sources, {
+    this.model = '',
+    this.cached = false,
+    this.choices = const [],
+  });
 
   factory RafiqAnswer.fromJson(Map<String, dynamic> json) => RafiqAnswer(
     json['reply'] as String? ?? '',
-    [
-      for (final v in (json['verses'] as List? ?? const []).cast<List<dynamic>>()) (v[0] as int, v[1] as int),
-    ],
+    [for (final v in (json['verses'] as List? ?? const []).cast<List<dynamic>>()) (v[0] as int, v[1] as int)],
     [
       ...(json['actions'] as List? ?? const []).cast<String>(),
       if (json['actions'] == null && json['route'] is String) json['route'] as String,
@@ -65,7 +73,11 @@ class RafiqAnswer {
     ],
     model: json['model'] as String? ?? '',
     cached: json['cached'] == true,
+    choices: (json['choices'] as List? ?? const []).whereType<String>().toList(),
   );
+
+  /// Short answers to a question the model asked back, offered to tap.
+  final List<String> choices;
 
   final String reply;
   final List<(int, int)> verses;

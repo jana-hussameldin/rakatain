@@ -8,14 +8,7 @@ import 'package:rakatain/core/ui/motion.dart';
 enum ButtonTone { primary, soft, outline, text }
 
 class AppButton extends StatelessWidget {
-  const AppButton(
-    this.label, {
-    this.onTap,
-    this.icon,
-    this.tone = ButtonTone.primary,
-    this.busy = false,
-    super.key,
-  });
+  const AppButton(this.label, {this.onTap, this.icon, this.tone = ButtonTone.primary, this.busy = false, super.key});
 
   final String label;
   final VoidCallback? onTap;
@@ -56,7 +49,10 @@ class AppButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (busy)
-                SizedBox.square(dimension: 10.u, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+                SizedBox.square(
+                  dimension: 10.u,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                )
               else if (icon != null)
                 Icon(icon, size: 11.u, color: fg),
               if (busy || icon != null) SizedBox(width: 4.u),
@@ -119,15 +115,14 @@ class KidButton extends StatelessWidget {
                 label,
                 textAlign: TextAlign.center,
                 textDirection: quran ? TextDirection.rtl : null,
-                style:
-                    quran
-                        ? TextStyle(fontFamily: AppFonts.quran, color: AppColors.kidPlum, fontSize: 15.u, height: 1.8)
-                        : TextStyle(
-                          fontFamily: AppFonts.kid,
-                          color: AppColors.kidPlum,
-                          fontSize: 13.u,
-                          fontWeight: FontWeight.w800,
-                        ),
+                style: quran
+                    ? TextStyle(fontFamily: AppFonts.quran, color: AppColors.kidPlum, fontSize: 15.u, height: 1.8)
+                    : TextStyle(
+                        fontFamily: AppFonts.kid,
+                        color: AppColors.kidPlum,
+                        fontSize: 13.u,
+                        fontWeight: FontWeight.w800,
+                      ),
               ),
             ),
           ],

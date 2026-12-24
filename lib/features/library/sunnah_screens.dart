@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/learn/day_facts.dart';
 import 'package:rakatain/features/library/verse_screens.dart';
 
 /// One book of a hadith collection, as listed in the library index.
@@ -98,6 +99,7 @@ class SunnahScreen extends ConsumerWidget {
       title: context.l.sunnahTitle,
       children: [
         Muted(context.l.sunnahIntro, center: true),
+        const DayFactCard(DayFactKind.hadith),
         if (all == null)
           const Center(child: CircularProgressIndicator())
         else
@@ -172,7 +174,11 @@ class _SunnahCollectionScreenState extends ConsumerState<SunnahCollectionScreen>
   Widget build(BuildContext context) {
     final all = ref.watch(sunnahIndexProvider).valueOrNull;
     final c = all == null ? null : _collection(all, widget.collection);
-    if (c == null) return AppScreen(title: context.l.sunnahTitle, children: const [Center(child: CircularProgressIndicator())]);
+    if (c == null)
+      return AppScreen(
+        title: context.l.sunnahTitle,
+        children: const [Center(child: CircularProgressIndicator())],
+      );
     final results = _results;
     return AppScreen(
       title: c.title,
@@ -186,7 +192,10 @@ class _SunnahCollectionScreenState extends ConsumerState<SunnahCollectionScreen>
           },
           decoration: InputDecoration(
             hintText: context.l.sunnahSearchHint,
-            suffixIcon: IconButton(icon: Icon(Ic.search, size: 14.u), onPressed: () => _search(c)),
+            suffixIcon: IconButton(
+              icon: Icon(Ic.search, size: 14.u),
+              onPressed: () => _search(c),
+            ),
           ),
         ),
         if (_searching)
@@ -242,7 +251,10 @@ class _SunnahBookScreenState extends ConsumerState<SunnahBookScreen> {
     final c = all == null ? null : _collection(all, widget.collection);
     final hadith = ref.watch(sunnahBookProvider((widget.collection, widget.book))).valueOrNull;
     if (c == null || hadith == null || widget.book < 1 || widget.book > c.books.length) {
-      return AppScreen(title: context.l.sunnahTitle, children: const [Center(child: CircularProgressIndicator())]);
+      return AppScreen(
+        title: context.l.sunnahTitle,
+        children: const [Center(child: CircularProgressIndicator())],
+      );
     }
     final words = normalizeArabic(_filter).split(' ').where((w) => w.length > 1).toList();
     final shown = words.isEmpty
@@ -256,7 +268,10 @@ class _SunnahBookScreenState extends ConsumerState<SunnahBookScreen> {
       children: [
         TextField(
           onChanged: (v) => setState(() => _filter = v),
-          decoration: InputDecoration(hintText: context.l.sunnahFilterHint, prefixIcon: Icon(Ic.search, size: 14.u)),
+          decoration: InputDecoration(
+            hintText: context.l.sunnahFilterHint,
+            prefixIcon: Icon(Ic.search, size: 14.u),
+          ),
         ),
         if (shown.isEmpty) Muted(context.l.sunnahNoResults, center: true),
         for (final h in shown) SunnahCard(collection: c, hadith: h),
@@ -297,7 +312,10 @@ class SunnahCard extends ConsumerWidget {
                 if (split)
                   TextSpan(
                     text: hadith.text.substring(0, quote),
-                    style: base.copyWith(fontSize: 9.5.u, color: isNight(context) ? AppColors.nightMuted : context.tone.muted),
+                    style: base.copyWith(
+                      fontSize: 9.5.u,
+                      color: isNight(context) ? AppColors.nightMuted : context.tone.muted,
+                    ),
                   ),
                 TextSpan(text: split ? hadith.text.substring(quote) : hadith.text),
               ],

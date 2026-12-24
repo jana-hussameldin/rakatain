@@ -49,19 +49,18 @@ class _VerseLoaderState extends ConsumerState<VerseLoader> {
       }();
       final line = lines[_pick!];
       final q = (line['q'] as List?)?.cast<int?>();
-      text =
-          q == null
-              ? HadithCard(line['h']! as String, size: 11, boxed: false)
-              : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  QuranText(
-                    quran.ayah(q[0]!, q[1]!).split(' ').sublist(q[2]!, q.length > 3 ? q[3] : null).join(' '),
-                    size: 13,
-                  ),
-                  RefLine(context.ayahLabel(q[0]!, q[1]!)),
-                ],
-              );
+      text = q == null
+          ? HadithCard(line['h']! as String, size: 11, boxed: false)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                QuranText(
+                  quran.ayah(q[0]!, q[1]!).split(' ').sublist(q[2]!, q.length > 3 ? q[3] : null).join(' '),
+                  size: 13,
+                ),
+                RefLine(context.ayahLabel(q[0]!, q[1]!)),
+              ],
+            );
     }
     return SizedBox(
       height: widget.height ?? 140.u,
@@ -72,7 +71,10 @@ class _VerseLoaderState extends ConsumerState<VerseLoader> {
             child: AnimatedOpacity(
               opacity: lines == null ? 0 : 1,
               duration: const Duration(milliseconds: 500),
-              child: Padding(padding: EdgeInsets.symmetric(horizontal: 8.u), child: text),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.u),
+                child: text,
+              ),
             ),
           ),
           SizedBox(height: 10.u),

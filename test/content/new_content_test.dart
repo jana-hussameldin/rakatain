@@ -6,17 +6,19 @@ void main() {
   final quran = (readJson('assets/content/quran.json')! as Map<String, dynamic>)['surahs'] as List;
   int count(int surah) => ((quran[surah - 1] as Map)['ayahs'] as List).length;
   final hadith = readJson('assets/content/hadith.json')! as Map<String, dynamic>;
-  final source = RegExp(r'^(البخاري|مسلم|الترمذي|أبو داود|النسائي|ابن ماجه) \d+$');
+  final source = RegExp(r'^(البخاري|مسلم|الترمذي|أبو داود|النسائي|ابن ماجه) \d+(، (البخاري|مسلم) \d+)?$');
 
   test('every companion station names a source and a real verse', () {
     final sahaba = (readJson('assets/content/sahaba.json')! as List).cast<Map<String, dynamic>>();
-    expect(sahaba.length, greaterThanOrEqualTo(27));
+    expect(sahaba.length, greaterThanOrEqualTo(49));
     expect(sahaba.map((c) => c['key']).toSet().length, sahaba.length);
     for (final c in sahaba) {
       expect(c['lesson'], isNotEmpty);
       for (final s in (c['stations'] as List).cast<Map<String, dynamic>>()) {
-        final quranOnly = s['src'] == 'القرآن الكريم' && s['ayah'] != null;
-        expect(quranOnly || source.hasMatch(s['src'] as String), isTrue, reason: '${c['key']}: ${s['src']}');
+        final src = s['src'] as String;
+        final fromVerse = (src == 'القرآن الكريم' || src == 'التفسير الميسر') && s['ayah'] != null;
+        final fromSira = src.startsWith('كتب السيرة');
+        expect(fromVerse || fromSira || source.hasMatch(src), isTrue, reason: '${c['key']}: $src');
         expect((s['text'] as String).length, greaterThan(40));
         if (s['ayah'] case [final int surah, final int from, final int to]) {
           expect(from <= to && to <= count(surah), isTrue, reason: '${c['key']} $surah:$from-$to');

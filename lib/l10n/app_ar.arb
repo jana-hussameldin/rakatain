@@ -3810,8 +3810,8 @@
       }
     }
   },
-  "sahabaTitle": "حكايات الصحابة",
-  "sahabaIntro": "حكايات مسموعة عن أصحاب النبي ﷺ. كل محطة فيها من حديث صحيح أو آية، ومصدرها مكتوب تحتها. اضغط «اسمع الحكاية» أو اضغط على أي محطة لتبدأ منها.",
+  "sahabaTitle": "قصص وشخصيات",
+  "sahabaIntro": "قصص الصحابة كاملة بترتيب أحداثها، في فصول. كل فصل من حديث صحيح أو آية ومصدره مكتوب تحته.",
   "sahabaListen": "اسمع الحكاية",
   "sahabaPause": "إيقاف مؤقت",
   "sahabaResume": "أكمل الحكاية",
@@ -3985,6 +3985,287 @@
   "groupSahaba": "الصحابة",
   "groupWomen": "نساء في السنة",
   "groupQuranWomen": "نساء في القرآن",
-  "groupWomenIntro": "حكايات نساء من السنة النبوية: هاجر وعائشة وفاطمة وأسماء وأم سليم وغيرهن. كل محطة من حديث صحيح ومصدرها تحتها.",
-  "groupQuranWomenIntro": "حكايات نساء ذكرهن القرآن: مريم وامرأة فرعون وأم موسى وملكة سبأ وغيرهن. كل محطة تحكي معنى الآيات، والآيات نفسها تحتها بصوت القارئ."
+  "groupWomenIntro": "قصص نساء من السنة النبوية: هاجر وعائشة وفاطمة وأسماء وأم سليم وغيرهن. كل فصل من حديث صحيح ومصدره تحته.",
+  "groupQuranWomenIntro": "نساء ذكرهن القرآن: مريم وامرأة فرعون وأم موسى وملكة سبأ وامرأة نوح وامرأة لوط وغيرهن. كل فصل معه آياته، اضغط على الآية لتسمعها بصوت القارئ.",
+  "groupFamily": "حول النبي ﷺ",
+  "groupProphets": "الأنبياء",
+  "storyChapters": "فصول القصة",
+  "chapterOne": "فصل واحد",
+  "chapterTwo": "فصلان",
+  "chapterFew": "فصول",
+  "chapterMany": "فصلًا",
+  "groupFamilyIntro": "من عاشوا حول النبي ﷺ في طفولته: أمه آمنة، ومرضعتاه ثويبة وحليمة، وحاضنته أم أيمن.",
+  "groupProphetsIntro": "قصص الأنبياء كاملة بترتيب أحداثها كما حكاها القرآن، وكل فصل معه آياته.",
+  "storyOpen": "اقرأ القصة",
+  "readMinutes": "{n} د قراءة",
+  "@readMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "chapterN": "الفصل {n}",
+  "@chapterN": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "storyNext": "القصة التالية: {name}",
+  "@storyNext": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugQiyam10": "عايز أقوم الليل بـ١٠ آيات",
+  "sugQiyam100": "عايز أقوم الليل بـ١٠٠ آية",
+  "sugQiyam1000": "قيام الليل بألف آية",
+  "sugWitr": "اشرحلي الوتر",
+  "sugMorning": "روتين صباحي",
+  "sugNight": "روتين قبل النوم",
+  "sugStory": "احكيلي قصة {name}",
+  "@sugStory": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugHowto": "إزاي {title}",
+  "@sugHowto": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugOpen": "افتحلي {title}",
+  "@sugOpen": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugSurah": "احكيلي عن سورة {name}",
+  "@sugSurah": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "sugName2": "معنى اسم الله {name}",
+  "@sugName2": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "groupFigures": "شخصيات من القرآن",
+  "groupBattles": "الغزوات",
+  "catWomenStories": "نساء مؤثرات",
+  "storyAllVerses": "اقرأ آيات القصة كاملة بالتفسير",
+  "groupFiguresIntro": "شخصيات ذكرها القرآن: ذو القرنين ولقمان وقارون وطالوت وغيرهم.",
+  "groupBattlesIntro": "غزوات النبي ﷺ: مكانها وزمانها وسببها، وأحداثها بالترتيب من الأحاديث الصحيحة والقرآن.",
+  "groupWomenAllIntro": "نساء مؤثرات في القرآن والسنة: زوجات الأنبياء، وأمهات المؤمنين، والصحابيات، ومن حول النبي ﷺ.",
+  "groupQuranStoriesIntro": "قصص القرآن: أصحاب الكهف وكلبهم، وموسى والخضر، والحوت، والهدهد، والنملة، وغيرها، بآياتها.",
+  "storiesFromVerses": "قصص بآياتها",
+  "rafiqAskDuaFor": "دعاء لإيه؟ اختار، أو اكتب حاجتك بكلامك:",
+  "duaForRizq": "للرزق",
+  "duaForExams": "للمذاكرة والنجاح",
+  "duaForWorry": "لتفريج الهم",
+  "duaForSick": "للمريض",
+  "duaForTravel": "للسفر",
+  "duaForParents": "للوالدين",
+  "duaForDead": "للمتوفى",
+  "rafiqAskFiqh": "تفضّل، سؤالك في أي باب؟ اختار وكمّل سؤالك:",
+  "fiqhPrayer": "الصلاة",
+  "fiqhFasting": "الصيام",
+  "fiqhPurity": "الطهارة",
+  "fiqhZakat": "الزكاة",
+  "fiqhDealings": "البيع والمعاملات",
+  "fiqhFamily": "الأسرة والزواج",
+  "rafiqAskShareTopic": "تحب الآية تكون عن إيه؟",
+  "shareMore": "آيات تانية",
+  "duaFor": "دعاء {what}",
+  "@duaFor": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "fiqhAbout": "سؤال في {what}: ",
+  "@fiqhAbout": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareVerseAbout": "آية ستوري عن {topic}",
+  "@shareVerseAbout": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqShareFound": "آيات عن {topic} تنفع تنزلها:",
+  "@rafiqShareFound": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "startShare": "آية أنزلها ستوري عن ",
+  "startDua": "دعاء ",
+  "startFiqh": "سؤال في الفقه: ",
+  "startStory": "احكيلي قصة ",
+  "startHow": "إزاي أصلي ",
+  "startQiyam": "عايز أقوم الليل بـ",
+  "startMeaning": "معنى ",
+  "startOpen": "افتحلي ",
+  "startAyah": "آية ",
+  "rafiqAskAyah": "تحب تعرف إيه عن الآية؟",
+  "ayahChoiceTopic": "آية عن موضوع",
+  "ayahChoiceWhere": "سمعت آية وعايز أعرف سورتها",
+  "ayahChoiceCount": "كلمة اتكررت كام مرة",
+  "ayahChoiceTafsir": "تفسير آية",
+  "ayahChoiceShare": "آية للستوري",
+  "ayahStartTopic": "آية عن ",
+  "ayahStartWhere": "فين الآية اللي بتقول: ",
+  "ayahStartCount": "كام مرة اتكررت كلمة ",
+  "ayahStartTafsir": "اشرحلي آية ",
+  "rafiqCountMost": "أكثر السور ذكرًا لها:",
+  "rafiqCountNote": "العدّ يشمل الكلمة وصيغها القريبة (مثل: الصبر، صبروا، اصبر) كما كُتبت في المصحف.",
+  "rafiqCountFound": "كلمة «{word}» وصيغها وردت في القرآن {times} مرة، في {verses} آية من {surahs} سورة.",
+  "@rafiqCountFound": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      },
+      "times": {
+        "type": "Object"
+      },
+      "verses": {
+        "type": "Object"
+      },
+      "surahs": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqCountNone": "لم أجد كلمة «{word}» في المصحف بهذا الرسم. جرّب كتابتها بصيغة أخرى.",
+  "@rafiqCountNone": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      }
+    }
+  },
+  "ayahAbout": "آية عن {topic}",
+  "@ayahAbout": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "countOf": "كام مرة اتكررت كلمة {word}",
+  "@countOf": {
+    "placeholders": {
+      "word": {
+        "type": "Object"
+      }
+    }
+  },
+  "nightActSajdaMulk": "سورة السجدة",
+  "nightActMulk": "سورة الملك",
+  "nightActKursi": "آية الكرسي",
+  "nightActBaqara": "آخر آيتين من البقرة",
+  "nightActQuls": "الإخلاص والمعوذتان في الكفين",
+  "nightActWudu": "الوضوء والنوم على الجنب الأيمن",
+  "nightActDuas": "دعاء النوم",
+  "nightActTasbih": "التسبيح ٣٣ والتحميد ٣٣ والتكبير ٣٤",
+  "nightOpenSleepAdhkar": "أذكار النوم كاملة",
+  "nightPickIntro": "اختر ما تيسّر لك الليلة، كلها من هدي النبي ﷺ قبل النوم:",
+  "inviteToday": "قصة اليوم",
+  "inviteKnowMore": "عايز تعرف أكتر عن {name}؟",
+  "@inviteKnowMore": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "inviteProphet": "تيجي تقرأ قصة {name}؟",
+  "@inviteProphet": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "inviteBattle": "إيه اللي حصل في {name}؟",
+  "@inviteBattle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "bareAll": "اعرض الكل",
+  "bareStoryAsk": "قصة عن مين؟ اختار نوع أو واحدة من دول:",
+  "bareKindProphets": "قصة نبي",
+  "bareKindCompanions": "قصة صحابي",
+  "bareKindBattles": "قصة غزوة",
+  "bareKindWomen": "قصص النساء",
+  "bareProphetAsk": "أي نبي تحب تقرأ قصته؟",
+  "bareCompanionAsk": "أي صحابي تحب تعرف عنه؟",
+  "bareBattleAsk": "أي غزوة تحب تعرف أحداثها؟",
+  "bareWomenAsk": "مين تحب تقرأ قصتها؟",
+  "bareSurahAsk": "أي سورة؟ اختار واحدة أو قولي آية سمعتها وأقولك هي من أي سورة:",
+  "bareHadithHere": "حديث صحيح بمصدره:",
+  "bareHadithExplain": "اشرحه لي",
+  "bareAnother": "غيره",
+  "bareHadithTopic": "حديث عن موضوع معين",
+  "bareHadithTopicStart": "حديث صحيح عن ",
+  "barePrayerAsk": "تحب تعرف إيه عن الصلاة؟",
+  "barePrayerTimes": "مواقيت الصلاة",
+  "barePrayerUnderstand": "أصلي وأنا أفهم",
+  "bareAdhkarAsk": "أي أذكار؟",
+  "bareAdhkarSleep": "أذكار النوم",
+  "bareAdhkarPrayer": "أذكار بعد الصلاة",
+  "bareAdhkarTasbih": "السبحة",
+  "bareNameAsk": "أي اسم من أسماء الله الحسنى تحب تعرف معناه؟",
+  "dayFactLabel": "معلومة النهارده",
+  "dayFactsTitle": "معلومات كل يوم",
+  "dayFactsIntro": "كل يوم بتنزل معلومة جديدة، واللي قريتها بتفضل هنا ترجع لها وقت ما تحب.",
+  "dayFactToday": "النهارده",
+  "dayFactBefore": "اللي فات ({n})",
+  "@dayFactBefore": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "dayFactDaysAgo": "من {n} يوم",
+  "@dayFactDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidCatHeroes": "أبطال",
+  "kidHeroesIntro": "أبطال حقيقيون عاشوا مع النبي ﷺ. اختار بطل واقرا قصته مع بابا أو ماما."
 }

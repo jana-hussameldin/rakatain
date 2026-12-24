@@ -190,10 +190,7 @@ class _RafiqPainter extends CustomPainter {
 
     // Ears warm to gold while he listens.
     for (final x in const [17.0, 77.0]) {
-      canvas.drawRRect(
-        _box(x, 34, 6, 14, 3),
-        fill..color = Color.lerp(AppColors.goldLight, AppColors.gold, listen)!,
-      );
+      canvas.drawRRect(_box(x, 34, 6, 14, 3), fill..color = Color.lerp(AppColors.goldLight, AppColors.gold, listen)!);
     }
 
     // Head and visor.

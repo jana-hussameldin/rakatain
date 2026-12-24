@@ -66,8 +66,7 @@ class PrayerSchedule {
       adhan.DateComponents(date.year, date.month, date.day),
       _params(),
     );
-    DateTime at(DateTime t, Prayer? p) =>
-        t.toLocal().add(Duration(minutes: p == null ? 0 : (minuteOffsets[p] ?? 0)));
+    DateTime at(DateTime t, Prayer? p) => t.toLocal().add(Duration(minutes: p == null ? 0 : (minuteOffsets[p] ?? 0)));
     return PrayerDay(
       date: DateTime(date.year, date.month, date.day),
       fajr: at(times.fajr, Prayer.fajr),

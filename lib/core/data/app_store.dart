@@ -315,6 +315,20 @@ class AppStore {
     return kind == null ? rows : rows.where((r) => r['kind'] == kind).toList();
   }
 
+  /// The refs of every event of [kind] since [since].
+  Future<List<String>> eventsRefsSince(String kind, DateTime since) async {
+    final rows = await _db.query(
+      'events',
+      where: 'kind = ? AND at >= ?',
+      args: [kind, since.millisecondsSinceEpoch],
+      orderBy: 'at DESC',
+    );
+    return [
+      for (final r in rows)
+        if (r['ref'] case final String ref) ref,
+    ];
+  }
+
   /// Every event of [kind] since [since], newest first, as (when, amount).
   Future<List<(DateTime, int)>> eventsSince(String kind, DateTime since) async {
     final rows = await _db.query(

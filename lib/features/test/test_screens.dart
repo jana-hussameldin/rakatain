@@ -165,7 +165,11 @@ class QuizTopicsScreen extends ConsumerWidget {
       title: context.l.testInfo,
       children: [
         if (state != null)
-          Muted(context.l.quizTodayCount(toArabicDigits(state.today), toArabicDigits(state.daily)), size: 9.8, center: true),
+          Muted(
+            context.l.quizTodayCount(toArabicDigits(state.today), toArabicDigits(state.daily)),
+            size: 9.8,
+            center: true,
+          ),
         AppCard(
           onTap: () => context.push('/test/quiz'),
           child: _TopicRow(context.l.quizAllTopics, totalLeft, bank.length),
@@ -175,10 +179,7 @@ class QuizTopicsScreen extends ConsumerWidget {
             onTap: () => context.push('/test/quiz?topic=${Uri.encodeComponent(t)}'),
             child: _TopicRow(t, left[t] ?? 0, topics[t]!),
           ),
-        AppCard(
-          onTap: () => context.push('/test/meaning'),
-          child: _TopicRow(context.l.meaningQuizTitle, null, null),
-        ),
+        AppCard(onTap: () => context.push('/test/meaning'), child: _TopicRow(context.l.meaningQuizTitle, null, null)),
         SectionLabel(context.l.quizDailyLabel),
         Wrap(
           spacing: 4.u,
@@ -312,9 +313,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         title: context.l.testInfo,
         children: [
           EmptyNote(
-            _restingToday
-                ? context.l.quizRestToday
-                : (_allMastered ? context.l.quizAllMastered : context.l.reviewNone),
+            _restingToday ? context.l.quizRestToday : (_allMastered ? context.l.quizAllMastered : context.l.reviewNone),
             icon: Ic.partyPopper,
           ),
           if (_restingToday)
@@ -338,8 +337,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     return AppScreen(
       title: (q['topic'] as String?) ?? context.l.testInfo,
       rafiq: false,
-      footer:
-          answered ? AppButton(right ? context.l.nextQuestion : context.l.understood, onTap: _next) : null,
+      footer: answered ? AppButton(right ? context.l.nextQuestion : context.l.understood, onTap: _next) : null,
       children: [
         ProgressBar((_index + (answered ? 1 : 0)) / _queue.length, height: 4),
         SizedBox(height: 6.u),
@@ -353,8 +351,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               options[i],
               selected: answered && i == q['answer'],
               onTap: () => _answer(i),
-              trailing:
-                  answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
+              trailing: answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
             ),
           ),
         if (answered)
@@ -416,12 +413,11 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
         Segmented(
           items: [context.l.modeComplete, context.l.modeOrder, context.l.modeNext],
           selected: _mode,
-          onChanged:
-              (v) => setState(() {
-                _mode = v;
-                _picked = null;
-                _orderPicked = [];
-              }),
+          onChanged: (v) => setState(() {
+            _mode = v;
+            _picked = null;
+            _orderPicked = [];
+          }),
         ),
         ...switch (_mode) {
           0 => _complete(quran, info),
@@ -459,12 +455,9 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
           selected: _picked != null && options[i] == answer,
           onTap: () async {
             setState(() => _picked = i);
-            await ref
-                .read(storeProvider)
-                .saveAttempt('surah', '${widget.surah}:$_ayah:$gap', options[i] == answer);
+            await ref.read(storeProvider).saveAttempt('surah', '${widget.surah}:$_ayah:$gap', options[i] == answer);
           },
-          trailing:
-              _picked == i && options[i] != answer ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
+          trailing: _picked == i && options[i] != answer ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
         ),
       if (!_hint)
         AppButton(context.l.hint, tone: ButtonTone.text, onTap: () => setState(() => _hint = true))
@@ -487,10 +480,9 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
           quran: true,
           selected: _orderPicked.contains(a),
           trailing: _orderPicked.contains(a) ? Text('${_orderPicked.indexOf(a) + 1}') : null,
-          onTap:
-              () => setState(() {
-                if (!_orderPicked.remove(a)) _orderPicked.add(a);
-              }),
+          onTap: () => setState(() {
+            if (!_orderPicked.remove(a)) _orderPicked.add(a);
+          }),
         ),
       if (done)
         InfoCard(
@@ -515,8 +507,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
               child: AppButton(
                 context.l.iKnewIt,
                 tone: ButtonTone.soft,
-                onTap:
-                    () => ref.read(storeProvider).saveAttempt('surah', '${widget.surah}:$_ayah:next', true),
+                onTap: () => ref.read(storeProvider).saveAttempt('surah', '${widget.surah}:$_ayah:next', true),
               ),
             ),
             SizedBox(width: 5.u),
@@ -524,8 +515,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
               child: AppButton(
                 context.l.iDidnt,
                 tone: ButtonTone.outline,
-                onTap:
-                    () => ref.read(storeProvider).saveAttempt('surah', '${widget.surah}:$_ayah:next', false),
+                onTap: () => ref.read(storeProvider).saveAttempt('surah', '${widget.surah}:$_ayah:next', false),
               ),
             ),
           ],
@@ -616,14 +606,13 @@ class _ReciteScreenState extends ConsumerState<ReciteScreen> {
     return AppScreen(
       title: context.l.reciteVoice,
       rafiq: false,
-      footer:
-          _finished
-              ? AppButton(context.l.seeResult, onTap: () => _save(correct, words.length))
-              : AppButton(
-                _listening ? context.l.finishRecite : context.l.startRecite,
-                icon: _listening ? Ic.square : Ic.mic,
-                onTap: _toggle,
-              ),
+      footer: _finished
+          ? AppButton(context.l.seeResult, onTap: () => _save(correct, words.length))
+          : AppButton(
+              _listening ? context.l.finishRecite : context.l.startRecite,
+              icon: _listening ? Ic.square : Ic.mic,
+              onTap: _toggle,
+            ),
       children: [
         _SurahSwitch(surah: widget.surah, route: (n) => '/test/recite?surah=$n&ayah=1'),
         Center(child: Pill(context.l.voiceStaysLocal, icon: Ic.lock)),
@@ -705,11 +694,7 @@ class ReciteResultScreen extends ConsumerWidget {
           ),
           SizedBox(width: 5.u),
           Expanded(
-            child: AppButton(
-              context.l.showToReader,
-              tone: ButtonTone.outline,
-              onTap: () => context.push('/maqraa'),
-            ),
+            child: AppButton(context.l.showToReader, tone: ButtonTone.outline, onTap: () => context.push('/maqraa')),
           ),
         ],
       ),
@@ -796,27 +781,16 @@ class RetakeScreen extends ConsumerWidget {
       rafiq: false,
       footer: Row(
         children: [
-          Expanded(
-            child: AppButton(
-              context.l.retakeAgain,
-              onTap: () => context.pushReplacement('/test/quiz?retry=1'),
-            ),
-          ),
+          Expanded(child: AppButton(context.l.retakeAgain, onTap: () => context.pushReplacement('/test/quiz?retry=1'))),
           SizedBox(width: 5.u),
           Expanded(
-            child: AppButton(
-              context.l.enoughToday,
-              tone: ButtonTone.outline,
-              onTap: () => context.go('/home'),
-            ),
+            child: AppButton(context.l.enoughToday, tone: ButtonTone.outline, onTap: () => context.go('/home')),
           ),
         ],
       ),
       children: [
         Muted(context.l.retakeSub, size: 10),
-        AppCard(
-          child: Column(children: [KeyValueRow(context.l.thisAttempt, context.l.xOfY(correct, total))]),
-        ),
+        AppCard(child: Column(children: [KeyValueRow(context.l.thisAttempt, context.l.xOfY(correct, total))])),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

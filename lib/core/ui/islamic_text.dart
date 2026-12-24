@@ -19,10 +19,9 @@ extension CitationText on BuildContext {
     final context = this;
     final bukhari = sources.where((s) => s.startsWith(context.l.srcBukhari)).firstOrNull;
     final muslim = sources.where((s) => s.startsWith(context.l.srcMuslim)).firstOrNull;
-    final text =
-        (bukhari != null && muslim != null)
-            ? context.l.citeAgreed(bukhari, muslim)
-            : context.l.citeNarrated(sources.join(context.l.citeJoin));
+    final text = (bukhari != null && muslim != null)
+        ? context.l.citeAgreed(bukhari, muslim)
+        : context.l.citeNarrated(sources.join(context.l.citeJoin));
     return grade == null ? text : context.l.citeGraded(text, grade);
   }
 
@@ -35,8 +34,7 @@ extension CitationText on BuildContext {
     return context.l.refAyat(name, toArabicDigits(from), toArabicDigits(to));
   }
 
-  String surahName(int surah) =>
-      ProviderScope.containerOf(this).read(contentProvider).quran.surah(surah).name;
+  String surahName(int surah) => ProviderScope.containerOf(this).read(contentProvider).quran.surah(surah).name;
 }
 
 class QuranText extends StatelessWidget {
@@ -70,8 +68,10 @@ class RefLine extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: EdgeInsets.only(top: 7.u), child: Muted(text, size: 8.8, center: true));
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: 7.u),
+    child: Muted(text, size: 8.8, center: true),
+  );
 }
 
 /// Verse card. Text always comes from the bundled mushaf, addressed by surah
@@ -101,10 +101,12 @@ class AyahCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quran = ref.watch(contentProvider).quran;
-    final text =
-        to == null ? quran.slice(surah, ayah, from, until, mark: mark) : quran.range(surah, ayah, to!);
+    final text = to == null ? quran.slice(surah, ayah, from, until, mark: mark) : quran.range(surah, ayah, to!);
     final column = Column(
-      children: [QuranText(text, size: size), RefLine(context.ayahLabel(surah, ayah, to))],
+      children: [
+        QuranText(text, size: size),
+        RefLine(context.ayahLabel(surah, ayah, to)),
+      ],
     );
     return boxed ? AppCard(child: column) : column;
   }
@@ -189,9 +191,8 @@ class ExplainHadith extends StatelessWidget {
       child: InkResponse(
         // The explanation opens on a page of its own, wherever the card is,
         // so a conversation with Rafiq is never interrupted by it.
-        onTap: () => context.push(
-          '/explain/hadith?src=${Uri.encodeComponent(citation)}&text=${Uri.encodeComponent(matn)}',
-        ),
+        onTap: () =>
+            context.push('/explain/hadith?src=${Uri.encodeComponent(citation)}&text=${Uri.encodeComponent(matn)}'),
         radius: 18.u,
         child: Padding(
           padding: EdgeInsets.all(4.u),
@@ -209,14 +210,7 @@ class EvidenceCard extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      evidence.hadith != null
-          ? HadithCard(evidence.hadith!, size: size)
-          : AyahCard(
-            surah: evidence.surah!,
-            ayah: evidence.ayah!,
-            from: evidence.from,
-            until: evidence.until,
-            size: size,
-          );
+  Widget build(BuildContext context) => evidence.hadith != null
+      ? HadithCard(evidence.hadith!, size: size)
+      : AyahCard(surah: evidence.surah!, ayah: evidence.ayah!, from: evidence.from, until: evidence.until, size: size);
 }

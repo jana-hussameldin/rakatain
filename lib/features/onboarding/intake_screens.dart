@@ -216,12 +216,7 @@ class FirstPlanScreen extends ConsumerWidget {
         reminderMinutes: 7 * 60,
       );
     }
-    if (context.mounted)
-      context.push(
-        plan.focus == PlanFocus.fajr
-            ? '/alarm/setup?next=/permissions'
-            : '/permissions',
-      );
+    if (context.mounted) context.push(plan.focus == PlanFocus.fajr ? '/alarm/setup?next=/permissions' : '/permissions');
   }
 
   @override
@@ -235,11 +230,7 @@ class FirstPlanScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(context.l.planStart, onTap: () => _accept(context, ref, plan)),
-          AppButton(
-            context.l.planEdit,
-            tone: ButtonTone.text,
-            onTap: () => context.pushReplacement('/intake?edit=1'),
-          ),
+          AppButton(context.l.planEdit, tone: ButtonTone.text, onTap: () => context.pushReplacement('/intake?edit=1')),
         ],
       ),
       children: [
@@ -250,9 +241,7 @@ class FirstPlanScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Heading(plan.focus == PlanFocus.fajr ? context.l.planFocusFajr : context.l.planFocusOne),
-                Muted(
-                  plan.focus == PlanFocus.fajr ? context.l.planFocusFajrBody : context.l.planFocusOneBody,
-                ),
+                Muted(plan.focus == PlanFocus.fajr ? context.l.planFocusFajrBody : context.l.planFocusOneBody),
               ],
             ),
           ),
@@ -264,9 +253,7 @@ class FirstPlanScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Heading(
-                  context.l.planQuran(
-                    plan.dailyPages == 1 ? context.l.onePage : context.l.nPages(plan.dailyPages),
-                  ),
+                  context.l.planQuran(plan.dailyPages == 1 ? context.l.onePage : context.l.nPages(plan.dailyPages)),
                 ),
                 Muted(context.l.planQuranBody),
               ],

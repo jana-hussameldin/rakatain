@@ -3,8 +3,7 @@ import 'package:rakatain/core/domain/arabic.dart';
 
 /// A word as the indexes compare it: without its definite article. "الصبر" and
 /// "صبر" are the same word to a search.
-String bareWord(String word) =>
-    word.length > 3 && word.startsWith('\u0627\u0644') ? word.substring(2) : word;
+String bareWord(String word) => word.length > 3 && word.startsWith('\u0627\u0644') ? word.substring(2) : word;
 
 /// A subject with hand-picked verses, checked against the mushaf when the
 /// index was built. Keys are matched against the question after folding.

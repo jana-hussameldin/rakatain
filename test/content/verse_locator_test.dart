@@ -27,4 +27,11 @@ void main() {
     expect(martyrs, contains((surah: 4, ayah: 69)));
     expect(martyrs, isNot(contains((surah: 3, ayah: 18))));
   });
+
+  test('a word is counted wherever it or a close form occurs', () {
+    final sabr = locator.countWord('الصبر');
+    expect(sabr.times, greaterThan(50));
+    expect(sabr.verses.length, lessThanOrEqualTo(sabr.times));
+    expect(locator.countWord('زز').times, 0);
+  });
 }

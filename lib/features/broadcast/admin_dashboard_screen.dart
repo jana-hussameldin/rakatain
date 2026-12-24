@@ -53,7 +53,9 @@ class AdminDashboardScreen extends ConsumerWidget {
         AsyncData(value: final s?) => _sections(context, ref, s),
         AsyncData() || AsyncError() => [
           EmptyNote(l.adminDashError, icon: Ic.gauge),
-          Center(child: Pill(l.retry, icon: Ic.rotateCw, onTap: () => ref.invalidate(adminStatsProvider))),
+          Center(
+            child: Pill(l.retry, icon: Ic.rotateCw, onTap: () => ref.invalidate(adminStatsProvider)),
+          ),
         ],
         _ => [const VerseLoader()],
       },

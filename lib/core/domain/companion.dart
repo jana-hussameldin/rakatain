@@ -5,7 +5,13 @@ import 'package:rakatain/core/domain/prayer_schedule.dart';
 
 /// One gentle reminder in the day's companion plan.
 class CompanionNotice {
-  const CompanionNotice({required this.at, required this.slot, required this.title, required this.body, required this.route});
+  const CompanionNotice({
+    required this.at,
+    required this.slot,
+    required this.title,
+    required this.body,
+    required this.route,
+  });
 
   final DateTime at;
   final String slot;
@@ -78,7 +84,12 @@ class CompanionPlanner {
 
   /// The reminders for [times.date]. [duas] are the reader's own open duas;
   /// one of them is quoted at moments when a dua is most hoped to be answered.
-  List<CompanionNotice> day(PrayerDay times, {required DateTime nightThird, List<String> duas = const [], bool night = true}) {
+  List<CompanionNotice> day(
+    PrayerDay times, {
+    required DateTime nightThird,
+    List<String> duas = const [],
+    bool night = true,
+  }) {
     final date = times.date;
     final n = dayNumber(date);
     final friday = date.weekday == DateTime.friday;
@@ -134,9 +145,10 @@ class CompanionPlanner {
       add('surah', noon, line, '/mushaf?surah=$kahf&visit=1');
     } else {
       final surah = _surahs[n % _surahs.length];
-      final line = body('surah', salt: n ~/ _surahs.length)
-          .replaceAll('{surah}', surahName(surah))
-          .replaceAll('{minutes}', toArabicDigits(minutesFor(surahWords(surah))));
+      final line = body(
+        'surah',
+        salt: n ~/ _surahs.length,
+      ).replaceAll('{surah}', surahName(surah)).replaceAll('{minutes}', toArabicDigits(minutesFor(surahWords(surah))));
       add('surah', noon, _withFacts(line, surah), '/mushaf?surah=$surah&visit=1');
     }
 
@@ -155,7 +167,10 @@ class CompanionPlanner {
     add('evening', times.asr.add(const Duration(minutes: 25)), body('evening'), '/adhkar/evening');
 
     if (friday) {
-      final hourStart = _later(times.maghrib.subtract(const Duration(hours: 1)), times.asr.add(const Duration(minutes: 40)));
+      final hourStart = _later(
+        times.maghrib.subtract(const Duration(hours: 1)),
+        times.asr.add(const Duration(minutes: 40)),
+      );
       final hour = hadith(_slots['jumuaHour']['hadith'] as String);
       add('jumuaHour', hourStart, _withDua(_withSource(body('jumuaHour'), hour), 'jumuaHour', dua), '/my-duas');
       add(
@@ -169,7 +184,10 @@ class CompanionPlanner {
     final evening = hadithOfDay(n);
     add('hadith', times.maghrib.add(const Duration(minutes: 40)), _withSource(evening.text, evening), '/home');
 
-    final sleepAt = _earlier(times.isha.add(const Duration(minutes: 100)), DateTime(date.year, date.month, date.day, 23));
+    final sleepAt = _earlier(
+      times.isha.add(const Duration(minutes: 100)),
+      DateTime(date.year, date.month, date.day, 23),
+    );
     final mulkAt = _later(times.isha.add(const Duration(minutes: 30)), sleepAt.subtract(const Duration(minutes: 40)));
     final mulkVirtue = hadith(_pick((_slots['mulk']['hadith'] as List).cast<String>(), n));
     add('mulk', mulkAt, _withSource(_quoted(body('mulk'), mulkVirtue), mulkVirtue), '/mushaf?surah=$mulk&visit=1');
@@ -180,7 +198,12 @@ class CompanionPlanner {
     // two verses offered to anyone for whom the whole surah is too much.
     if (night && date.weekday == DateTime.thursday) {
       final ease = hadith(_slots['qiyam']['hadith'] as String);
-      add('qiyam', nightThird, _withDua(_withSource(_quoted(body('qiyam'), ease), ease), 'qiyam', dua), '/mushaf?surah=$baqara&visit=1');
+      add(
+        'qiyam',
+        nightThird,
+        _withDua(_withSource(_quoted(body('qiyam'), ease), ease), 'qiyam', dua),
+        '/mushaf?surah=$baqara&visit=1',
+      );
     } else if (night) {
       // Lines that speak of the Lord's descent carry the hadith they rest on.
       final line = body('night');
@@ -308,7 +331,9 @@ class CompanionPlanner {
   String? _sacredLine(HijriDate hijri) {
     final sacred = _hijri['sacred'] as Map<String, dynamic>;
     final verse = ayahText;
-    if (verse == null || !(sacred['months'] as List).contains(hijri.month) || !(sacred['days'] as List).contains(hijri.day)) {
+    if (verse == null ||
+        !(sacred['months'] as List).contains(hijri.month) ||
+        !(sacred['days'] as List).contains(hijri.day)) {
       return null;
     }
     final words = verse(sacred['s'] as int, sacred['a'] as int).split(' ');

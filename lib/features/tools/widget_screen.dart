@@ -20,7 +20,8 @@ String? _prayersKey;
 List<WidgetPrayer> _prayers = const [];
 
 List<WidgetPrayer> _prayersFor(BuildContext context, PrayerSchedule schedule, DateTime now) {
-  final key = '${_day(now)}|${schedule.location.latitude}|${schedule.location.longitude}|'
+  final key =
+      '${_day(now)}|${schedule.location.latitude}|${schedule.location.longitude}|'
       '${schedule.method.name}|${schedule.minuteOffsets}';
   if (key == _prayersKey) return _prayers;
   _prayersKey = key;
@@ -56,7 +57,8 @@ Future<void> syncHomeWidget(BuildContext context, WidgetRef ref, {bool force = f
   final words = quran.ayah(verse.surah, verse.ayah).split(' ');
   final text = verse.hasSlice ? words.sublist(verse.from!, verse.until).join(' ') : words.take(14).join(' ');
   final label = place?.city ?? _coordinateLabel(schedule.location);
-  final signature = '${HomeWidgetBridge.payloadVersion}|${_day(now)}|${prayers.first.at}|'
+  final signature =
+      '${HomeWidgetBridge.payloadVersion}|${_day(now)}|${prayers.first.at}|'
       '${verse.id}|$label|${schedule.method.name}';
   if (!force && signature == _lastPushed) return;
   _lastPushed = signature;
@@ -174,11 +176,7 @@ class WidgetsScreen extends ConsumerWidget {
                 style: TextStyle(fontSize: 9.u, color: const Color(0xCCFFFFFF)),
               ),
               SizedBox(height: 6.u),
-              PrayerCountdown(
-                schedule: ref.watch(scheduleProvider),
-                nameOf: (p) => prayerName(context, p),
-                size: 150,
-              ),
+              PrayerCountdown(schedule: ref.watch(scheduleProvider), nameOf: (p) => prayerName(context, p), size: 150),
               SizedBox(height: 4.u),
               Text(
                 '${prayerName(context, next.prayer)}  ${clock(next.at)} ${clockPeriod(context, next.at)}',

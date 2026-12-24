@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -269,10 +270,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
                 icon: Ic.bell,
                 tone: ButtonTone.soft,
                 onTap: () async {
-                  final picked = await showTimePicker(
-                    context: context,
-                    initialTime: time ?? TimeOfDay.now(),
-                  );
+                  final picked = await showTimePicker(context: context, initialTime: time ?? TimeOfDay.now());
                   if (picked != null) setState(() => _time = picked);
                 },
               ),
@@ -523,25 +521,62 @@ class _DayChoice extends StatelessWidget {
   );
 }
 
+/// Before sleep: what the Prophet ﷺ did each night, each with its source and
+/// a tap to do it now. Al-Mulk is one of them, beside as-Sajdah, Ayat
+/// al-Kursi, the end of al-Baqarah, the three Quls and the sleep duas.
 class NightMessageScreen extends ConsumerWidget {
   const NightMessageScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
     final name = ref.watch(activeProfileProvider).valueOrNull?.name;
+    Future<void> listen(int surah, int from, int to) async {
+      await ref.read(quranAudioProvider).playRange(context, surah, from, to);
+      if (context.mounted) unawaited(context.push('/player'));
+    }
+
+    final acts = <(String, String, VoidCallback)>[
+      (l.nightActSajdaMulk, 'mulk2', () => context.push('/mushaf?surah=32&visit=1')),
+      (l.nightActMulk, 'mulk2', () => context.push('/mushaf?surah=67&visit=1')),
+      (l.nightActKursi, 'kursi', () => listen(2, 255, 255)),
+      (l.nightActBaqara, 'baqaraEnd', () => listen(2, 285, 286)),
+      (l.nightActQuls, 'muawwidh', () => listen(112, 1, 4)),
+      (l.nightActWudu, 'naum', () => context.push('/adhkar/sleep')),
+      (l.nightActDuas, 'sleepName', () => context.push('/adhkar/sleep')),
+      (l.nightActTasbih, 'fatimaTasbih', () => context.push('/tasbih')),
+    ];
+    final hadith = ref.watch(contentProvider).hadith;
     return AppScreen(
       night: true,
       rafiq: false,
-      title: context.l.beforeSleep,
-      footer: AppButton(context.l.readTogether, onTap: () => context.push('/mushaf?surah=67&visit=1')),
+      title: l.beforeSleep,
+      footer: AppButton(l.nightOpenSleepAdhkar, onTap: () => context.push('/adhkar/sleep')),
       children: [
-        SizedBox(height: 8.u),
         Text(
-          name == null ? context.l.nightMsg : context.l.nightMsgNamed(name),
+          name == null ? l.nightMsg : l.nightMsgNamed(name),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14.u, height: 1.6, color: AppColors.nightInk),
+          style: TextStyle(fontSize: 13.u, height: 1.6, color: AppColors.nightInk),
         ),
-        const HadithCard('mulk2', size: 11.5),
+        Muted(l.nightPickIntro, size: 9.5, center: true),
+        for (final (title, key, onTap) in acts)
+          if (hadith.containsKey(key))
+            AppCard(
+              onTap: onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Heading(title, size: 11)),
+                      Icon(Ic.chevronLeft, size: 13.u, color: AppColors.nightMuted),
+                    ],
+                  ),
+                  SizedBox(height: 4.u),
+                  HadithCard(key, size: 10.5),
+                ],
+              ),
+            ),
       ],
     );
   }

@@ -132,10 +132,7 @@ class _KeepAskingState extends State<_KeepAsking> {
       1 => (context.l.persistAktharu, const HadithCard('aktharu', size: 11.5, boxed: false)),
       2 => (context.l.persistSifran, const HadithCard('sifran', size: 11.5, boxed: false)),
       3 => (context.l.persistZakariya, const AyahCard(surah: 19, ayah: 4, from: 9, size: 13, boxed: false)),
-      4 => (
-        context.l.persistYaqub,
-        const AyahCard(surah: 12, ayah: 87, from: 6, until: 11, size: 13, boxed: false),
-      ),
+      4 => (context.l.persistYaqub, const AyahCard(surah: 12, ayah: 87, from: 6, until: 11, size: 13, boxed: false)),
       _ => (context.l.persistNear, const AyahCard(surah: 2, ayah: 186, until: 11, size: 13, boxed: false)),
     };
     return AppCard(
@@ -164,7 +161,11 @@ class _KeepAskingState extends State<_KeepAsking> {
             child: Column(
               key: ValueKey(_index),
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [Body(lead, size: 10), SizedBox(height: 4.u), text],
+              children: [
+                Body(lead, size: 10),
+                SizedBox(height: 4.u),
+                text,
+              ],
             ),
           ),
         ],
@@ -202,8 +203,7 @@ class _RepentanceScreenState extends ConsumerState<RepentanceScreen> {
       _unlocked = ok;
       _denied = !ok;
       _topic = saved?['topic'] as String?;
-      _steps =
-          saved?['steps'] == null ? {} : (jsonDecode(saved!['steps']! as String) as List).cast<int>().toSet();
+      _steps = saved?['steps'] == null ? {} : (jsonDecode(saved!['steps']! as String) as List).cast<int>().toSet();
     });
   }
 
@@ -267,12 +267,7 @@ class _RepentanceScreenState extends ConsumerState<RepentanceScreen> {
               Text(
                 _expanded ? hadith.text : '${hadith.text.split('\u060C').first}…',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppFonts.naskh,
-                  fontSize: 12.u,
-                  height: 1.8,
-                  color: context.tone.pineText,
-                ),
+                style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 12.u, height: 1.8, color: context.tone.pineText),
               ),
               RefLine(context.citation(hadith.sources)),
               if (!_expanded) Muted(context.l.openFullText, center: true),
@@ -325,10 +320,7 @@ class NightReviewScreen extends ConsumerWidget {
           child: Column(
             children: [
               KeyValueRow(context.l.prayersLabel, context.l.xOf5(s.prayers)),
-              KeyValueRow(
-                context.l.tabQuran,
-                s.pages == 0 ? context.l.notYet : context.l.nPagesRead(s.pages),
-              ),
+              KeyValueRow(context.l.tabQuran, s.pages == 0 ? context.l.notYet : context.l.nPagesRead(s.pages)),
               KeyValueRow(context.l.surahMulkLabel, s.mulk ? context.l.doneWord : context.l.notYet),
             ],
           ),
@@ -343,11 +335,7 @@ class NightReviewScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: AppButton(
-                      context.l.samePlan,
-                      tone: ButtonTone.outline,
-                      onTap: () => context.pop(),
-                    ),
+                    child: AppButton(context.l.samePlan, tone: ButtonTone.outline, onTap: () => context.pop()),
                   ),
                   SizedBox(width: 5.u),
                   Expanded(
@@ -428,18 +416,11 @@ class WeeklyReportScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: AppButton(
-                      context.l.agreeShort,
-                      onTap: () => context.push('/settings/notifications'),
-                    ),
+                    child: AppButton(context.l.agreeShort, onTap: () => context.push('/settings/notifications')),
                   ),
                   SizedBox(width: 5.u),
                   Expanded(
-                    child: AppButton(
-                      context.l.changeIt,
-                      tone: ButtonTone.outline,
-                      onTap: () => context.push('/plan'),
-                    ),
+                    child: AppButton(context.l.changeIt, tone: ButtonTone.outline, onTap: () => context.push('/plan')),
                   ),
                 ],
               ),

@@ -237,11 +237,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
           (3, context.l.levelMidFull),
           (5, context.l.levelNearFull),
         ])
-          OptionTile(
-            label,
-            selected: p.level == level,
-            onTap: () => store.setSetting('followup_level', '$level'),
-          ),
+          OptionTile(label, selected: p.level == level, onTap: () => store.setSetting('followup_level', '$level')),
       ],
     );
   }
@@ -382,10 +378,8 @@ class _CustomReminders extends ConsumerWidget {
 }
 
 final _displayProvider = storeQuery(
-  (s, _) async => (
-    theme: await s.setting('theme') ?? 'light',
-    scale: double.tryParse(await s.setting('font_scale') ?? '') ?? 1.0,
-  ),
+  (s, _) async =>
+      (theme: await s.setting('theme') ?? 'light', scale: double.tryParse(await s.setting('font_scale') ?? '') ?? 1.0),
 );
 
 class DisplaySettingsScreen extends ConsumerWidget {
@@ -408,11 +402,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
         ])
           OptionTile(l, selected: d.theme == v, onTap: () => store.setSetting('theme', v)),
         SectionLabel(context.l.fontLabel),
-        for (final (v, l) in [
-          (1.0, context.l.fontNormal),
-          (1.15, context.l.fontLarge),
-          (1.3, context.l.fontHuge),
-        ])
+        for (final (v, l) in [(1.0, context.l.fontNormal), (1.15, context.l.fontLarge), (1.3, context.l.fontHuge)])
           OptionTile(l, selected: d.scale == v, onTap: () => store.setSetting('font_scale', '$v')),
       ],
     );
@@ -533,10 +523,7 @@ class SourcesScreen extends StatelessWidget {
       children: [
         for (final (a, b) in rows)
           AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Heading(a), Muted(b, size: 10)],
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Heading(a), Muted(b, size: 10)]),
           ),
         Muted(context.l.errorsInvite, center: true),
       ],

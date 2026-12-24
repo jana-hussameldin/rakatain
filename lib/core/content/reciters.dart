@@ -8,8 +8,7 @@ class Reciter {
   final String region;
   final bool teacher;
 
-  String urlFor(int absoluteAyah) =>
-      'https://cdn.islamic.network/quran/audio/$bitrate/$edition/$absoluteAyah.mp3';
+  String urlFor(int absoluteAyah) => 'https://cdn.islamic.network/quran/audio/$bitrate/$edition/$absoluteAyah.mp3';
 }
 
 const reciters = [

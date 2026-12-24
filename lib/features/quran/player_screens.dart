@@ -22,28 +22,22 @@ class _RecitersScreenState extends ConsumerState<RecitersScreen> {
   @override
   Widget build(BuildContext context) {
     final selected = ref.watch(reciterProvider).valueOrNull;
-    final list =
-        reciters
-            .where(
-              (r) => switch (_filter) {
-                1 => r.region == 'egypt',
-                2 => r.region == 'haramain',
-                3 => r.teacher,
-                _ => true,
-              },
-            )
-            .toList();
+    final list = reciters
+        .where(
+          (r) => switch (_filter) {
+            1 => r.region == 'egypt',
+            2 => r.region == 'haramain',
+            3 => r.teacher,
+            _ => true,
+          },
+        )
+        .toList();
     return AppScreen(
       title: context.l.whichVoice,
       rafiq: false,
       children: [
         Segmented(
-          items: [
-            context.l.filterAll,
-            context.l.filterEgypt,
-            context.l.filterHaramain,
-            context.l.filterTeacher,
-          ],
+          items: [context.l.filterAll, context.l.filterEgypt, context.l.filterHaramain, context.l.filterTeacher],
           selected: _filter,
           onChanged: (v) => setState(() => _filter = v),
         ),
@@ -91,8 +85,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               spacing: 5.u,
               runSpacing: 5.u,
               children: [
-                for (var a = 1; a <= count; a++)
-                  Pill(toArabicDigits(a), onTap: () => Navigator.of(sheet).pop(a)),
+                for (var a = 1; a <= count; a++) Pill(toArabicDigits(a), onTap: () => Navigator.of(sheet).pop(a)),
               ],
             ),
           ],
@@ -124,51 +117,47 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         final to = inRange ? last[2] : ayah;
         final server = ref.watch(playingMoshafProvider);
         final timings = whole && server != null ? ref.watch(ayahTimingsProvider((server, surah))).valueOrNull : null;
-        final progress =
-            status.duration == null || status.duration!.inMilliseconds == 0
-                ? 0.0
-                : status.position.inMilliseconds / status.duration!.inMilliseconds;
+        final progress = status.duration == null || status.duration!.inMilliseconds == 0
+            ? 0.0
+            : status.position.inMilliseconds / status.duration!.inMilliseconds;
         return AppScreen(
           title: context.l.surahNamed(quran.surah(surah).name),
           rafiq: false,
           children: [
             Center(
-              child:
-                  whole
-                      ? Pill(context.l.byReciter(status.artist ?? ''))
-                      : Pressable(
-                        onTap: () => context.push('/reciters'),
-                        child: Pill(
-                          context.l.byReciter(reciter == null ? '' : reciterName(context, reciter.id)),
-                          icon: Ic.chevronDown,
-                        ),
+              child: whole
+                  ? Pill(context.l.byReciter(status.artist ?? ''))
+                  : Pressable(
+                      onTap: () => context.push('/reciters'),
+                      child: Pill(
+                        context.l.byReciter(reciter == null ? '' : reciterName(context, reciter.id)),
+                        icon: Ic.chevronDown,
                       ),
+                    ),
             ),
             AnimatedSwitcher(
               duration: Motion.medium,
               switchInCurve: Motion.swapIn,
               switchOutCurve: Motion.swapOut,
-              child:
-                  whole && timings != null
-                      ? _FollowAlong(
-                        key: ValueKey('follow:$surah'),
-                        surah: surah,
-                        timings: timings,
-                        position: status.position,
-                        duration: status.duration,
-                      )
-                      : whole
-                      ? AyahCard(
-                        key: ValueKey('surah:$surah'),
-                        surah: surah,
-                        ayah: 1,
-                        to: quran.surah(surah).count,
-                        size: 13,
-                      )
-                      : AyahCard(key: ValueKey('$surah:$ayah'), surah: surah, ayah: ayah, size: 14, mark: true),
+              child: whole && timings != null
+                  ? _FollowAlong(
+                      key: ValueKey('follow:$surah'),
+                      surah: surah,
+                      timings: timings,
+                      position: status.position,
+                      duration: status.duration,
+                    )
+                  : whole
+                  ? AyahCard(
+                      key: ValueKey('surah:$surah'),
+                      surah: surah,
+                      ayah: 1,
+                      to: quran.surah(surah).count,
+                      size: 13,
+                    )
+                  : AyahCard(key: ValueKey('$surah:$ayah'), surah: surah, ayah: ayah, size: 14, mark: true),
             ),
-            if (status.error)
-              InfoCard(color: context.tone.clayLight, child: Body(context.l.audioError, size: 10)),
+            if (status.error) InfoCard(color: context.tone.clayLight, child: Body(context.l.audioError, size: 10)),
             ProgressBar(progress, height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -182,13 +171,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     width: 50.u,
                     height: 50.u,
                     decoration: BoxDecoration(color: context.tone.pine, shape: BoxShape.circle),
-                    child:
-                        status.loading
-                            ? Padding(
-                              padding: EdgeInsets.all(15.u),
-                              child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                            )
-                            : Icon(status.playing ? Ic.pause : Ic.play, color: Colors.white, size: 21.u),
+                    child: status.loading
+                        ? Padding(
+                            padding: EdgeInsets.all(15.u),
+                            child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          )
+                        : Icon(status.playing ? Ic.pause : Ic.play, color: Colors.white, size: 21.u),
                   ),
                 ),
                 SizedBox(width: 12.u),
@@ -214,9 +202,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       onTap: () async {
                         final next = const {1: 3, 3: 10, 10: 100, 100: 1}[_repeat]!;
                         setState(() => _repeat = next);
-                        await ref
-                            .read(quranAudioProvider)
-                            .playRange(context, surah, ayah, to, repeatEach: next);
+                        await ref.read(quranAudioProvider).playRange(context, surah, ayah, to, repeatEach: next);
                       },
                     ),
                   ),
@@ -313,12 +299,13 @@ class _FollowAlong extends ConsumerWidget {
                 for (var a = first; a <= last; a++)
                   TextSpan(
                     text: '${quran.ayah(surah, a)} \u06DD${toArabicDigits(a)} ',
-                    style:
-                        a == current
-                            ? TextStyle(
-                              backgroundColor: night ? _highlight.withValues(alpha: 0.35) : _highlight.withValues(alpha: 0.75),
-                            )
-                            : null,
+                    style: a == current
+                        ? TextStyle(
+                            backgroundColor: night
+                                ? _highlight.withValues(alpha: 0.35)
+                                : _highlight.withValues(alpha: 0.75),
+                          )
+                        : null,
                   ),
               ],
             ),

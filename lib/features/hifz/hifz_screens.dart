@@ -20,11 +20,7 @@ final hifzPlanProvider = storeQuery<HifzPlan>((store, ref) async {
   final dailyLabels = ref.read(contentProvider).parts['hifz']!.questions[4].options;
   final daily = dailyLabels.indexOf(answers[4] ?? '');
   final surah = int.tryParse(await store.setting('hifz_surah') ?? '') ?? 67;
-  return HifzPlan(
-    surah,
-    daily < 0 ? 2 : const [1, 2, 5, 5][daily],
-    await store.setting('reciter') ?? 'husary',
-  );
+  return HifzPlan(surah, daily < 0 ? 2 : const [1, 2, 5, 5][daily], await store.setting('reciter') ?? 'husary');
 });
 
 /// The summary after the section's questions.
@@ -126,11 +122,7 @@ class HifzPlanScreen extends ConsumerWidget {
     final ratio = inSurah.length / info.count;
     return AppScreen(
       title: context.l.tabHifz,
-      trailing: BarIcon(
-        Ic.sparkles,
-        label: context.l.prayerSurahsTitle,
-        onTap: () => context.push('/prayer-surahs'),
-      ),
+      trailing: BarIcon(Ic.sparkles, label: context.l.prayerSurahsTitle, onTap: () => context.push('/prayer-surahs')),
       footer: AppButton(
         nextAyah == null ? context.l.hifzPickNext : context.l.startTodayAyah,
         onTap: () {
@@ -175,9 +167,7 @@ class HifzPlanScreen extends ConsumerWidget {
                 AppButton(
                   context.l.reviewNow,
                   tone: ButtonTone.soft,
-                  onTap:
-                      () =>
-                          context.push('/hifz/ayah?surah=${due.first.surah}&ayah=${due.first.ayah}&review=1'),
+                  onTap: () => context.push('/hifz/ayah?surah=${due.first.surah}&ayah=${due.first.ayah}&review=1'),
                 ),
               ],
             ],
@@ -262,22 +252,21 @@ class _HifzAyahScreenState extends ConsumerState<HifzAyahScreen> {
     return AppScreen(
       title: context.l.todayAyahTitle,
       rafiq: false,
-      footer:
-          _revealed
-              ? Row(
-                children: [
-                  Expanded(child: AppButton(context.l.gotIt, onTap: () => _done(true))),
-                  SizedBox(width: 5.u),
-                  Expanded(
-                    child: AppButton(context.l.needMore, tone: ButtonTone.outline, onTap: () => _done(false)),
-                  ),
-                ],
-              )
-              : AppButton(
-                context.l.reciteVoice,
-                icon: Ic.mic,
-                onTap: () => context.push('/test/recite?surah=${widget.surah}&ayah=${widget.ayah}'),
-              ),
+      footer: _revealed
+          ? Row(
+              children: [
+                Expanded(child: AppButton(context.l.gotIt, onTap: () => _done(true))),
+                SizedBox(width: 5.u),
+                Expanded(
+                  child: AppButton(context.l.needMore, tone: ButtonTone.outline, onTap: () => _done(false)),
+                ),
+              ],
+            )
+          : AppButton(
+              context.l.reciteVoice,
+              icon: Ic.mic,
+              onTap: () => context.push('/test/recite?surah=${widget.surah}&ayah=${widget.ayah}'),
+            ),
       children: [
         Center(child: Pill(context.ayahLabel(widget.surah, widget.ayah))),
         AppCard(
@@ -288,7 +277,9 @@ class _HifzAyahScreenState extends ConsumerState<HifzAyahScreen> {
               AnimatedCrossFade(
                 duration: Motion.medium,
                 crossFadeState: _revealed ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-                firstChild: Center(child: Container(height: 2, width: 80.u, color: context.tone.line)),
+                firstChild: Center(
+                  child: Container(height: 2, width: 80.u, color: context.tone.line),
+                ),
                 secondChild: Center(child: QuranText(tail.isEmpty ? head : tail, size: 15)),
               ),
             ],
@@ -417,19 +408,18 @@ class _PrayerSurahsScreenState extends ConsumerState<PrayerSurahsScreen> {
       title: context.l.prayerSurahsTitle,
       footer: AppButton(
         _surah == null ? context.l.pickSurah : context.l.startSurah(quran.surah(_surah!).name),
-        onTap:
-            _surah == null
-                ? null
-                : () async {
-                  final store = ref.read(storeProvider);
-                  await store.setSetting('hifz_surah', '$_surah');
-                  await store.setJsonSetting('prayer_surah_plan', {
-                    'surah': _surah,
-                    'pace': _pace,
-                    'start': dateKey(store.now),
-                  });
-                  if (context.mounted) context.pushReplacement('/prayer-surahs/week');
-                },
+        onTap: _surah == null
+            ? null
+            : () async {
+                final store = ref.read(storeProvider);
+                await store.setSetting('hifz_surah', '$_surah');
+                await store.setJsonSetting('prayer_surah_plan', {
+                  'surah': _surah,
+                  'pace': _pace,
+                  'start': dateKey(store.now),
+                });
+                if (context.mounted) context.pushReplacement('/prayer-surahs/week');
+              },
       ),
       children: [
         Heading(context.l.prayerSurahsPitch),
@@ -509,9 +499,9 @@ class PrayerSurahWeekScreen extends ConsumerWidget {
                         child: Muted(
                           d < 5
                               ? context.l.ayahRange(
-                                d * perDay + 1 > count ? count : d * perDay + 1,
-                                (d + 1) * perDay > count ? count : (d + 1) * perDay,
-                              )
+                                  d * perDay + 1 > count ? count : d * perDay + 1,
+                                  (d + 1) * perDay > count ? count : (d + 1) * perDay,
+                                )
                               : (d == 5 ? context.l.wholeSurah : context.l.prayWithIt),
                           size: 10,
                         ),

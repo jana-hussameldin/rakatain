@@ -18,6 +18,7 @@ import 'package:rakatain/features/library/people_screens.dart';
 import 'package:rakatain/features/library/sunnah_screens.dart';
 import 'package:rakatain/features/library/recitation_screens.dart';
 import 'package:rakatain/features/library/verse_screens.dart';
+import 'package:rakatain/features/learn/day_facts.dart';
 import 'package:rakatain/features/learn/learn_screens.dart';
 import 'package:rakatain/features/more/community_screens.dart';
 import 'package:rakatain/features/more/more_screens.dart';
@@ -159,6 +160,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/tajweed/:i', (s) => TajweedLessonScreen(index: s.pi('i'))),
   AppRoute('/fiqh', (s) => const FiqhScreen()),
   AppRoute('/fiqh/:i', (s) => FiqhLessonScreen(index: s.pi('i'))),
+  AppRoute('/facts', (s) => DayFactsScreen(kind: DayFactKind.values.asNameMap()[s.q('kind')] ?? DayFactKind.stories)),
   AppRoute('/names', (s) => const NamesScreen()),
   AppRoute('/names/:i', (s) => NameScreen(index: s.pi('i'))),
   AppRoute('/habit/summary', (s) => const HabitSetupScreen(habitKey: 'mulk')),

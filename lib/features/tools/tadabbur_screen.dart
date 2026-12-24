@@ -76,30 +76,29 @@ class _TadabburScreenState extends ConsumerState<TadabburScreen> {
     final state = ref.watch(tadabburStateProvider).valueOrNull;
     if (state == null) return const LoadingScreen();
     final finished = state.next > tadabburPages;
-    final page = finished ? tadabburPages : (state.doneToday && !_more ? state.next - 1 : state.next).clamp(1, tadabburPages);
+    final page = finished
+        ? tadabburPages
+        : (state.doneToday && !_more ? state.next - 1 : state.next).clamp(1, tadabburPages);
     final showingDone = state.doneToday && !_more || finished;
     final data = ref.watch(tadabburPageProvider(page)).valueOrNull;
     final quran = ref.watch(contentProvider).quran;
     return AppScreen(
       title: context.l.tadabburTitle,
-      footer:
-          showingDone
-              ? (finished
-                  ? AppButton(
+      footer: showingDone
+          ? (finished
+                ? AppButton(
                     context.l.tadabburRestart,
                     tone: ButtonTone.soft,
                     onTap: () => ref.read(storeProvider).setSetting('tadabbur_page', '1'),
                   )
-                  : AppButton(context.l.tadabburMore, tone: ButtonTone.soft, onTap: () => setState(() => _more = true)))
-              : AppButton(context.l.tadabburMarkDone, icon: Ic.check, onTap: () => _done(page)),
+                : AppButton(context.l.tadabburMore, tone: ButtonTone.soft, onTap: () => setState(() => _more = true)))
+          : AppButton(context.l.tadabburMarkDone, icon: Ic.check, onTap: () => _done(page)),
       children: [
         Muted(context.l.tadabburIntro, size: 10),
         ProgressBar((showingDone ? page : page - 1) / tadabburPages, height: 4),
         Muted(context.l.tadabburProgress(toArabicDigits(page), toArabicDigits(tadabburPages)), size: 9, center: true),
         if (showingDone)
-          InfoCard(
-            child: Body(finished ? context.l.tadabburFinished : context.l.tadabburDoneToday, size: 10),
-          ),
+          InfoCard(child: Body(finished ? context.l.tadabburFinished : context.l.tadabburDoneToday, size: 10)),
         if (data == null)
           const VerseLoader()
         else ...[
@@ -126,7 +125,8 @@ class _TadabburScreenState extends ConsumerState<TadabburScreen> {
                     from: a,
                     to: b,
                     open: _openTafsir.contains(s),
-                    onToggle: () => setState(() => _openTafsir.contains(s) ? _openTafsir.remove(s) : _openTafsir.add(s)),
+                    onToggle: () =>
+                        setState(() => _openTafsir.contains(s) ? _openTafsir.remove(s) : _openTafsir.add(s)),
                   ),
                 ],
               ),
@@ -149,7 +149,13 @@ class _TadabburScreenState extends ConsumerState<TadabburScreen> {
 }
 
 class _TafsirToggle extends ConsumerWidget {
-  const _TafsirToggle({required this.surah, required this.from, required this.to, required this.open, required this.onToggle});
+  const _TafsirToggle({
+    required this.surah,
+    required this.from,
+    required this.to,
+    required this.open,
+    required this.onToggle,
+  });
 
   final int surah, from, to;
   final bool open;
@@ -204,7 +210,13 @@ class _Section extends StatelessWidget {
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (final w in items) Padding(padding: EdgeInsets.only(bottom: 3.u), child: Body(w, size: 10))],
+              children: [
+                for (final w in items)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 3.u),
+                    child: Body(w, size: 10),
+                  ),
+              ],
             ),
           )
         else

@@ -151,7 +151,8 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
           if (done) _listening = false;
         });
         if (done && words.isEmpty) noteSpeechMiss(context, ref.read(speechServiceProvider).lastMiss);
-        if (done && words.isNotEmpty) unawaited(ref.read(storeProvider).logEvent('identify', ref: hits.firstOrNull?.position.id));
+        if (done && words.isNotEmpty)
+          unawaited(ref.read(storeProvider).logEvent('identify', ref: hits.firstOrNull?.position.id));
       },
     );
   }
@@ -173,7 +174,9 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: _listening ? context.tone.amber : context.tone.pine,
-                boxShadow: [if (_listening) BoxShadow(color: context.tone.amber.withValues(alpha: .35), blurRadius: 18.u)],
+                boxShadow: [
+                  if (_listening) BoxShadow(color: context.tone.amber.withValues(alpha: .35), blurRadius: 18.u),
+                ],
               ),
               child: Icon(_listening ? Ic.square : Ic.mic, size: 26.u, color: Colors.white),
             ),
@@ -339,10 +342,15 @@ class _SimilarScreenState extends ConsumerState<SimilarScreen> {
                         child: Container(
                           margin: EdgeInsets.only(top: 6.u),
                           padding: EdgeInsets.only(top: 6.u),
-                          decoration: BoxDecoration(border: Border(top: BorderSide(color: context.tone.line))),
+                          decoration: BoxDecoration(
+                            border: Border(top: BorderSide(color: context.tone.line)),
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [_Diff(text(other), quran.sharedWordsOf(base, text(other))), RefLine(label(other))],
+                            children: [
+                              _Diff(text(other), quran.sharedWordsOf(base, text(other))),
+                              RefLine(label(other)),
+                            ],
                           ),
                         ),
                       ),
@@ -398,7 +406,9 @@ class _Diff extends StatelessWidget {
           for (var i = 0; i < words.length; i++)
             TextSpan(
               text: '${words[i]} ',
-              style: shared[i] ? base : base.copyWith(color: context.tone.clay, backgroundColor: context.tone.clayLight),
+              style: shared[i]
+                  ? base
+                  : base.copyWith(color: context.tone.clay, backgroundColor: context.tone.clayLight),
             ),
         ],
       ),

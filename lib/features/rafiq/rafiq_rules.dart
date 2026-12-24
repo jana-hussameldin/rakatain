@@ -515,3 +515,251 @@ const _numberWords = {
   }
   return (rakaat: rakaat, verses: verses);
 }
+
+const _shareWords = {
+  'ستوري',
+  'استوري',
+  'الستوري',
+  'حاله',
+  'الحاله',
+  'بوست',
+  'انزلها',
+  'انزله',
+  'انشرها',
+  'اشاركها',
+  'كابشن',
+  'بايو',
+  'اكتبها',
+  'انزل',
+};
+
+/// "عايز آية أنزلها ستوري": a verse to share. Returns the words left once the
+/// request itself is taken out (the subject, if any), or null when the
+/// message is not such a request.
+List<String>? rafiqShareAsk(String text) {
+  final words = normalizeArabic(text.replaceAll(RegExp('[؟?!.,،:]'), ' ')).split(' ').where((w) => w.isNotEmpty);
+  if (!words.any(_shareWords.contains)) return null;
+  const filler = {
+    'عايز',
+    'عاوز',
+    'عايزه',
+    'اريد',
+    'ممكن',
+    'ايه',
+    'ايات',
+    'الايه',
+    'حديث',
+    'دعاء',
+    'جمله',
+    'كلام',
+    'حلوه',
+    'حلو',
+    'جميله',
+    'عن',
+    'في',
+    'علي',
+    'ل',
+    'او',
+    'و',
+    'اقدر',
+    'انا',
+    'يا',
+    'رفيق',
+    'قصيره',
+    'هاتلي',
+    'هات',
+    'ابعتلي',
+    'اديني',
+    'قولي',
+    'حاجه',
+    'ليا',
+    'لي',
+    'بتاعتي',
+    'النهارده',
+    'دي',
+    'ده',
+  };
+  return [
+    for (final w in words)
+      if (!_shareWords.contains(w) && !filler.contains(w) && w.length >= 3) w,
+  ];
+}
+
+/// "عايز دعاء" with nothing after it: a dua for something not yet named.
+bool rafiqBareDuaAsk(String text) {
+  final words = normalizeArabic(text).split(' ').where((w) => w.isNotEmpty).toList();
+  if (!words.any(const {'دعاء', 'دعا', 'ادعيه'}.contains)) return false;
+  const filler = {
+    'عايز',
+    'عاوز',
+    'عايزه',
+    'اريد',
+    'ممكن',
+    'هات',
+    'هاتلي',
+    'قولي',
+    'ابعتلي',
+    'يا',
+    'رفيق',
+    'لو',
+    'سمحت',
+    'حلو',
+  };
+  return words.every((w) => filler.contains(w) || const {'دعاء', 'دعا', 'ادعيه'}.contains(w));
+}
+
+/// "عندي سؤال فقهي" with no question yet.
+bool rafiqBareFiqhAsk(String text) {
+  final words = normalizeArabic(text).split(' ').where((w) => w.isNotEmpty).toList();
+  if (words.length > 5) return false;
+  return words.any(const {'فقهي', 'فقه', 'فتوي', 'حكم'}.contains) &&
+      words.every(
+        (w) => const {
+          'عندي',
+          'سؤال',
+          'سوال',
+          'فقهي',
+          'فقه',
+          'فتوي',
+          'حكم',
+          'عايز',
+          'اسال',
+          'ممكن',
+          'في',
+          'يا',
+          'رفيق',
+        }.contains(w),
+      );
+}
+
+/// "آية" alone, or "عايز آية": a verse, with nothing yet about which or why.
+bool rafiqBareAyahAsk(String text) {
+  final words = normalizeArabic(text).split(' ').where((w) => w.isNotEmpty).toList();
+  const verse = {'ايه', 'الايه', 'ايات', 'الايات', 'ايه قرانيه'};
+  const filler = {'عايز', 'عاوز', 'عايزه', 'اريد', 'هات', 'هاتلي', 'قرانيه', 'من', 'القران', 'يا', 'رفيق', 'ممكن'};
+  return words.isNotEmpty &&
+      words.length <= 4 &&
+      words.any(verse.contains) &&
+      words.every((w) => verse.contains(w) || filler.contains(w));
+}
+
+/// "كام مرة اتكررت كلمة الصبر": the word whose count is asked for.
+String? rafiqCountAsk(String text) {
+  final t = normalizeArabic(text.replaceAll(RegExp('[«»"“”؟?!.,،:]'), ' '));
+  const cues = ['كام مره', 'كم مره', 'عدد مرات', 'اتكررت', 'تكررت', 'اتذكرت كام', 'ذكرت كم'];
+  if (!cues.any(t.contains)) return null;
+  final words = t.split(' ').where((w) => w.isNotEmpty).toList();
+  final at = words.indexWhere((w) => w == 'كلمه' || w == 'لفظ' || w == 'كلمة');
+  const skip = {
+    'كام',
+    'كم',
+    'مره',
+    'عدد',
+    'مرات',
+    'اتكررت',
+    'تكررت',
+    'في',
+    'القران',
+    'كلمه',
+    'لفظ',
+    'اتذكرت',
+    'ذكرت',
+    'وردت',
+    'ورد',
+    'الكريم',
+    'هي',
+    'هو',
+  };
+  final rest = [
+    for (final w in at >= 0 ? words.skip(at + 1) : words)
+      if (!skip.contains(w)) w,
+  ];
+  return rest.isEmpty ? null : rest.first;
+}
+
+/// What a one- or two-word request names before saying which one is meant.
+enum RafiqBare { story, prophet, companion, battle, women, surah, hadith, prayer, adhkar, name }
+
+/// "قصة", "عايز حديث", "احكيلي عن صحابي": a kind of thing, not a thing yet.
+/// The most specific kind wins, so "قصة نبي" is a prophet, not any story.
+RafiqBare? rafiqBareTopic(String text) {
+  final words = normalizeArabic(text).split(' ').where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty || words.length > 6) return null;
+  const kinds = <RafiqBare, Set<String>>{
+    RafiqBare.prophet: {'نبي', 'الانبيا', 'انبيا', 'الرسل', 'رسل', 'نبي من الانبياء'},
+    RafiqBare.companion: {'صحابي', 'الصحابه', 'صحابه', 'صحابيه'},
+    RafiqBare.battle: {'غزوه', 'غزوات', 'الغزوات', 'معركه', 'معارك', 'الغزوه'},
+    RafiqBare.women: {'الصحابيات', 'صحابيات', 'نسا', 'النسا', 'امراه'},
+    RafiqBare.surah: {'سوره', 'السوره', 'سور'},
+    RafiqBare.hadith: {'حديث', 'احاديث', 'الحديث'},
+    RafiqBare.prayer: {'صلاه', 'الصلاه'},
+    RafiqBare.adhkar: {'ذكر', 'اذكار', 'الاذكار', 'تسبيح'},
+    RafiqBare.name: {'اسما', 'اسم'},
+    RafiqBare.story: {'قصه', 'قصص', 'حكايه', 'حدوته', 'احكيلي'},
+  };
+  const filler = {
+    'عايز',
+    'عاوز',
+    'عايزه',
+    'اريد',
+    'ممكن',
+    'هات',
+    'هاتلي',
+    'قولي',
+    'قوللي',
+    'ابعتلي',
+    'احكي',
+    'احكيلي',
+    'يا',
+    'رفيق',
+    'لو',
+    'سمحت',
+    'حلو',
+    'حلوه',
+    'عن',
+    'من',
+    'في',
+    'اعرف',
+    'اقرا',
+    'نقرا',
+    'كده',
+    'كدا',
+    'اي',
+    'اي حاجه',
+    'حاجه',
+    'واحد',
+    'واحده',
+    'تاني',
+    'تانيه',
+    'جديد',
+    'جديده',
+    'الله',
+    'حسني',
+    'الحسني',
+    'شويه',
+    'معلومه',
+    'عن ال',
+    'بتاع',
+    'قراني',
+    'القران',
+    'النبوي',
+    'نبوي',
+    'صحيح',
+  };
+  final found = <RafiqBare>{};
+  for (final w in words) {
+    var known = filler.contains(w);
+    for (final MapEntry(:key, :value) in kinds.entries) {
+      if (value.contains(w)) {
+        found.add(key);
+        known = true;
+      }
+    }
+    if (!known) return null;
+  }
+  if (found.contains(RafiqBare.name) && !words.contains('الله')) return null;
+  for (final k in kinds.keys) {
+    if (found.contains(k)) return k;
+  }
+  return null;
+}

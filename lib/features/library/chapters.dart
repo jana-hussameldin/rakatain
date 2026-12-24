@@ -93,7 +93,14 @@ class ChapterList extends ConsumerWidget {
                   Body(c.body, size: 10.4),
                   if (c.verses case final v?) ...[
                     SizedBox(height: 5.u),
-                    AyahCard(surah: v[0], ayah: v[1], to: v[1] == v[2] ? null : v[2], size: 12, boxed: false, mark: true),
+                    AyahCard(
+                      surah: v[0],
+                      ayah: v[1],
+                      to: v[1] == v[2] ? null : v[2],
+                      size: 12,
+                      boxed: false,
+                      mark: true,
+                    ),
                   ],
                 ],
               ),

@@ -86,24 +86,24 @@ class _FlowScreenState extends ConsumerState<FlowScreen> {
     return AppScreen(
       title: part.label,
       rafiq: false,
-      footer:
-          _showingReply
-              ? AppButton(context.l.continueLabel, onTap: _next)
-              : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppButton(context.l.continueLabel, onTap: _selected.isEmpty ? null : _submit),
-                  AppButton(context.l.skip, tone: ButtonTone.text, onTap: () => _next(skipped: true)),
-                ],
-              ),
+      footer: _showingReply
+          ? AppButton(context.l.continueLabel, onTap: _next)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppButton(context.l.continueLabel, onTap: _selected.isEmpty ? null : _submit),
+                AppButton(context.l.skip, tone: ButtonTone.text, onTap: () => _next(skipped: true)),
+              ],
+            ),
       children: [
         ProgressBar((_index + (_showingReply ? 1 : 0)) / part.questions.length, height: 4),
         AnimatedSwitcher(
           duration: Motion.medium,
           switchInCurve: Motion.swapIn,
           switchOutCurve: Motion.swapOut,
-          child: _showingReply ? _reply(question) : _ask(question)),
+          child: _showingReply ? _reply(question) : _ask(question),
+        ),
       ],
     );
   }
@@ -123,16 +123,15 @@ class _FlowScreenState extends ConsumerState<FlowScreen> {
               option,
               multi: question.multi,
               selected: _selected.contains(option),
-              onTap:
-                  () => setState(() {
-                    if (question.multi) {
-                      if (!_selected.remove(option)) _selected.add(option);
-                    } else {
-                      _selected
-                        ..clear()
-                        ..add(option);
-                    }
-                  }),
+              onTap: () => setState(() {
+                if (question.multi) {
+                  if (!_selected.remove(option)) _selected.add(option);
+                } else {
+                  _selected
+                    ..clear()
+                    ..add(option);
+                }
+              }),
             ),
           ),
         Muted(context.l.noWrongAnswer, center: true),

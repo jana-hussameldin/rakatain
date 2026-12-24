@@ -8,20 +8,23 @@
 const SITE = (process.env.SITE_URL || "https://rakatain-website.vercel.app").replace(/\/$/, "");
 const MAX_ITEMS = 80;
 const HORIZON_MS = 5 * 86_400_000;
-const HOURLY_LIMIT = 30;
+// Mobile carriers put many people behind one address, so the address limit is
+// loose and each subscription has its own, tighter one.
+const HOURLY_LIMIT = 60;
+const HOURLY_LIMIT_ADDRESS = 1500;
 const PARALLEL = 8;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROUTE = /^\/[a-z0-9/_?=&:.-]{0,80}$/i;
 
 const usage = new Map();
 
-function allowed(ip) {
+function allowed(key, limit) {
   const hour = new Date().toISOString().slice(0, 13);
-  const key = `${hour}:${ip}`;
-  const count = (usage.get(key) || 0) + 1;
-  usage.set(key, count);
-  if (usage.size > 5000) usage.clear();
-  return count <= HOURLY_LIMIT;
+  const slot = `${hour}:${key}`;
+  const count = (usage.get(slot) || 0) + 1;
+  usage.set(slot, count);
+  if (usage.size > 20000) usage.clear();
+  return count <= limit;
 }
 
 function clean(text, max) {
@@ -112,7 +115,9 @@ module.exports = async function handler(req, res) {
   if (!ID.test(subscription)) return res.status(400).json({ error: "subscription" });
 
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
-  if (!allowed(ip)) return res.status(429).json({ error: "limited" });
+  if (!allowed(`s:${subscription}`, HOURLY_LIMIT) || !allowed(`a:${ip}`, HOURLY_LIMIT_ADDRESS)) {
+    return res.status(429).json({ error: "limited" });
+  }
 
   const now = Date.now();
   const remove = (Array.isArray(body.remove) ? body.remove : []).filter((id) => ID.test(String(id))).slice(0, MAX_ITEMS);

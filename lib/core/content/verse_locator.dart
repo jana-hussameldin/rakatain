@@ -73,6 +73,22 @@ class VerseLocator {
     return out;
   }
 
+  /// How often a word built on [word] occurs in the mushaf, counting every
+  /// occurrence, with the verses that hold it.
+  ({int times, List<VersePlace> verses}) countWord(String word) {
+    final stem = _spelled(word);
+    if (stem.length < 3) return (times: 0, verses: const []);
+    var times = 0;
+    final verses = <VersePlace>[];
+    for (var i = 0; i < _verses.length; i++) {
+      final n = _words[i].where((w) => w.startsWith(stem) && w.length - stem.length <= 2).length;
+      if (n == 0) continue;
+      times += n;
+      verses.add((surah: _verses[i].surah, ayah: _verses[i].ayah));
+    }
+    return (times: times, verses: verses);
+  }
+
   static final _marks = RegExp('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200C\u200D]');
   static final _notLetter = RegExp('[^\u0621-\u064A]');
 

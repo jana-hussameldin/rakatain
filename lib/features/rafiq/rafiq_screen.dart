@@ -29,6 +29,7 @@ import 'package:rakatain/features/quran/quran_index_screens.dart';
 import 'package:rakatain/features/rafiq/rafiq_rules.dart';
 import 'package:rakatain/features/rafiq/topic_finder.dart';
 import 'package:rakatain/features/rafiq/rafiq_stream.dart';
+import 'package:rakatain/features/library/verse_screens.dart';
 import 'package:rakatain/features/rafiq/reader_context.dart';
 import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/worship/content_search.dart';
@@ -151,8 +152,12 @@ class RafiqScreen extends ConsumerStatefulWidget {
 
 class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   final _input = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
   final List<_Message> _messages = [];
+
+  /// A new set of suggestion chips on every visit.
+  final _seed = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   bool _listening = false;
   bool _thinking = false;
   bool _talking = false;
@@ -287,6 +292,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   void dispose() {
     _talkTimer?.cancel();
     _input.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -347,6 +353,117 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         if (!mounted) return;
       }
       _add(_Message.reply(context.l.rafiqMissedPoint));
+      return;
+    }
+
+    // Open requests are asked back with a few choices instead of guessed:
+    // a verse to share with no subject, a dua for nothing named yet, a fiqh
+    // question not asked yet.
+    if (await _shareAnswer(text)) return;
+    if (!mounted) return;
+    if (rafiqBareAyahAsk(text)) {
+      final l = context.l;
+      _add(
+        _Message.reply(
+          l.rafiqAskAyah,
+          actions: [
+            _Action(l.ayahChoiceTopic, () => _prefill(l.ayahStartTopic)),
+            _Action(l.ayahChoiceWhere, () => _prefill(l.ayahStartWhere)),
+            _Action(l.ayahChoiceCount, () => _prefill(l.ayahStartCount)),
+            _Action(l.ayahChoiceTafsir, () => _prefill(l.ayahStartTafsir)),
+            _Action(l.ayahChoiceShare, () => _send(l.ayahChoiceShare)),
+          ],
+        ),
+      );
+      return;
+    }
+    if (rafiqCountAsk(text) case final word?) {
+      final found = ref.read(_verseLocatorProvider).countWord(word);
+      final l = context.l;
+      if (found.times == 0) {
+        _add(_Message.reply(l.rafiqCountNone(word)));
+        return;
+      }
+      final quran = ref.read(contentProvider).quran;
+      final bySurah = <int, int>{};
+      for (final v in found.verses) {
+        bySurah[v.surah] = (bySurah[v.surah] ?? 0) + 1;
+      }
+      final top = bySurah.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+      _add(
+        _Message.reply(
+          l.rafiqCountFound(
+            word,
+            toArabicDigits(found.times),
+            toArabicDigits(found.verses.length),
+            toArabicDigits(bySurah.length),
+          ),
+          extra: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Muted(l.rafiqCountMost, size: 9),
+              SizedBox(height: 3.u),
+              Wrap(
+                spacing: 4.u,
+                runSpacing: 4.u,
+                children: [
+                  for (final e in top.take(6))
+                    Pill(
+                      '${quran.surah(e.key).name} (${toArabicDigits(e.value)})',
+                      size: 9,
+                      onTap: () => context.push('/mushaf?surah=${e.key}&visit=1'),
+                    ),
+                ],
+              ),
+              SizedBox(height: 8.u),
+              for (final v in found.verses.take(3))
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.u),
+                  child: AyahCard(surah: v.surah, ayah: v.ayah, size: 12),
+                ),
+              Muted(l.rafiqCountNote, size: 8.5),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+    if (rafiqBareDuaAsk(text)) {
+      final l = context.l;
+      _add(
+        _Message.reply(
+          l.rafiqAskDuaFor,
+          actions: [
+            for (final c in [
+              l.duaForRizq,
+              l.duaForExams,
+              l.duaForWorry,
+              l.duaForSick,
+              l.duaForTravel,
+              l.duaForParents,
+              l.duaForDead,
+            ])
+              _Action(c, () => _send(l.duaFor(c))),
+          ],
+        ),
+      );
+      return;
+    }
+    if (rafiqBareTopic(text) case final bare?) {
+      await _bareAnswer(bare, text);
+      return;
+    }
+    if (rafiqBareFiqhAsk(text)) {
+      final l = context.l;
+      _add(
+        _Message.reply(
+          l.rafiqAskFiqh,
+          actions: [
+            for (final c in [l.fiqhPrayer, l.fiqhFasting, l.fiqhPurity, l.fiqhZakat, l.fiqhDealings, l.fiqhFamily])
+              _Action(c, () => _prefill(l.fiqhAbout(c))),
+          ],
+        ),
+      );
       return;
     }
 
@@ -927,6 +1044,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               ],
             );
       message.actions = [
+        for (final choice in answer.choices) _Action(choice, () => _send(choice)),
         for (final route in answer.routes)
           if (guide?.entries.where((e) => e.route == route).firstOrNull case final entry?)
             _Action(entry.title, () => _visit(entry.route)),
@@ -1162,6 +1280,252 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return true;
   }
 
+  /// With the box empty: beginnings of questions to finish in one's own words,
+  /// and a few whole questions from the app's content, new on every visit.
+  List<(String, VoidCallback)> _starters(BuildContext context, List<String> pool) {
+    final l = context.l;
+    final starts = [
+      l.startAyah,
+      l.startDua,
+      l.startFiqh,
+      l.startStory,
+      l.startHow,
+      l.startQiyam,
+      l.startMeaning,
+      l.startOpen,
+    ];
+    final rnd = Random(_seed);
+    final whole = pool.isEmpty ? const <String>[] : [for (var i = 0; i < 4; i++) pool[rnd.nextInt(pool.length)]];
+    return [
+      for (final (i, s) in starts.indexed) ...[
+        (s, () => _prefill(s)),
+        if (i.isOdd && i ~/ 2 < whole.length) (whole[i ~/ 2], () => _send(whole[i ~/ 2])),
+      ],
+    ];
+  }
+
+  /// While typing: whole questions from the app that contain what was typed.
+  List<(String, VoidCallback)> _completions(String typed, List<String> pool) {
+    final words = normalizeArabic(typed).split(' ').where((w) => w.length >= 2).toList();
+    if (words.isEmpty) return const [];
+    final hits = <String>[];
+    for (final p in pool) {
+      final folded = normalizeArabic(p);
+      if (words.every(folded.contains)) hits.add(p);
+      if (hits.length >= 8) break;
+    }
+    return [for (final h in hits) (h, () => _send(h))];
+  }
+
+  /// Puts the start of a question in the box for the reader to finish.
+  void _prefill(String start) {
+    _input
+      ..text = start
+      ..selection = TextSelection.collapsed(offset: start.length);
+    _focus.requestFocus();
+  }
+
+  /// "عايز آية أنزلها ستوري": a few verses on the subject named, each ready to
+  /// share, a different few each time; with no subject, the subjects to pick.
+  /// A kind named with nothing chosen yet: a few real picks from the app's
+  /// own content, a different few each time, and the whole shelf.
+  Future<void> _bareAnswer(RafiqBare bare, String text) async {
+    final l = context.l;
+    final random = Random();
+    List<T> some<T>(List<T> all, int n) => (List.of(all)..shuffle(random)).take(n).toList();
+    final stories = await ref.read(sahabaProvider.future);
+    if (!mounted) return;
+    String short(Json c) => (c['aka'] as List?)?.cast<String>().firstOrNull ?? c['name'] as String;
+    List<_Action> storyPicks(Set<String> groups, String? shelf) => [
+      for (final c in some([
+        for (final c in stories)
+          if (groups.contains(c['group'] ?? 'sahaba')) c,
+      ], 5))
+        _Action(short(c), () => _send(l.sugStory(short(c)))),
+      if (shelf != null) _Action(l.bareAll, () => context.push('/sahaba?group=$shelf')),
+    ];
+    switch (bare) {
+      case RafiqBare.story:
+        _add(
+          _Message.reply(
+            l.bareStoryAsk,
+            actions: [
+              _Action(l.bareKindProphets, () => _send(l.bareKindProphets)),
+              _Action(l.bareKindCompanions, () => _send(l.bareKindCompanions)),
+              _Action(l.bareKindBattles, () => _send(l.bareKindBattles)),
+              _Action(l.bareKindWomen, () => _send(l.bareKindWomen)),
+              ...storyPicks({'quran', 'figures'}, null).take(2),
+              _Action(l.bareAll, () => context.push('/stories')),
+            ],
+          ),
+        );
+      case RafiqBare.prophet:
+        _add(_Message.reply(l.bareProphetAsk, actions: storyPicks({'prophets', 'figures'}, 'prophets')));
+      case RafiqBare.companion:
+        _add(_Message.reply(l.bareCompanionAsk, actions: storyPicks({'sahaba', 'family'}, 'sahaba')));
+      case RafiqBare.battle:
+        _add(_Message.reply(l.bareBattleAsk, actions: storyPicks({'battles'}, 'battles')));
+      case RafiqBare.women:
+        _add(_Message.reply(l.bareWomenAsk, actions: storyPicks({'women'}, 'women')));
+      case RafiqBare.surah:
+        final quran = ref.read(contentProvider).quran;
+        _add(
+          _Message.reply(
+            l.bareSurahAsk,
+            actions: [
+              for (final n in some([18, 36, 67, 55, 12, 19, 1, 112, 56, 32, 76, 2, 3, 24, 49, 31, 71, 110, 93, 94], 5))
+                _Action(quran.surah(n).name, () => _send(l.sugSurah(quran.surah(n).name))),
+              _Action(l.ayahChoiceWhere, () => _prefill(l.ayahStartWhere)),
+            ],
+          ),
+        );
+      case RafiqBare.hadith:
+        final all = ref.read(contentProvider).hadith.values.where((h) => !h.isDua && h.text.length < 260).toList();
+        if (all.isEmpty) return;
+        final h = all[random.nextInt(all.length)];
+        _add(
+          _Message.reply(
+            l.bareHadithHere,
+            extra: HadithCard(h.id, size: 11.5),
+            actions: [
+              _Action(l.bareHadithExplain, () {
+                context.push(
+                  '/explain/hadith?src=${Uri.encodeComponent(h.sources.join('، '))}&text=${Uri.encodeComponent(h.text)}',
+                );
+              }),
+              _Action(l.bareAnother, () => _send(text)),
+              _Action(l.bareHadithTopic, () => _prefill(l.bareHadithTopicStart)),
+            ],
+          ),
+        );
+      case RafiqBare.prayer:
+        final howto = await ref.read(_howtoProvider.future);
+        if (!mounted) return;
+        _add(
+          _Message.reply(
+            l.barePrayerAsk,
+            actions: [
+              _Action(l.barePrayerTimes, () => context.go('/worship')),
+              _Action(l.barePrayerUnderstand, () => context.push('/prayer/understand')),
+              for (final e in some([
+                for (final e in howto)
+                  if ((e['title'] as String).contains('صل')) e,
+              ], 3))
+                _Action(e['title'] as String, () => _send(l.sugHowto(e['title'] as String))),
+              _Action(l.fiqhPrayer, () => _prefill(l.fiqhAbout(l.fiqhPrayer))),
+            ],
+          ),
+        );
+      case RafiqBare.adhkar:
+        _add(
+          _Message.reply(
+            l.bareAdhkarAsk,
+            actions: [
+              _Action(l.adhkarMorning, () => context.push('/adhkar/morning')),
+              _Action(l.adhkarEvening, () => context.push('/adhkar/evening')),
+              _Action(l.bareAdhkarSleep, () => context.push('/adhkar/sleep')),
+              _Action(l.bareAdhkarPrayer, () => context.push('/adhkar/prayer')),
+              _Action(l.bareAdhkarTasbih, () => context.push('/tasbih')),
+              _Action(l.bareAll, () => context.push('/adhkar')),
+            ],
+          ),
+        );
+      case RafiqBare.name:
+        final names = ref.read(contentProvider).names.skip(1).take(99).toList();
+        _add(
+          _Message.reply(
+            l.bareNameAsk,
+            actions: [
+              for (final n in some(names, 5))
+                _Action(n['name'] as String, () => _send(l.sugName2(n['name'] as String))),
+              _Action(l.bareAll, () => context.push('/names')),
+            ],
+          ),
+        );
+    }
+  }
+
+  Future<bool> _shareAnswer(String text) async {
+    final rest = rafiqShareAsk(text);
+    if (rest == null) return false;
+    final l = context.l;
+    final raw = jsonDecode(await ref.read(assetBundleProvider).loadString('assets/content/topics.json')) as Json;
+    if (!mounted) return false;
+    final subjects = (raw['subjects'] as List).cast<Json>();
+    Json? subject;
+    for (final w in rest) {
+      subject = subjects.where((s) {
+        final keys = [s['title'] as String, ...(s['keys'] as List).cast<String>()].map(normalizeArabic);
+        return keys.any((k) => k == w || k == 'ال$w' || 'ال$k' == w || (k.length > 3 && w.contains(k)));
+      }).firstOrNull;
+      if (subject != null) break;
+    }
+    if (subject == null) {
+      const picks = [
+        'الرزق',
+        'السعي والعمل',
+        'النعم',
+        'الصبر',
+        'الأمل وعدم اليأس',
+        'التوكل',
+        'الشكر',
+        'الرحمة',
+        'التوبة',
+        'بر الوالدين',
+        'الجنة',
+        'الصحبة',
+      ];
+      _add(
+        _Message.reply(
+          l.rafiqAskShareTopic,
+          actions: [
+            for (final t in picks)
+              if (subjects.any((s) => s['title'] == t)) _Action(t, () => _send(l.shareVerseAbout(t))),
+          ],
+        ),
+      );
+      return true;
+    }
+    final verses = (subject['verses'] as List).cast<Json>();
+    final start = DateTime.now().millisecondsSinceEpoch ~/ 1000 % verses.length;
+    final picked = [for (var i = 0; i < min(3, verses.length); i++) verses[(start + i) % verses.length]];
+    final quran = ref.read(contentProvider).quran;
+    _add(
+      _Message.reply(
+        l.rafiqShareFound(subject['title'] as String),
+        extra: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final v in picked) ...[
+              AyahCard(surah: v['s'] as int, ayah: v['a'] as int, to: v['b'] as int?, size: 12),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Pill(
+                  l.shareVerse,
+                  icon: Ic.share2,
+                  size: 9,
+                  onTap: () => shareStory(
+                    context,
+                    text: forSystemFont(
+                      [
+                        for (var a = v['a'] as int; a <= (v['b'] as int? ?? v['a'] as int); a++)
+                          quran.ayah(v['s'] as int, a),
+                      ].join(' '),
+                    ),
+                    reference: context.ayahLabel(v['s'] as int, v['a'] as int),
+                  ),
+                ),
+              ),
+              SizedBox(height: 6.u),
+            ],
+          ],
+        ),
+        actions: [_Action(l.shareMore, () => _send(l.shareVerseAbout(subject!['title'] as String)))],
+      ),
+    );
+    return true;
+  }
+
   /// A companion named in the question ("احكيلي عن بلال", "مين أبو هريرة")
   /// is answered from the companions' stories: who they were, the first
   /// stations, and the whole story to hear.
@@ -1197,7 +1561,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               ],
             ),
           ),
-          actions: [_Action(context.l.sahabaListen, () => _visit('/sahaba/${c['key']}'))],
+          actions: [_Action(context.l.storyOpen, () => _visit('/sahaba/${c['key']}'))],
         ),
       );
       return true;
@@ -1649,14 +2013,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final suggestions = [
-      context.l.sugToday,
-      context.l.sugWhere,
-      context.l.sugName,
-      context.l.sugOpenYasin,
-      context.l.sugWeek,
-      context.l.sugTest,
-    ];
+    final pool = ref.watch(_suggestionsProvider).valueOrNull ?? const <String>[];
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -1726,18 +2083,26 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 ],
               ),
             ),
-            SizedBox(
-              height: 26.u,
-              child: HorizontalRail(
-                padding: EdgeInsets.symmetric(horizontal: 11.u),
-                children: [
-                  for (final s in suggestions)
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(end: 4.u),
-                      child: Pill(s, onTap: () => _send(s)),
-                    ),
-                ],
-              ),
+            ValueListenableBuilder(
+              valueListenable: _input,
+              builder: (context, value, _) {
+                final typed = value.text.trim();
+                final chips = typed.isEmpty ? _starters(context, pool) : _completions(typed, pool);
+                if (chips.isEmpty) return const SizedBox.shrink();
+                return SizedBox(
+                  height: 26.u,
+                  child: HorizontalRail(
+                    padding: EdgeInsets.symmetric(horizontal: 11.u),
+                    children: [
+                      for (final (label, onTap) in chips)
+                        Padding(
+                          padding: EdgeInsetsDirectional.only(end: 4.u),
+                          child: Pill(label, onTap: onTap),
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(11.u, 4.u, 11.u, 8.u),
@@ -1769,6 +2134,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       controller: _input,
                       textInputAction: TextInputAction.send,
                       onSubmitted: _send,
+                      focusNode: _focus,
                       decoration: InputDecoration(hintText: _listening ? context.l.sayRafiq : context.l.typeOrSpeak),
                     ),
                   ),
@@ -2035,6 +2401,56 @@ class _DhikrCard extends StatelessWidget {
 final _mentionsProvider = FutureProvider<Map<String, Json>>((ref) async {
   final raw = await ref.read(assetBundleProvider).loadString('assets/content/quran_mentions.json');
   return (jsonDecode(raw) as Map<String, dynamic>).cast<String, Json>();
+});
+
+/// Every prompt Rafiq is sure to answer from the app's own content, kept only
+/// when the handler that answers it recognises it. Typing filters it into
+/// suggestions for finishing the question.
+final _suggestionsProvider = FutureProvider<List<String>>((ref) async {
+  final l = lookupAppLocalizations(const Locale('ar'));
+  final content = ref.read(contentProvider);
+  final stories = await ref.read(sahabaProvider.future);
+  final howto = await ref.read(_howtoProvider.future);
+  final guide = await ref.read(guideProvider.future);
+  String short(Json c) => ((c['aka'] as List?)?.cast<String>().firstOrNull ?? c['name'] as String);
+  List<String> storiesOf(Set<String> groups) => [
+    for (final c in stories)
+      if (groups.contains(c['group'] ?? 'sahaba')) l.sugStory(short(c)),
+  ];
+  final howtoPrompts = [
+    for (final e in howto)
+      for (final p in [l.sugHowto(e['title'] as String)])
+        if (rafiqHowto(p, howto)?['key'] == e['key']) p,
+  ];
+  final screens = [
+    for (final e in guide.entries)
+      if (!e.route.startsWith('/admin') && guide.named(l.sugOpen(e.title))?.route == e.route) l.sugOpen(e.title),
+  ];
+  final surahs = [
+    for (final n in const [18, 36, 67, 55, 12, 19, 2, 1, 112, 56, 32, 76]) l.sugSurah(content.quran.surah(n).name),
+  ];
+  final names = [for (final n in content.names.skip(1).take(99)) l.sugName2(n['name'] as String)];
+  final topicsRaw = jsonDecode(await ref.read(assetBundleProvider).loadString('assets/content/topics.json')) as Json;
+  final topics = [for (final t in (topicsRaw['subjects'] as List).cast<Json>()) t['title'] as String];
+  return [
+    storiesOf({'prophets', 'quran'}),
+    storiesOf({'sahaba', 'family'}),
+    howtoPrompts,
+    [l.sugQiyam10, l.sugQiyam100, l.sugQiyam1000, l.sugWitr],
+    [
+      for (final p in [l.bareKindProphets, l.bareKindCompanions, l.bareKindBattles, l.bareKindWomen])
+        if (rafiqBareTopic(p) != null) p,
+    ],
+    screens,
+    storiesOf({'women'}),
+    surahs,
+    [l.sugToday, l.sugWeek, l.sugMorning, l.sugNight],
+    names,
+    [for (final t in topics) l.ayahAbout(t)],
+    [
+      for (final w in const ['الصبر', 'الجنة', 'الرحمة', 'الصلاة', 'الدنيا', 'النور']) l.countOf(w),
+    ],
+  ].expand((p) => p).toSet().toList();
 });
 
 final _howtoProvider = FutureProvider<List<Json>>((ref) async {

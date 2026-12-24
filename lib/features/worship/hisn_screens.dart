@@ -15,9 +15,7 @@ class HisnItem {
     text: json['text'] as String?,
     count: json['count'] as int,
     source: json['src'] as String,
-    verses: [
-      for (final r in (json['q'] as List?) ?? const []) ((r as List)[0] as int, r[1] as int, r[2] as int),
-    ],
+    verses: [for (final r in (json['q'] as List?) ?? const []) ((r as List)[0] as int, r[1] as int, r[2] as int)],
   );
 
   final String? text;
@@ -68,7 +66,10 @@ class _HisnScreenState extends ConsumerState<HisnScreen> {
         Muted(context.l.hisnIntro, center: true),
         TextField(
           onChanged: (v) => setState(() => _filter = v),
-          decoration: InputDecoration(hintText: context.l.hisnSearchHint, prefixIcon: Icon(Ic.search, size: 14.u)),
+          decoration: InputDecoration(
+            hintText: context.l.hisnSearchHint,
+            prefixIcon: Icon(Ic.search, size: 14.u),
+          ),
         ),
         if (words.isEmpty)
           Wrap(
@@ -113,13 +114,13 @@ class HisnChapterScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final chapters = ref.watch(hisnProvider).valueOrNull;
     if (chapters == null || index < 0 || index >= chapters.length) {
-      return AppScreen(title: context.l.hisnTitle, children: const [Center(child: CircularProgressIndicator())]);
+      return AppScreen(
+        title: context.l.hisnTitle,
+        children: const [Center(child: CircularProgressIndicator())],
+      );
     }
     final chapter = chapters[index];
-    return AppScreen(
-      title: chapter.title,
-      children: [for (final item in chapter.items) _HisnCard(item)],
-    );
+    return AppScreen(title: chapter.title, children: [for (final item in chapter.items) _HisnCard(item)]);
   }
 }
 

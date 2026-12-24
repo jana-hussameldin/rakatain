@@ -306,7 +306,11 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
             tone: ButtonTone.outline,
             onTap: () => ref
                 .read(externalServiceProvider)
-                .share(widget.quran ? '${forSystemFont(widget.text)}\n﴿${widget.reference}﴾' : '«${widget.text}»\n(${widget.reference})'),
+                .share(
+                  widget.quran
+                      ? '${forSystemFont(widget.text)}\n﴿${widget.reference}﴾'
+                      : '«${widget.text}»\n(${widget.reference})',
+                ),
           ),
         ],
       ),

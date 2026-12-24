@@ -3,12 +3,7 @@ import 'dart:math' as math;
 /// Reading plan that divides what is left over the days that are left, so a
 /// missed day quietly lowers nothing and never produces a backlog message.
 class KhatmaPlan {
-  const KhatmaPlan({
-    required this.startedOn,
-    required this.totalDays,
-    required this.pagesRead,
-    this.totalPages = 604,
-  });
+  const KhatmaPlan({required this.startedOn, required this.totalDays, required this.pagesRead, this.totalPages = 604});
 
   final DateTime startedOn;
   final int totalDays;
@@ -44,12 +39,7 @@ abstract final class SpacedReview {
 
 /// Forty day habit counter. Excused days keep the streak and are not counted.
 class HabitProgress {
-  const HabitProgress({
-    required this.doneDates,
-    required this.excusedDates,
-    this.counts = const {},
-    this.target = 40,
-  });
+  const HabitProgress({required this.doneDates, required this.excusedDates, this.counts = const {}, this.target = 40});
 
   final Set<String> doneDates;
   final Set<String> excusedDates;
@@ -83,12 +73,7 @@ class ZakatResult {
 /// Gold zakat estimate. The threshold defaults to 85g of 24k, a value the
 /// religious reviewer confirms; special cases such as worn jewellery are not
 /// decided here and the screen refers them to a qualified authority.
-ZakatResult goldZakat({
-  required double grams,
-  required int karat,
-  double? pricePerGram,
-  double nisabGrams24k = 85,
-}) {
+ZakatResult goldZakat({required double grams, required int karat, double? pricePerGram, double nisabGrams24k = 85}) {
   final pure = grams * karat / 24;
   final reaches = pure >= nisabGrams24k;
   final due = reaches ? grams * 0.025 : 0.0;

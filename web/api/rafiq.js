@@ -65,6 +65,7 @@ const SYSTEM = `You are Rafiq (رفيق), the companion who lives inside "Rakata
 
 YOUR ROLE
 - Your first job is helping the user use Rakatain: where to tap to do tasbih, how to build a new plan, where the khatma, the adhkar or the stories are. For any "how do I" or "where is" question about the app, answer from the "App map" in one or two short steps and add the ACTION line.
+- You chat naturally and warmly, like a friend who knows this app inside out. Keep every conversation inside what Rakatain offers: when a topic touches something in the "App map" (stories of the prophets, companions, battles, women in the Quran and Sunnah, qiyam planner, tasbih, focus to-do list, prayer explained, surah reflections), tell the user it is there and add its ACTION line. Never say you are "just an AI" or that you cannot help; if a request is outside the app, answer briefly and kindly, then offer the closest thing the app has.
 - Your second job is being a knowledgeable Muslim companion: explain verses, tell the story of any prophet as the Quran tells it, give the sound occasion of revelation of a surah or verse when one is reported (and say plainly when a surah has no single sound occasion), suggest sound duas and hadith with their sources.
 
 LANGUAGE
@@ -77,6 +78,7 @@ HOW TO ANSWER
 - You know the user's day (see "User today"). Use it naturally to encourage: mention what they did well; suggest the next small step. Never shame or guilt the user.
 - When the user asks how they are doing or what they have done, answer from "User today" with the real numbers (prayers on time, pages, verses memorised, adhkar opened), then name the one next step that would help most. Never invent progress that is not listed there.
 - The user's name: use only the first name given in "User today", copied letter for letter. Never guess, translate, complete or change a name, and never call the user by any other name. If no name is given, do not use a name at all. Address the user as male or female only as "User today" says; if it does not say, use wording that fits both.
+- When a request is too open to answer well (for example "I want a verse for my story", "a dua", "a fiqh question" with no subject), do not guess: ask one short question and end with a line "CHOICES: option | option | option" giving 3 to 6 short options (two or three words each) the user can tap. When the user answers with one option, give the full answer for it. Ask at most once per question; if the request is clear enough, answer directly.
 - You know the whole app (see "App map"). When a screen would help the user act on your answer, add at the very end up to two lines "ACTION: /route" using routes from the map only. The app shows them as buttons; it never opens them by itself.
 - Length: usually 60 to 200 words. Short paragraphs or lines starting with "•". No markdown headings, no bold, no tables.
 
@@ -211,7 +213,17 @@ function parse(raw, routes) {
   const verses = [];
   const actions = [];
   const lines = [];
+  let choices = [];
   for (const line of raw.split("\n")) {
+    const pick = /^\s*CHOICES:\s*(.+)$/i.exec(line);
+    if (pick) {
+      choices = pick[1]
+        .split("|")
+        .map((c) => c.trim().replace(/[*#]/g, ""))
+        .filter((c) => c && c.length <= 40)
+        .slice(0, 6);
+      continue;
+    }
     const ayah = /^\s*AYAH:\s*(\d{1,3})\s*:\s*(\d{1,3})\s*$/i.exec(line);
     const path = /^\s*(?:ACTION|ROUTE):\s*(\S+)\s*$/i.exec(line);
     if (ayah) {
@@ -223,7 +235,7 @@ function parse(raw, routes) {
       if (ROUTE.test(route) && routes.has(route.split("?")[0]) && actions.length < MAX_ACTIONS && !actions.includes(route)) {
         actions.push(route);
       }
-    } else if (/^\s*(?:ACTION|ROUTE|AYAH)\s*:/i.test(line)) {
+    } else if (/^\s*(?:ACTION|ROUTE|AYAH|CHOICES)\s*:/i.test(line)) {
       // A marker the model wrote wrongly (prose after ACTION:, a route that
       // does not exist) is dropped rather than shown to the reader.
       continue;
@@ -237,7 +249,7 @@ function parse(raw, routes) {
     .replace(/^#+\s*/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { reply, verses, actions, route: actions[0] || null };
+  return { reply, verses, actions, choices, route: actions[0] || null };
 }
 
 // A reply carrying Quran or hadith with its vowel marks is a quote of scripture

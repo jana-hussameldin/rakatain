@@ -77,7 +77,10 @@ class TopicFinder {
   ({List<TopicBook> books, List<TopicHadith> hadith}) find(String word, {int limit = 4}) {
     final stem = _bare(normalizeArabic(word));
     if (stem.length < 3) return (books: const [], hadith: const []);
-    final books = [for (final b in _books) if (_hasWord(normalizeArabic(b.title), stem)) b];
+    final books = [
+      for (final b in _books)
+        if (_hasWord(normalizeArabic(b.title), stem)) b,
+    ];
     final inBook = {for (final b in books) b.title};
     final ranked = [
       ..._short.where((h) => inBook.contains(h.book)),
@@ -85,9 +88,7 @@ class TopicFinder {
     ];
     return (
       books: books,
-      hadith: [
-        for (final h in ranked.take(limit)) TopicHadith(text: h.text, source: h.source, route: h.route),
-      ],
+      hadith: [for (final h in ranked.take(limit)) TopicHadith(text: h.text, source: h.source, route: h.route)],
     );
   }
 }

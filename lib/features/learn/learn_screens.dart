@@ -4,6 +4,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/learn/day_facts.dart';
 
 final _tajweedDoneProvider = storeQuery((s, _) => s.jsonSetting('tajweed_done'));
 
@@ -63,23 +64,22 @@ class _TajweedLessonScreenState extends ConsumerState<TajweedLessonScreen> {
       return AppScreen(
         title: context.l.practiceOf(lesson['title'] as String),
         rafiq: false,
-        footer:
-            answered
-                ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppButton(
-                      context.l.reciteItVoice,
-                      icon: Ic.mic,
-                      tone: ButtonTone.soft,
-                      onTap: () => context.push('/test/recite?surah=${lesson['s']}&ayah=${lesson['a']}'),
-                    ),
-                    SizedBox(height: 4.u),
-                    AppButton(context.l.finish, onTap: () => _finish(lesson)),
-                  ],
-                )
-                : null,
+        footer: answered
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppButton(
+                    context.l.reciteItVoice,
+                    icon: Ic.mic,
+                    tone: ButtonTone.soft,
+                    onTap: () => context.push('/test/recite?surah=${lesson['s']}&ayah=${lesson['a']}'),
+                  ),
+                  SizedBox(height: 4.u),
+                  AppButton(context.l.finish, onTap: () => _finish(lesson)),
+                ],
+              )
+            : null,
         children: [
           Heading(quiz['q'] as String, size: 13),
           AyahCard(surah: lesson['s'] as int, ayah: lesson['a'] as int, size: 14),
@@ -88,8 +88,7 @@ class _TajweedLessonScreenState extends ConsumerState<TajweedLessonScreen> {
               options[i],
               selected: answered && i == quiz['answer'],
               onTap: answered ? null : () => setState(() => _picked = i),
-              trailing:
-                  answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
+              trailing: answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
             ),
           if (answered)
             Reveal(
@@ -192,7 +191,10 @@ class FiqhLessonScreen extends ConsumerWidget {
             children: [
               Heading(l['listTitle'] as String),
               for (final item in (l['list'] as List).cast<String>())
-                Padding(padding: EdgeInsets.only(top: 2.u), child: Body(item, size: 10)),
+                Padding(
+                  padding: EdgeInsets.only(top: 2.u),
+                  child: Body(item, size: 10),
+                ),
             ],
           ),
         ),
@@ -214,6 +216,7 @@ class NamesScreen extends ConsumerWidget {
       children: [
         const HadithCard('names', size: 11.5),
         Muted(context.l.namesListNote, size: 9.2, center: true),
+        const DayFactCard(DayFactKind.names),
         AppCard(
           onTap: () => context.push('/names/$today'),
           child: Row(
@@ -267,14 +270,13 @@ class NameScreen extends ConsumerWidget {
     final hadith = n['hadith'] as String?;
     return AppScreen(
       title: n['name'] as String,
-      footer:
-          index < names.length - 1
-              ? AppButton(
-                context.l.nextName,
-                tone: ButtonTone.soft,
-                onTap: () => context.pushReplacement('/names/${index + 1}'),
-              )
-              : null,
+      footer: index < names.length - 1
+          ? AppButton(
+              context.l.nextName,
+              tone: ButtonTone.soft,
+              onTap: () => context.pushReplacement('/names/${index + 1}'),
+            )
+          : null,
       children: [
         AppCard(
           child: Column(

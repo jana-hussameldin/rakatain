@@ -137,70 +137,69 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
       duration: Motion.medium,
       switchInCurve: Motion.swapIn,
       switchOutCurve: Motion.swapOut,
-      child:
-          sentTo == null
-              ? Column(
-                key: const ValueKey('email'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _email,
-                    enabled: !widget.lockEmail && !_busy,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    autocorrect: false,
-                    textDirection: TextDirection.ltr,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
-                    decoration: const InputDecoration(hintText: 'name@example.com'),
-                  ),
-                  SizedBox(height: 8.u),
-                  AppButton(context.l.sendCode, busy: _busy, onTap: _send),
-                ],
-              )
-              : Column(
-                key: const ValueKey('code'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Body(context.l.codeSentTo, size: 11),
-                  Text(
-                    sentTo,
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
-                  ),
-                  Muted(context.l.codeSpamHint, size: 10),
-                  SizedBox(height: 6.u),
-                  TextField(
-                    controller: _code,
-                    focusNode: _codeFocus,
-                    autofocus: true,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    autofillHints: const [AutofillHints.oneTimeCode],
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(_codeLength),
-                    ],
-                    textAlign: TextAlign.center,
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 18.u, letterSpacing: 6.u, fontWeight: FontWeight.w600),
-                    onChanged: (v) {
-                      if (v.length == _codeLength) _verify();
-                    },
-                    decoration: InputDecoration(hintText: context.l.codeHint, hintTextDirection: TextDirection.rtl),
-                  ),
-                  SizedBox(height: 8.u),
-                  AppButton(context.l.confirm, busy: _busy, onTap: _verify),
-                  AppButton(
-                    _wait > 0 ? context.l.codeResendIn(_wait) : context.l.codeResend,
-                    tone: ButtonTone.text,
-                    onTap: _wait > 0 || _busy ? null : _send,
-                  ),
-                  if (!widget.lockEmail)
-                    AppButton(context.l.changeEmail, tone: ButtonTone.text, onTap: _busy ? null : _changeEmail),
-                ],
-              ),
+      child: sentTo == null
+          ? Column(
+              key: const ValueKey('email'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _email,
+                  enabled: !widget.lockEmail && !_busy,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  textDirection: TextDirection.ltr,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(),
+                  decoration: const InputDecoration(hintText: 'name@example.com'),
+                ),
+                SizedBox(height: 8.u),
+                AppButton(context.l.sendCode, busy: _busy, onTap: _send),
+              ],
+            )
+          : Column(
+              key: const ValueKey('code'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Body(context.l.codeSentTo, size: 11),
+                Text(
+                  sentTo,
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                ),
+                Muted(context.l.codeSpamHint, size: 10),
+                SizedBox(height: 6.u),
+                TextField(
+                  controller: _code,
+                  focusNode: _codeFocus,
+                  autofocus: true,
+                  enabled: !_busy,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(_codeLength),
+                  ],
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontSize: 18.u, letterSpacing: 6.u, fontWeight: FontWeight.w600),
+                  onChanged: (v) {
+                    if (v.length == _codeLength) _verify();
+                  },
+                  decoration: InputDecoration(hintText: context.l.codeHint, hintTextDirection: TextDirection.rtl),
+                ),
+                SizedBox(height: 8.u),
+                AppButton(context.l.confirm, busy: _busy, onTap: _verify),
+                AppButton(
+                  _wait > 0 ? context.l.codeResendIn(_wait) : context.l.codeResend,
+                  tone: ButtonTone.text,
+                  onTap: _wait > 0 || _busy ? null : _send,
+                ),
+                if (!widget.lockEmail)
+                  AppButton(context.l.changeEmail, tone: ButtonTone.text, onTap: _busy ? null : _changeEmail),
+              ],
+            ),
     );
   }
 }

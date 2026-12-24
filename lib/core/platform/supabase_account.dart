@@ -93,7 +93,6 @@ class SupabaseAccountService implements AccountService {
     return service;
   }
 
-
   SupabaseClient get _client => Supabase.instance.client;
 
   @override

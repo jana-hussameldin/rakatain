@@ -38,13 +38,10 @@ abstract final class AppTheme {
     required Color outline,
     required double fontScale,
   }) {
-    final colors = ColorScheme.fromSeed(seedColor: AppColors.pine, brightness: brightness).copyWith(
-      primary: AppColors.pine,
-      secondary: AppColors.amber,
-      surface: surface,
-      onSurface: ink,
-      outline: outline,
-    );
+    final colors = ColorScheme.fromSeed(
+      seedColor: AppColors.pine,
+      brightness: brightness,
+    ).copyWith(primary: AppColors.pine, secondary: AppColors.amber, surface: surface, onSurface: ink, outline: outline);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -96,25 +93,21 @@ class _CalmPageTransitions extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     // Fade-through: the page underneath clears out first and the new one
     // settles in after it, so two pages never show through each other.
     final enter = CurvedAnimation(parent: animation, curve: Motion.swapIn, reverseCurve: Motion.swapOut);
-    final leave = CurvedAnimation(parent: secondaryAnimation, curve: const Interval(0, 0.45, curve: Curves.easeOutCubic));
+    final leave = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: const Interval(0, 0.45, curve: Curves.easeOutCubic),
+    );
     return FadeTransition(
       opacity: enter,
       child: ScaleTransition(
         scale: Tween(begin: 0.985, end: 1.0).animate(curved),
         child: SlideTransition(
           position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
-          child: FadeTransition(
-            opacity: Tween(begin: 1.0, end: 0.0).animate(leave),
-            child: child,
-          ),
+          child: FadeTransition(opacity: Tween(begin: 1.0, end: 0.0).animate(leave), child: child),
         ),
       ),
     );

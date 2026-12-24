@@ -17,17 +17,14 @@ final sahabaProvider = FutureProvider<List<Json>>(
       (jsonDecode(await ref.read(assetBundleProvider).loadString('assets/content/sahaba.json')) as List).cast<Json>(),
 );
 
-/// About half a minute a station at the reading pace used.
-String _length(BuildContext context, Json c) {
+/// Reading time at about 150 words a minute.
+int _minutes(Json c) {
   final words = [
-    for (final s in (c['stations'] as List).cast<Json>()) (s['text'] as String).split(' ').length,
-  ].fold(0, (a, b) => a + b);
-  final seconds = (words / 2.1).round();
-  return '${toArabicDigits(seconds ~/ 60)}:${toArabicDigits((seconds % 60).toString().padLeft(2, '0'))}';
+    c['about'] as String? ?? '',
+    for (final s in (c['stations'] as List).cast<Json>()) s['text'] as String,
+  ].fold(0, (a, t) => a + t.split(' ').length);
+  return math.max(1, (words / 150).ceil());
 }
-
-/// What the voice reads: the honorific in words, since a voice skips the sign.
-String spoken(String text) => text.replaceAll('ﷺ', 'صلى الله عليه وسلم');
 
 /// "Who was she" or "who was he", or a plain heading for stories that are
 /// about more than one person.
@@ -47,7 +44,7 @@ class SahabaScreen extends ConsumerStatefulWidget {
 }
 
 class _SahabaScreenState extends ConsumerState<SahabaScreen> {
-  static const _groups = ['sahaba', 'women', 'quran'];
+  static const _groups = ['sahaba', 'family', 'women', 'quran', 'prophets', 'figures', 'battles'];
   late int _group = math.max(0, _groups.indexOf(widget.group));
 
   @override
@@ -62,25 +59,43 @@ class _SahabaScreenState extends ConsumerState<SahabaScreen> {
     return AppScreen(
       title: l.sahabaTitle,
       children: [
-        Segmented(
-          items: [l.groupSahaba, l.groupWomen, l.groupQuranWomen],
-          selected: _group,
-          onChanged: (v) => setState(() => _group = v),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, name) in [
+                l.groupSahaba,
+                l.groupFamily,
+                l.groupWomen,
+                l.groupQuranWomen,
+                l.groupProphets,
+                l.groupFigures,
+                l.groupBattles,
+              ].indexed) ...[
+                Pill(name, selected: _group == i, onTap: () => setState(() => _group = i)),
+                SizedBox(width: 5.u),
+              ],
+            ],
+          ),
         ),
         Muted(switch (_group) {
-          1 => l.groupWomenIntro,
-          2 => l.groupQuranWomenIntro,
+          1 => l.groupFamilyIntro,
+          2 => l.groupWomenIntro,
+          3 => l.groupQuranWomenIntro,
+          4 => l.groupProphetsIntro,
           _ => l.sahabaIntro,
         }, size: 9.8),
-        for (final c in shown) _CompanionCard(c),
+        for (final c in shown) StoryCoverCard(c),
         Muted(l.noDepiction, center: true, size: 8.8),
       ],
     );
   }
 }
 
-class _CompanionCard extends StatelessWidget {
-  const _CompanionCard(this.c);
+/// A story's cover: its painted scene, name, one line, reading time and
+/// chapters.
+class StoryCoverCard extends StatelessWidget {
+  const StoryCoverCard(this.c, {super.key});
 
   final Json c;
 
@@ -138,15 +153,15 @@ class _CompanionCard extends StatelessWidget {
                     SizedBox(height: 6.u),
                     Row(
                       children: [
-                        _Chip(_length(context, c)),
+                        _Chip(l.readMinutes(toArabicDigits(_minutes(c)))),
                         SizedBox(width: 4.u),
                         _Chip(
                           counted(
                             stations,
-                            one: l.stationOne,
-                            two: l.stationTwo,
-                            few: l.stationFew,
-                            many: l.stationMany,
+                            one: l.chapterOne,
+                            two: l.chapterTwo,
+                            few: l.chapterFew,
+                            many: l.chapterMany,
                           ),
                         ),
                         const Spacer(),
@@ -159,10 +174,10 @@ class _CompanionCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Ic.play, size: 10.u, color: const Color(0xFF2A1F0A)),
+                              Icon(Ic.bookOpen, size: 10.u, color: const Color(0xFF2A1F0A)),
                               SizedBox(width: 3.u),
                               Text(
-                                l.sahabaListen,
+                                l.storyOpen,
                                 style: TextStyle(
                                   fontSize: 9.u,
                                   fontWeight: FontWeight.w700,
@@ -204,164 +219,223 @@ class _Chip extends StatelessWidget {
   );
 }
 
-/// One companion's story: the stations read aloud in turn, the one being read
-/// lit, and the source of each under it.
-class CompanionStoryScreen extends ConsumerStatefulWidget {
+/// Stories opened this session, so a rebuild does not record a visit twice.
+final _opened = <String>{};
+
+/// One story told in chapters, in the order things happened: who they were,
+/// then each chapter with its source, then the lesson.
+class CompanionStoryScreen extends ConsumerWidget {
   const CompanionStoryScreen({required this.id, super.key});
 
   final String id;
 
   @override
-  ConsumerState<CompanionStoryScreen> createState() => _CompanionStoryScreenState();
-}
-
-class _CompanionStoryScreenState extends ConsumerState<CompanionStoryScreen> {
-  int _at = 0;
-  bool _playing = false;
-
-  /// Bumped on every stop, so a reading already under way knows to end.
-  int _run = 0;
-
-  @override
-  void dispose() {
-    _run++;
-    unawaited(ref.read(voiceServiceProvider).stop());
-    super.dispose();
-  }
-
-  Future<void> _play(List<Json> stations, {int? from}) async {
-    // Nothing is awaited before the first sentence is spoken: the iPhone's
-    // browser only lets speech start straight from the tap.
-    final run = ++_run;
-    final voice = ref.read(voiceServiceProvider);
-    setState(() {
-      _playing = true;
-      if (from != null) _at = from;
-    });
-    for (var i = _at; i < stations.length; i++) {
-      if (!mounted || run != _run) return;
-      setState(() => _at = i);
-      final s = stations[i];
-      await voice.speak(spoken('${s['t']}. ${s['text']}'));
-      if (!mounted || run != _run) return;
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-    }
-    if (!mounted || run != _run) return;
-    setState(() => _playing = false);
-    await ref.read(storeProvider).logEvent('sahaba_heard', ref: widget.id);
-  }
-
-  Future<void> _pause() async {
-    _run++;
-    await ref.read(voiceServiceProvider).stop();
-    if (mounted) setState(() => _playing = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final list = ref.watch(sahabaProvider).valueOrNull;
-    final c = list?.where((e) => e['key'] == widget.id).firstOrNull;
+    final c = list?.where((e) => e['key'] == id).firstOrNull;
     if (c == null) {
       return AppScreen(
         title: l.sahabaTitle,
         children: [if (list == null) const VerseLoader() else EmptyNote(l.sahabaMissing, icon: Ic.bookOpen)],
       );
     }
-    // Who they were comes first, read aloud like the stations after it.
-    final stations = [
-      if (c['about'] case final String about) {'t': whoTitle(context, c), 'text': about, 'src': c['aboutSrc'] ?? ''},
-      ...(c['stations'] as List).cast<Json>(),
+    final chapters = (c['stations'] as List).cast<Json>();
+    final siblings = [
+      for (final e in list!)
+        if ((e['group'] ?? 'sahaba') == (c['group'] ?? 'sahaba')) e,
     ];
+    final next = siblings.indexWhere((e) => e['key'] == id) + 1;
+    if (_opened.add(id)) unawaited(ref.read(storeProvider).logEvent('sahaba_heard', ref: id));
     return AppScreen(
       title: c['name'] as String,
-      footer: AppButton(
-        _playing ? l.sahabaPause : (_at == 0 ? l.sahabaListen : l.sahabaResume),
-        icon: _playing ? Ic.pause : Ic.play,
-        onTap: () => _playing ? _pause() : _play(stations),
-      ),
+      footer: next < siblings.length
+          ? AppButton(
+              l.storyNext(siblings[next]['name'] as String),
+              tone: ButtonTone.soft,
+              onTap: () => context.pushReplacement('/sahaba/${siblings[next]['key']}'),
+            )
+          : null,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(16.u),
+          borderRadius: BorderRadius.circular(18.u),
           child: SizedBox(
-            height: 120.u,
-            child: SceneArt(c['scene'] as String, glow: _playing),
-          ),
-        ),
-        Text(
-          c['line'] as String,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 10.5.u, height: 1.7),
-        ),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4.u),
-          child: LinearProgressIndicator(
-            value: (_at + (_playing ? 0.5 : 0)) / stations.length,
-            minHeight: 4.u,
-            backgroundColor: context.tone.line,
-            color: context.tone.pine,
-          ),
-        ),
-        for (final (i, s) in stations.indexed)
-          AppCard(
-            onTap: () => _play(stations, from: i),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            height: 170.u,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 20.u,
-                      height: 20.u,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i == _at && _playing ? context.tone.pine : context.tone.line,
-                      ),
-                      child: Text(
-                        toArabicDigits(i + 1),
+                SceneArt(c['scene'] as String, glow: true),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00000000), Color(0xD90B1424)],
+                      stops: [0.3, 1],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.all(12.u),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        c['name'] as String,
                         style: TextStyle(
-                          fontSize: 8.5.u,
+                          fontFamily: AppFonts.naskh,
+                          fontSize: 20.u,
                           fontWeight: FontWeight.w700,
-                          color: i == _at && _playing ? const Color(0xFFFFFFFF) : context.tone.ink,
+                          color: const Color(0xFFFFF7E8),
                         ),
                       ),
-                    ),
-                    SizedBox(width: 6.u),
-                    Expanded(child: Heading(s['t'] as String, size: 10.5)),
-                    if (i == _at && _playing) Icon(Ic.volume2, size: 12.u, color: context.tone.pine),
-                  ],
-                ),
-                SizedBox(height: 5.u),
-                Text(s['text'] as String, style: TextStyle(fontSize: 10.u, height: 1.8)),
-                if (s['ayah'] case [final int surah, final int from, final int to]) ...[
-                  SizedBox(height: 6.u),
-                  Pressable(
-                    onTap: () async {
-                      await _pause();
-                      if (!context.mounted) return;
-                      await ref.read(quranAudioProvider).playRange(context, surah, from, to);
-                    },
-                    child: AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 12),
+                      if ((c['honor'] as String? ?? '').isNotEmpty)
+                        Text(
+                          c['honor'] as String,
+                          style: TextStyle(fontSize: 9.u, color: const Color(0xCCFFF7E8)),
+                        ),
+                      SizedBox(height: 4.u),
+                      Text(
+                        c['line'] as String,
+                        style: TextStyle(fontSize: 10.u, height: 1.6, color: const Color(0xF2FFF7E8)),
+                      ),
+                      SizedBox(height: 6.u),
+                      Row(
+                        children: [
+                          _Chip(l.readMinutes(toArabicDigits(_minutes(c)))),
+                          SizedBox(width: 4.u),
+                          _Chip(
+                            counted(
+                              chapters.length,
+                              one: l.chapterOne,
+                              two: l.chapterTwo,
+                              few: l.chapterFew,
+                              many: l.chapterMany,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-                SizedBox(height: 4.u),
-                Muted(l.sahabaSource(s['src'] as String), size: 8.5),
+                ),
               ],
             ),
           ),
+        ),
+        if (c['about'] case final String about)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(whoTitle(context, c), size: 11.5),
+                SizedBox(height: 4.u),
+                Body(about, size: 10.5),
+                if (c['aboutSrc'] case final String src) ...[
+                  SizedBox(height: 4.u),
+                  Muted(l.sahabaSource(src), size: 8.5),
+                ],
+              ],
+            ),
+          ),
+        SectionLabel(l.storyChapters),
+        for (final (i, s) in chapters.indexed) _ChapterStep(number: i + 1, last: i == chapters.length - 1, chapter: s),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Heading(l.sahabaLesson, size: 10.5),
+              Heading(l.sahabaLesson, size: 11),
               SizedBox(height: 3.u),
-              Text(c['lesson'] as String, style: TextStyle(fontSize: 10.u, height: 1.7)),
+              Body(c['lesson'] as String, size: 10.5),
             ],
           ),
         ),
-        Muted(l.sahabaVoiceNote, size: 8.5, center: true),
+        if (c['verses'] case final String verses)
+          AppButton(l.storyAllVerses, tone: ButtonTone.outline, onTap: () => context.push('/stories/$verses')),
+        Muted(l.noDepiction, center: true, size: 8.5),
       ],
+    );
+  }
+}
+
+/// One chapter on the story's timeline: its number on a rail that runs down
+/// to the next, the telling beside it, the verse and the source under it.
+class _ChapterStep extends ConsumerWidget {
+  const _ChapterStep({required this.number, required this.last, required this.chapter});
+
+  final int number;
+  final bool last;
+  final Json chapter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final s = chapter;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 26.u,
+            child: Column(
+              children: [
+                Container(
+                  width: 24.u,
+                  height: 24.u,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.tone.pine,
+                    border: Border.all(color: context.tone.amber.withValues(alpha: 0.6), width: 2),
+                  ),
+                  child: Text(
+                    toArabicDigits(number),
+                    style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w700, color: const Color(0xFFFFFFFF)),
+                  ),
+                ),
+                if (!last)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: EdgeInsets.symmetric(vertical: 3.u),
+                      color: context.tone.line,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(width: 6.u),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : 6.u),
+              child: AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l.chapterN(toArabicDigits(number)),
+                      style: TextStyle(fontSize: 8.5.u, fontWeight: FontWeight.w700, color: context.tone.amber),
+                    ),
+                    SizedBox(height: 2.u),
+                    Heading(s['t'] as String, size: 11.5),
+                    SizedBox(height: 5.u),
+                    Body(s['text'] as String, size: 10.5),
+                    if (s['ayah'] case [final int surah, final int from, final int to]) ...[
+                      SizedBox(height: 7.u),
+                      Pressable(
+                        onTap: () => ref.read(quranAudioProvider).playRange(context, surah, from, to),
+                        child: AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 12),
+                      ),
+                    ],
+                    SizedBox(height: 5.u),
+                    Muted(l.sahabaSource(s['src'] as String), size: 8.5),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -547,4 +621,96 @@ class _ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScenePainter old) => old.scene != scene || old.glow != glow;
+}
+
+/// The keys of stories already opened, so the invitation goes to a new one.
+final openedStoriesProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
+  ref.watch(revisionProvider);
+  final store = ref.read(storeProvider);
+  final rows = await store.eventsRefsSince('sahaba_heard', store.now.subtract(const Duration(days: 365)));
+  return rows.toSet();
+});
+
+/// "عايز تعرف أكتر عن أبو بكر؟": one story a day the reader has not opened,
+/// drawn in an order of their own, so the invitation changes every day.
+class StoryInviteCard extends ConsumerWidget {
+  const StoryInviteCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final stories = ref.watch(sahabaProvider).valueOrNull;
+    final opened = ref.watch(openedStoriesProvider).valueOrNull;
+    if (stories == null || opened == null || stories.isEmpty) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays;
+    final fresh = [
+      for (final c in stories)
+        if (!opened.contains(c['key'])) c,
+    ];
+    final pool = fresh.isEmpty ? stories : fresh;
+    final c = pool[(day * 7919) % pool.length];
+    final invite = switch (c['group']) {
+      'battles' => l.inviteBattle(c['name'] as String),
+      'prophets' || 'figures' => l.inviteProphet(c['name'] as String),
+      _ => l.inviteKnowMore(((c['aka'] as List?)?.cast<String>().firstOrNull ?? c['name']) as String),
+    };
+    return Pressable(
+      onTap: () => context.push('/sahaba/${c['key']}'),
+      semanticLabel: invite,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14.u),
+        child: SizedBox(
+          height: 96.u,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              SceneArt(c['scene'] as String),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: AlignmentDirectional.centerEnd,
+                    end: AlignmentDirectional.centerStart,
+                    colors: [Color(0x330B1424), Color(0xE60B1424)],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12.u, vertical: 9.u),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      l.inviteToday,
+                      style: TextStyle(fontSize: 8.5.u, color: const Color(0xFFE9C46A), fontWeight: FontWeight.w700),
+                    ),
+                    SizedBox(height: 2.u),
+                    Text(
+                      invite,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppFonts.naskh,
+                        fontSize: 13.u,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFFFF7E8),
+                      ),
+                    ),
+                    SizedBox(height: 2.u),
+                    Text(
+                      c['line'] as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 9.u, color: const Color(0xE6FFF7E8)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

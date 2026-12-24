@@ -13,6 +13,8 @@ import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/library/chapters.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/learn/day_facts.dart';
+import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 
 class _Group {
   const _Group(this.icon, this.title, this.items);
@@ -56,7 +58,6 @@ class MoreScreen extends ConsumerWidget {
         (context.l.strengthsTitle, () => go('/strengths')),
         (context.l.peopleTitle, () => go('/people')),
         (context.l.storiesTitle, () => context.openWithIntro(ref, 'stories', '/stories')),
-        (context.l.sahabaTitle, () => go('/sahaba')),
         (context.l.seerahTitle, () => go('/seerah')),
         (context.l.fiqhTitle, () => go('/fiqh')),
         (context.l.dailyFiqhTitle, () => go('/daily-fiqh')),
@@ -198,26 +199,95 @@ class StoriesScreen extends ConsumerStatefulWidget {
 class _StoriesScreenState extends ConsumerState<StoriesScreen> {
   int _tab = 0;
 
+  /// Each shelf: the told stories (in chapters) of these groups, then the
+  /// verse stories of these categories that no told story already covers.
+  static const _shelves = [
+    ({
+      'groups': {'prophets'},
+      'cats': {'prophets'},
+      'keys': <String>{},
+    }),
+    ({
+      'groups': {'sahaba', 'family'},
+      'cats': <String>{},
+      'keys': <String>{},
+    }),
+    ({
+      'groups': {'battles'},
+      'cats': <String>{},
+      'keys': <String>{},
+    }),
+    ({
+      'groups': {'women', 'quran', 'family'},
+      'cats': {'women'},
+      'keys': <String>{},
+    }),
+    ({
+      'groups': {'figures'},
+      'cats': <String>{},
+      'keys': {'luqman', 'qarun', 'talut', 'habil', 'jannatayn'},
+    }),
+    ({
+      'groups': <String>{},
+      'cats': {'animals'},
+      'keys': {'kahf', 'khidr', 'ukhdud', 'jannah', 'qarya', 'fil'},
+    }),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
     final stories = ref.watch(contentProvider).stories;
-    const cats = ['prophets', 'women', 'animals', 'quran'];
-    final list = stories.where((s) => s['cat'] == cats[_tab.clamp(0, cats.length - 1)]).toList();
+    final told = ref.watch(sahabaProvider).valueOrNull ?? const <Json>[];
+    final shelf = _shelves[_tab];
+    final tellings = [
+      for (final c in told)
+        if (shelf['groups']!.contains(c['group'] ?? 'sahaba')) c,
+    ];
+    final covered = {for (final c in told) c['verses']};
+    final verseStories = [
+      for (final s in stories)
+        if ((shelf['cats']!.contains(s['cat']) || shelf['keys']!.contains(s['key'])) && !covered.contains(s['key'])) s,
+    ];
+    final tabs = [
+      l.catProphets,
+      l.groupSahaba,
+      l.groupBattles,
+      l.catWomenStories,
+      l.groupFigures,
+      l.catQuranStories,
+      l.catSeerah,
+    ];
     return AppScreen(
-      title: context.l.storiesTitle,
+      title: l.storiesTitle,
       children: [
-        Segmented(
-          items: [context.l.catProphets, context.l.catWomen, context.l.catAnimals, context.l.catQuranStories, context.l.catSeerah],
-          selected: _tab,
-          onChanged: (v) {
-            if (v == cats.length) {
-              context.push('/seerah');
-            } else {
-              setState(() => _tab = v);
-            }
-          },
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, name) in tabs.indexed) ...[
+                Pill(
+                  name,
+                  selected: _tab == i,
+                  onTap: () => i == tabs.length - 1 ? context.push('/seerah') : setState(() => _tab = i),
+                ),
+                SizedBox(width: 5.u),
+              ],
+            ],
+          ),
         ),
-        for (final s in list)
+        Muted(switch (_tab) {
+          0 => l.groupProphetsIntro,
+          1 => l.sahabaIntro,
+          2 => l.groupBattlesIntro,
+          3 => l.groupWomenAllIntro,
+          4 => l.groupFiguresIntro,
+          _ => l.groupQuranStoriesIntro,
+        }, size: 9.8),
+        if (_tab == 0) ...[const StoryInviteCard(), const DayFactCard(DayFactKind.stories)],
+        for (final c in tellings) StoryCoverCard(c),
+        if (tellings.isNotEmpty && verseStories.isNotEmpty) SectionLabel(l.storiesFromVerses),
+        for (final s in verseStories)
           AppCard(
             onTap: () => context.push('/stories/${s['key']}'),
             child: Row(
@@ -230,11 +300,11 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen> {
                 ),
                 ReadTick('stories:${s['key']}'),
                 SizedBox(width: 4.u),
-                Muted(context.l.minutesShort(s['minutes']!)),
+                Muted(l.minutesShort(s['minutes']!)),
               ],
             ),
           ),
-        Muted(context.l.storiesNote, center: true),
+        Muted(l.storiesNote, center: true),
       ],
     );
   }
@@ -477,7 +547,9 @@ class ListenTrack {
     for (final t in list)
       {
         'title': t.title,
-        'passages': [for (final (s, a, b) in t.passages) [s, a, b]],
+        'passages': [
+          for (final (s, a, b) in t.passages) [s, a, b],
+        ],
       },
   ]);
 }
@@ -489,7 +561,9 @@ final _tracksProvider = FutureProvider<List<ListenTrack>>((ref) async {
 
 final _myTracksProvider = storeQuery((s, _) async {
   final raw = await s.setting(ListenTrack.key);
-  return raw == null ? const <ListenTrack>[] : [for (final j in (jsonDecode(raw) as List).cast<Json>()) ListenTrack.fromJson(j)];
+  return raw == null
+      ? const <ListenTrack>[]
+      : [for (final j in (jsonDecode(raw) as List).cast<Json>()) ListenTrack.fromJson(j)];
 });
 
 Future<void> _playTrack(BuildContext context, WidgetRef ref, List<(int, int, int)> passages) async {
@@ -511,11 +585,12 @@ Future<void> _addTrack(BuildContext context, WidgetRef ref) async {
         children: [
           Heading(sheet.l.trackAdd, size: 13),
           SizedBox(height: 4.u),
-          TextField(controller: name, maxLength: 40, decoration: InputDecoration(hintText: sheet.l.trackNameHint)),
-          Muted(
-            picked.isEmpty ? sheet.l.trackPick : picked.map((s) => quran.surah(s).name).join(' · '),
-            size: 9.5,
+          TextField(
+            controller: name,
+            maxLength: 40,
+            decoration: InputDecoration(hintText: sheet.l.trackNameHint),
           ),
+          Muted(picked.isEmpty ? sheet.l.trackPick : picked.map((s) => quran.surah(s).name).join(' · '), size: 9.5),
           SizedBox(height: 4.u),
           SizedBox(
             height: 260.u,
@@ -571,11 +646,7 @@ class _TrackCard extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Heading(title),
-                if (sub != null) Muted(sub!),
-                if (source != null) Muted(source!, size: 8.5),
-              ],
+              children: [Heading(title), if (sub != null) Muted(sub!), if (source != null) Muted(source!, size: 8.5)],
             ),
           ),
           if (onDelete != null)
@@ -632,12 +703,7 @@ class ListenScreen extends ConsumerWidget {
           ),
         ),
         for (final t in ref.watch(_tracksProvider).valueOrNull ?? const <ListenTrack>[])
-          _TrackCard(
-            title: t.title,
-            sub: t.sub,
-            source: t.source,
-            onTap: () => _playTrack(context, ref, t.passages),
-          ),
+          _TrackCard(title: t.title, sub: t.sub, source: t.source, onTap: () => _playTrack(context, ref, t.passages)),
         Row(
           children: [
             Expanded(child: Heading(context.l.myTracks)),
@@ -1031,7 +1097,9 @@ class ReferScreen extends ConsumerWidget {
           onTap: () {
             final h = ref.read(contentProvider).hadith['dalla'];
             if (h == null || h.sources.isEmpty) return;
-            ref.read(externalServiceProvider).share(context.l.referHadithText(h.text, h.sources.first, context.l.shareText));
+            ref
+                .read(externalServiceProvider)
+                .share(context.l.referHadithText(h.text, h.sources.first, context.l.shareText));
           },
         ),
         Muted(context.l.betweenYou, center: true),

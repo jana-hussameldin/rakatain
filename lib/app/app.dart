@@ -40,7 +40,10 @@ class RakatainApp extends ConsumerWidget {
         final system = media.textScaler.scale(1).clamp(1.0, 1.3);
         final app = MediaQuery(
           data: media.copyWith(size: size, textScaler: TextScaler.linear(system * prefs.fontScale)),
-          child: ColoredBox(color: context.tone.background, child: _WarmUp(child: child!)),
+          child: ColoredBox(
+            color: context.tone.background,
+            child: _WarmUp(child: child!),
+          ),
         );
         if (!wide) return app;
         return ColoredBox(

@@ -220,17 +220,12 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
         FutureBuilder(
           future: ref
               .read(accountServiceProvider)
-              .select(
-                'published_answers',
-                where: {if (widget.topic != null) 'topic': widget.topic},
-                limit: 80,
-              ),
+              .select('published_answers', where: {if (widget.topic != null) 'topic': widget.topic}, limit: 80),
           builder: (context, snap) {
             final q = _search.text.trim();
-            final rows =
-                (snap.data ?? const [])
-                    .where((r) => q.isEmpty || (r['question'] as String).contains(q))
-                    .toList();
+            final rows = (snap.data ?? const [])
+                .where((r) => q.isEmpty || (r['question'] as String).contains(q))
+                .toList();
             if (rows.isEmpty) return EmptyNote(context.l.bankEmpty, icon: Ic.library);
             return Column(
               children: [
@@ -269,8 +264,7 @@ class YouthScreen extends StatelessWidget {
       title: context.l.youthQuestions,
       children: [
         Heading(context.l.youthIntro, size: 12),
-        for (final q in questions)
-          AppCard(onTap: () => context.push('/ask/sheikh'), child: Heading(q, size: 10.5)),
+        for (final q in questions) AppCard(onTap: () => context.push('/ask/sheikh'), child: Heading(q, size: 10.5)),
         Muted(context.l.youthNote),
         AppButton(context.l.askSearchTitle, onTap: () => context.push('/ask/sheikh')),
         AppButton(context.l.youthSupport, tone: ButtonTone.text, onTap: () => context.push('/support')),
@@ -346,9 +340,7 @@ class _PrayForMeScreenState extends ConsumerState<PrayForMeScreen> {
                             onTap: () async {
                               if (!_prayed.add(r['id'] as String)) return;
                               setState(() {});
-                              await ref.read(accountServiceProvider).callFunction('dua-amen', {
-                                'id': r['id'],
-                              });
+                              await ref.read(accountServiceProvider).callFunction('dua-amen', {'id': r['id']});
                             },
                           ),
                         ],
@@ -393,20 +385,19 @@ class _AddInfoScreenState extends ConsumerState<AddInfoScreen> {
       rafiq: false,
       footer: AppButton(
         context.l.sendForReview,
-        onTap:
-            ready
-                ? () async {
-                  await ref.read(accountServiceProvider).callFunction('submit-content', {
-                    'kind': 'info',
-                    'body': scrubPersonalData(_info.text.trim()),
-                    'source': _source.text.trim(),
-                  });
-                  if (context.mounted) {
-                    showNote(context, context.l.sentForReview);
-                    context.pop();
-                  }
+        onTap: ready
+            ? () async {
+                await ref.read(accountServiceProvider).callFunction('submit-content', {
+                  'kind': 'info',
+                  'body': scrubPersonalData(_info.text.trim()),
+                  'source': _source.text.trim(),
+                });
+                if (context.mounted) {
+                  showNote(context, context.l.sentForReview);
+                  context.pop();
                 }
-                : null,
+              }
+            : null,
       ),
       children: [
         SectionLabel(context.l.infoLabel),
@@ -443,10 +434,7 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
   int _version = 0;
 
   Future<void> _claim(int juz) async {
-    final res = await ref.read(accountServiceProvider).callFunction('family-khatma', {
-      'action': 'claim',
-      'juz': juz,
-    });
+    final res = await ref.read(accountServiceProvider).callFunction('family-khatma', {'action': 'claim', 'juz': juz});
     if (!mounted) return;
     if (res == null) showNote(context, context.l.needAccount);
     setState(() => _version++);
@@ -462,7 +450,10 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
         children: [
           AppButton(context.l.createKhatma, onTap: () => Navigator.pop(context, false)),
           SizedBox(height: 6.u),
-          TextField(controller: code, decoration: InputDecoration(hintText: context.l.inviteCode)),
+          TextField(
+            controller: code,
+            decoration: InputDecoration(hintText: context.l.inviteCode),
+          ),
           SizedBox(height: 4.u),
           AppButton(context.l.joinKhatma, tone: ButtonTone.soft, onTap: () => Navigator.pop(context, true)),
         ],
@@ -471,10 +462,7 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
     if (join != null) {
       final res = await ref
           .read(accountServiceProvider)
-          .callFunction(
-            'family-khatma',
-            join ? {'action': 'join', 'code': code.text.trim()} : {'action': 'create'},
-          );
+          .callFunction('family-khatma', join ? {'action': 'join', 'code': code.text.trim()} : {'action': 'create'});
       if (mounted && res == null) showNote(context, context.l.needAccount);
       if (mounted) setState(() => _version++);
     }
@@ -522,17 +510,18 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8.u),
-                            color:
-                                claims[j]?['done'] == true
-                                    ? context.tone.pineLight
-                                    : (claims[j] != null ? context.tone.amberLight : surfaceOf(context)),
+                            color: claims[j]?['done'] == true
+                                ? context.tone.pineLight
+                                : (claims[j] != null ? context.tone.amberLight : surfaceOf(context)),
                             border: Border.all(color: context.tone.line),
                           ),
                           child: Text(
                             '$j',
                             style: TextStyle(
                               fontSize: 10.u,
-                              color: claims[j]?['done'] == true ? Colors.white : (claims[j] != null ? context.tone.ink : inkOf(context)),
+                              color: claims[j]?['done'] == true
+                                  ? Colors.white
+                                  : (claims[j] != null ? context.tone.ink : inkOf(context)),
                             ),
                           ),
                         ),

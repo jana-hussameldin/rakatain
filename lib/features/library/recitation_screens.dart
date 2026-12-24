@@ -95,9 +95,7 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
             EmptyNote(context.l.recitationsOffline, icon: Ic.triangleAlert),
             AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(_recitersProvider(false))),
           ],
-          _ => [
-            const VerseLoader(),
-          ],
+          _ => [const VerseLoader()],
         },
       ],
     );
@@ -173,12 +171,7 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
     final reciters = ref.watch(_recitersProvider(false)).valueOrNull;
     final reciter = reciters?.where((r) => r.id == widget.id).firstOrNull;
     if (library == null || reciter == null) {
-      return AppScreen(
-        title: context.l.recitationsTitle,
-        children: [
-          const VerseLoader(),
-        ],
-      );
+      return AppScreen(title: context.l.recitationsTitle, children: [const VerseLoader()]);
     }
     final moshaf = reciter.moshafs[_moshaf.clamp(0, reciter.moshafs.length - 1)];
     if (_loadedFor != moshaf.id) {

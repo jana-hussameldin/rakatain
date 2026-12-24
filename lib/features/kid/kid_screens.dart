@@ -11,6 +11,7 @@ import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/recitation.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/kid/kid_learn.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
@@ -118,18 +119,8 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
           spacing: 6.u,
           runSpacing: 6.u,
           children: [
-            Pill(
-              context.l.boy,
-              size: 11,
-              selected: _gender == 'm',
-              onTap: () => setState(() => _gender = 'm'),
-            ),
-            Pill(
-              context.l.girl,
-              size: 11,
-              selected: _gender == 'f',
-              onTap: () => setState(() => _gender = 'f'),
-            ),
+            Pill(context.l.boy, size: 11, selected: _gender == 'm', onTap: () => setState(() => _gender = 'm')),
+            Pill(context.l.girl, size: 11, selected: _gender == 'f', onTap: () => setState(() => _gender = 'f')),
           ],
         ),
         SectionLabel(context.l.ageAsk),
@@ -147,12 +138,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
           runSpacing: 6.u,
           children: [
             Pill(context.l.yes, size: 11, selected: _letters, onTap: () => setState(() => _letters = true)),
-            Pill(
-              context.l.notYet,
-              size: 11,
-              selected: !_letters,
-              onTap: () => setState(() => _letters = false),
-            ),
+            Pill(context.l.notYet, size: 11, selected: !_letters, onTap: () => setState(() => _letters = false)),
           ],
         ),
         SectionLabel(context.l.memorizedAsk),
@@ -165,8 +151,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
                 s,
                 size: 10.5,
                 selected: _memorized.contains(s),
-                onTap:
-                    () => setState(() => _memorized.contains(s) ? _memorized.remove(s) : _memorized.add(s)),
+                onTap: () => setState(() => _memorized.contains(s) ? _memorized.remove(s) : _memorized.add(s)),
               ),
           ],
         ),
@@ -239,12 +224,7 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
                 spacing: 6.u,
                 runSpacing: 6.u,
                 children: [
-                  Pill(
-                    context.l.boy,
-                    size: 11,
-                    selected: _kind == 'boy',
-                    onTap: () => setState(() => _kind = 'boy'),
-                  ),
+                  Pill(context.l.boy, size: 11, selected: _kind == 'boy', onTap: () => setState(() => _kind = 'boy')),
                   Pill(
                     context.l.girl,
                     size: 11,
@@ -296,12 +276,7 @@ class _KidTitle extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: TextStyle(
-        fontFamily: AppFonts.kid,
-        fontSize: 16.u,
-        fontWeight: FontWeight.w800,
-        color: AppColors.kidPlum,
-      ),
+      style: TextStyle(fontFamily: AppFonts.kid, fontSize: 16.u, fontWeight: FontWeight.w800, color: AppColors.kidPlum),
     ),
   );
 }
@@ -344,12 +319,7 @@ class WhoScreen extends ConsumerWidget {
               ],
             ),
           ),
-        AppButton(
-          context.l.addChild,
-          icon: Ic.plus,
-          tone: ButtonTone.soft,
-          onTap: () => context.push('/child/add'),
-        ),
+        AppButton(context.l.addChild, icon: Ic.plus, tone: ButtonTone.soft, onTap: () => context.push('/child/add')),
       ],
     );
   }
@@ -431,10 +401,7 @@ class _KidShellState extends ConsumerState<KidShell> {
                 Center(
                   child: Pressable(
                     onTap: () => context.push('/parents/gate'),
-                    child: Padding(
-                      padding: EdgeInsets.all(5.u),
-                      child: _KidText(context.l.forParents, size: 9),
-                    ),
+                    child: Padding(padding: EdgeInsets.all(5.u), child: _KidText(context.l.forParents, size: 9)),
                   ),
                 ),
               ],
@@ -500,11 +467,7 @@ class _KidShellState extends ConsumerState<KidShell> {
                               color: i == _tab ? accent : Colors.transparent,
                               borderRadius: BorderRadius.circular(9.u),
                             ),
-                            child: Icon(
-                              icon,
-                              size: 15.u,
-                              color: i == _tab ? AppColors.kidPlum : AppColors.kidMuted,
-                            ),
+                            child: Icon(icon, size: 15.u, color: i == _tab ? AppColors.kidPlum : AppColors.kidMuted),
                           ),
                           Text(
                             label,
@@ -579,7 +542,10 @@ class _KidList extends StatelessWidget {
     padding: EdgeInsets.all(11.u),
     children: [
       for (final (i, c) in children.indexed)
-        Padding(padding: EdgeInsets.only(bottom: 7.u), child: Reveal(index: i, child: c)),
+        Padding(
+          padding: EdgeInsets.only(bottom: 7.u),
+          child: Reveal(index: i, child: c),
+        ),
     ],
   );
 }
@@ -709,17 +675,13 @@ class _MissionTab extends ConsumerWidget {
           ),
         ),
         _KidCard(
-          onTap:
-              pending != null
-                  ? null
-                  : () =>
-                      ref.read(storeProvider).addKidStars(profile.id, 'parent_task', today, state: 'pending'),
+          onTap: pending != null
+              ? null
+              : () => ref.read(storeProvider).addKidStars(profile.id, 'parent_task', today, state: 'pending'),
           child: Row(
             children: [
               Icon(
-                pending == null
-                    ? Ic.heartHandshake
-                    : (pending['state'] == 'done' ? Ic.circleCheck : Ic.clock),
+                pending == null ? Ic.heartHandshake : (pending['state'] == 'done' ? Ic.circleCheck : Ic.clock),
                 size: 15.u,
                 color: AppColors.kidPlum,
               ),
@@ -730,8 +692,7 @@ class _MissionTab extends ConsumerWidget {
                   children: [
                     _KidText(context.l.kidWithParent, size: 10),
                     _KidText(m['parent'] as String, size: 11, bold: true),
-                    if (pending != null && pending['state'] == 'pending')
-                      _KidText(context.l.kidWaitParent, size: 9),
+                    if (pending != null && pending['state'] == 'pending') _KidText(context.l.kidWaitParent, size: 9),
                   ],
                 ),
               ),
@@ -856,10 +817,17 @@ class _QuranTabState extends ConsumerState<_QuranTab> {
           Builder(
             builder: (context) {
               final info = quran.surah(number);
-              final said = [for (var a = 1; a <= info.count; a++) if (done.contains('$number:$a')) a];
+              final said = [
+                for (var a = 1; a <= info.count; a++)
+                  if (done.contains('$number:$a')) a,
+              ];
               final complete = said.length == info.count;
-              final next = complete ? 1 : [for (var a = 1; a <= info.count; a++) a].firstWhere((a) => !said.contains(a));
-              final color = complete ? AppColors.kidLeaf : (said.isEmpty ? Colors.white : (girl ? AppColors.kidPink : AppColors.kidSun));
+              final next = complete
+                  ? 1
+                  : [for (var a = 1; a <= info.count; a++) a].firstWhere((a) => !said.contains(a));
+              final color = complete
+                  ? AppColors.kidLeaf
+                  : (said.isEmpty ? Colors.white : (girl ? AppColors.kidPink : AppColors.kidSun));
               return Padding(
                 // A gentle zigzag so the list reads as a path to walk.
                 padding: EdgeInsetsDirectional.only(start: i.isEven ? 0 : 26.u, end: i.isEven ? 26.u : 0),
@@ -1020,10 +988,14 @@ class _QuranTabState extends ConsumerState<_QuranTab> {
         Row(
           children: [
             if (a > 1)
-              Expanded(child: KidButton(context.l.kidPrevAyah, tone: KidTone.sky, onTap: () => _open(s, a - 1))),
+              Expanded(
+                child: KidButton(context.l.kidPrevAyah, tone: KidTone.sky, onTap: () => _open(s, a - 1)),
+              ),
             if (a > 1 && a < info.count) SizedBox(width: 6.u),
             if (a < info.count)
-              Expanded(child: KidButton(context.l.kidNextAyah, tone: tone, onTap: () => _open(s, a + 1))),
+              Expanded(
+                child: KidButton(context.l.kidNextAyah, tone: tone, onTap: () => _open(s, a + 1)),
+              ),
             if (a == info.count)
               Expanded(
                 child: KidButton(context.l.kidAllSurahs, tone: tone, onTap: () => setState(() => _surah = null)),
@@ -1082,8 +1054,9 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
 
   @override
   Widget build(BuildContext context) {
-    const cats = ['animals', 'prophets', 'women'];
+    const cats = ['animals', 'prophets', 'women', 'heroes'];
     final stories = ref.watch(contentProvider).stories.where((s) => s['cat'] == cats[_cat]).toList();
+    if (_cat == 3) return _heroes(context);
     final values = (ref.watch(contentProvider).kid['values'] as List).cast<String>();
     if (_open != null) {
       final refs = (_open!['refs'] as List).cast<List<dynamic>>();
@@ -1096,10 +1069,8 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
             context.l.kidPlayTale,
             icon: Ic.play,
             tone: KidTone.sky,
-            onTap:
-                () => ref
-                    .read(quranAudioProvider)
-                    .playRange(context, first[0] as int, first[1] as int, first[2] as int),
+            onTap: () =>
+                ref.read(quranAudioProvider).playRange(context, first[0] as int, first[1] as int, first[2] as int),
           ),
           _KidCard(
             child: Column(
@@ -1132,7 +1103,7 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
       children: [
         _KidTitle(context.l.kidTabTales),
         Segmented(
-          items: [context.l.catAnimals, context.l.catProphets, context.l.catWomen],
+          items: [context.l.catAnimals, context.l.catProphets, context.l.catWomen, context.l.kidCatHeroes],
           selected: _cat,
           onChanged: (v) => setState(() => _cat = v),
         ),
@@ -1162,6 +1133,55 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
                       Icon(Ic.play, size: 11.u, color: AppColors.kidPlum),
                       SizedBox(width: 2.u),
                       _KidText(context.l.listen, size: 9.5, bold: true),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The companions for a child: each one's picture, who they were and the
+  /// lesson, with the whole sourced story to read together with a parent.
+  Widget _heroes(BuildContext context) {
+    final l = context.l;
+    final all = ref.watch(sahabaProvider).valueOrNull ?? const <Json>[];
+    final heroes = [
+      for (final c in all)
+        if (const {'sahaba', 'family', 'women'}.contains(c['group'] ?? 'sahaba')) c,
+    ];
+    final colors = const [AppColors.kidSky, AppColors.kidLeaf, AppColors.kidSun, AppColors.kidPink];
+    return _KidList(
+      children: [
+        _KidTitle(l.kidTabTales),
+        Segmented(
+          items: [l.catAnimals, l.catProphets, l.catWomen, l.kidCatHeroes],
+          selected: _cat,
+          onChanged: (v) => setState(() => _cat = v),
+        ),
+        _KidText(l.kidHeroesIntro, size: 10, center: true),
+        for (final (i, c) in heroes.indexed)
+          _KidCard(
+            onTap: () => context.push('/sahaba/${c['key']}'),
+            child: Row(
+              children: [
+                ClipOval(
+                  child: Container(
+                    width: 44.u,
+                    height: 44.u,
+                    color: colors[i % colors.length],
+                    child: SceneArt(c['scene'] as String),
+                  ),
+                ),
+                SizedBox(width: 8.u),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _KidText(c['name'] as String, size: 13, bold: true),
+                      if (c['lesson'] case final String lesson) _KidText(lesson, size: 9.5),
                     ],
                   ),
                 ),
@@ -1389,10 +1409,9 @@ class _ParentGateScreenState extends ConsumerState<ParentGateScreen> {
   @override
   Widget build(BuildContext context) {
     final hasPin = ref.watch(adultProfileProvider).valueOrNull?.pin != null;
-    final prompt =
-        !_passedMath
-            ? context.l.solveThis
-            : (hasPin ? context.l.enterPin : (_firstPin == null ? context.l.createPin : context.l.repeatPin));
+    final prompt = !_passedMath
+        ? context.l.solveThis
+        : (hasPin ? context.l.enterPin : (_firstPin == null ? context.l.createPin : context.l.repeatPin));
     return AppScreen(
       title: context.l.forParents,
       rafiq: false,
@@ -1426,12 +1445,15 @@ class _ParentGateScreenState extends ConsumerState<ParentGateScreen> {
                 d.isEmpty
                     ? const SizedBox.shrink()
                     : AppCard(
-                      onTap: () => _digit(d),
-                      padding: EdgeInsets.zero,
-                      child: Center(
-                        child: Text(d, style: TextStyle(fontSize: 16.u, fontWeight: FontWeight.w600)),
+                        onTap: () => _digit(d),
+                        padding: EdgeInsets.zero,
+                        child: Center(
+                          child: Text(
+                            d,
+                            style: TextStyle(fontSize: 16.u, fontWeight: FontWeight.w600),
+                          ),
+                        ),
                       ),
-                    ),
             ],
           ),
         ),
@@ -1454,8 +1476,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final children =
-        (ref.watch(profilesProvider).valueOrNull ?? const <Profile>[]).where((p) => p.isChild).toList();
+    final children = (ref.watch(profilesProvider).valueOrNull ?? const <Profile>[]).where((p) => p.isChild).toList();
     if (children.isEmpty) {
       return AppScreen(
         title: context.l.parentDashboard,
@@ -1515,7 +1536,13 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Heading(child.name ?? '', size: 13),
-                    Muted(context.l.parentKidSummary(toArabicDigits(stars), toArabicDigits(ayahs), toArabicDigits(surahsDone))),
+                    Muted(
+                      context.l.parentKidSummary(
+                        toArabicDigits(stars),
+                        toArabicDigits(ayahs),
+                        toArabicDigits(surahsDone),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1529,7 +1556,10 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
               SectionLabel(context.l.thisWeek),
               KeyValueRow(context.l.kidMissions, toArabicDigits(missions)),
               KeyValueRow(context.l.kidHeard, context.l.nTales(tales)),
-              KeyValueRow(context.l.parentMinutesToday, context.l.parentMinutesOf(toArabicDigits(minutesToday), toArabicDigits(child.dailyLimit ?? 20))),
+              KeyValueRow(
+                context.l.parentMinutesToday,
+                context.l.parentMinutesOf(toArabicDigits(minutesToday), toArabicDigits(child.dailyLimit ?? 20)),
+              ),
               SizedBox(height: 6.u),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1573,9 +1603,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                 SizedBox(height: 4.u),
                 Row(
                   children: [
-                    Expanded(
-                      child: AppButton(context.l.yes, onTap: () => store.setKidState(pending.first, 'done')),
-                    ),
+                    Expanded(child: AppButton(context.l.yes, onTap: () => store.setKidState(pending.first, 'done'))),
                     SizedBox(width: 5.u),
                     Expanded(
                       child: AppButton(

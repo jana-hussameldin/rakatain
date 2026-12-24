@@ -68,28 +68,28 @@ class _SkyBackdropState extends State<SkyBackdrop> with SingleTickerProviderStat
           Positioned.fill(
             child: RepaintBoundary(
               child: AnimatedBuilder(
-              animation: _drift,
-              builder: (context, child) => Transform.scale(
-                scale: 1.06 + 0.04 * Curves.easeInOut.transform(_drift.value),
-                alignment: Alignment(-0.3 + 0.6 * _drift.value, 0),
-                child: child,
-              ),
-              child: ColoredBox(
-                color: Sky._base[widget.image] ?? const Color(0xFF3A4A48),
-                child: Image.asset(
-                  widget.image,
-                  // Decoded near display size; the full photo cost memory and
-                  // a full-size draw on every frame.
-                  cacheWidth: 900,
-                  fit: BoxFit.cover,
-                  excludeFromSemantics: true,
-                  gaplessPlayback: true,
-                  frameBuilder: (context, child, frame, sync) => sync
-                      ? child
-                      : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: Motion.medium, child: child),
+                animation: _drift,
+                builder: (context, child) => Transform.scale(
+                  scale: 1.06 + 0.04 * Curves.easeInOut.transform(_drift.value),
+                  alignment: Alignment(-0.3 + 0.6 * _drift.value, 0),
+                  child: child,
+                ),
+                child: ColoredBox(
+                  color: Sky._base[widget.image] ?? const Color(0xFF3A4A48),
+                  child: Image.asset(
+                    widget.image,
+                    // Decoded near display size; the full photo cost memory and
+                    // a full-size draw on every frame.
+                    cacheWidth: 900,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    gaplessPlayback: true,
+                    frameBuilder: (context, child, frame, sync) => sync
+                        ? child
+                        : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: Motion.medium, child: child),
+                  ),
                 ),
               ),
-            ),
             ),
           ),
           const Positioned.fill(

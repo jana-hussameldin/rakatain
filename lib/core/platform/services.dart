@@ -310,6 +310,7 @@ abstract interface class AccountService {
     int limit = 50,
     String columns = '*',
   });
+
   /// Calls a server function as the signed-in user. Functions that work for
   /// anyone, such as registering for reminders, pass [public].
   Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false});

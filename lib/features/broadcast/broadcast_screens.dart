@@ -136,9 +136,7 @@ class MessagesScreen extends ConsumerWidget {
         else
           ...switch (list) {
             AsyncData(:final value) when value.isEmpty => [EmptyNote(context.l.messagesEmpty, icon: Ic.messageCircle)],
-            AsyncData(:final value) => [
-              for (final item in value) _BroadcastCard(item: item),
-            ],
+            AsyncData(:final value) => [for (final item in value) _BroadcastCard(item: item)],
             AsyncError() => [EmptyNote(context.l.messagesError, icon: Ic.messageCircle)],
             _ => [const VerseLoader()],
           },

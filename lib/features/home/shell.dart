@@ -80,24 +80,19 @@ class _TabItem extends StatelessWidget {
           AnimatedScale(
             duration: Motion.fast,
             scale: selected ? 1.08 : 1,
-            child:
-                center
-                    ? AnimatedOpacity(
-                      duration: Motion.fast,
-                      opacity: selected ? 1 : 0.85,
-                      child: FeatureArt(icon, size: 10.5),
-                    )
-                    : Icon(icon, size: 15.u, color: color),
+            child: center
+                ? AnimatedOpacity(
+                    duration: Motion.fast,
+                    opacity: selected ? 1 : 0.85,
+                    child: FeatureArt(icon, size: 10.5),
+                  )
+                : Icon(icon, size: 15.u, color: color),
           ),
           SizedBox(height: 1.u),
           Text(
             label,
             maxLines: 1,
-            style: TextStyle(
-              fontSize: 8.u,
-              color: color,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            ),
+            style: TextStyle(fontSize: 8.u, color: color, fontWeight: selected ? FontWeight.w600 : FontWeight.w400),
           ),
         ],
       ),

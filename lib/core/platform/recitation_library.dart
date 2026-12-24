@@ -100,7 +100,8 @@ class RecitationLibrary {
     if (rows is! List) return const {};
     return {
       for (final r in rows)
-        if (r is Map && r['id'] is int && r['folder_url'] is String) _folderKey(Uri.parse(r['folder_url'] as String)): r['id'] as int,
+        if (r is Map && r['id'] is int && r['folder_url'] is String)
+          _folderKey(Uri.parse(r['folder_url'] as String)): r['id'] as int,
     };
   }
 

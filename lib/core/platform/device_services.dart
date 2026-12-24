@@ -201,7 +201,8 @@ class DeviceNotificationService implements NotificationService {
   }
 
   /// The pinned countdown is an Android notice; iOS has no counting notice.
-  static bool _skip(LocalNotice notice) => notice.countdownTo != null && defaultTargetPlatform != TargetPlatform.android;
+  static bool _skip(LocalNotice notice) =>
+      notice.countdownTo != null && defaultTargetPlatform != TargetPlatform.android;
 
   @override
   Future<void> show(LocalNotice notice) async {

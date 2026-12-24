@@ -15,12 +15,7 @@ class LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(size.u * 0.22),
-    child: Image.asset(
-      'assets/brand/logo.png',
-      width: size.u,
-      height: size.u,
-      semanticLabel: context.l.appName,
-    ),
+    child: Image.asset('assets/brand/logo.png', width: size.u, height: size.u, semanticLabel: context.l.appName),
   );
 }
 
@@ -158,10 +153,7 @@ class EmailScreen extends ConsumerWidget {
         else ...[
           EmailPasswordForm(onVerified: (email) => _finish(context, ref, email)),
           Muted(context.l.emailWhy),
-          if (existing) ...[
-            Center(child: Muted(context.l.or)),
-            const SocialSignIn(),
-          ],
+          if (existing) ...[Center(child: Muted(context.l.or)), const SocialSignIn()],
         ],
         if (!existing) ...[
           InfoCard(child: Body(context.l.emailLater, size: 10)),
@@ -229,16 +221,8 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
       children: [
         Heading(context.l.audienceTitle, size: 15),
         Muted(context.l.audienceBody, size: 10),
-        OptionTile(
-          context.l.audienceSelf,
-          selected: !_withChild,
-          onTap: () => setState(() => _withChild = false),
-        ),
-        OptionTile(
-          context.l.audienceFamily,
-          selected: _withChild,
-          onTap: () => setState(() => _withChild = true),
-        ),
+        OptionTile(context.l.audienceSelf, selected: !_withChild, onTap: () => setState(() => _withChild = false)),
+        OptionTile(context.l.audienceFamily, selected: _withChild, onTap: () => setState(() => _withChild = true)),
         Muted(context.l.audienceNote),
         SectionLabel(context.l.audienceNameLabel),
         TextField(
@@ -251,11 +235,7 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
           runSpacing: 6.u,
           children: [
             Pill(context.l.genderMale, selected: _gender == 'm', onTap: () => setState(() => _gender = 'm')),
-            Pill(
-              context.l.genderFemale,
-              selected: _gender == 'f',
-              onTap: () => setState(() => _gender = 'f'),
-            ),
+            Pill(context.l.genderFemale, selected: _gender == 'f', onTap: () => setState(() => _gender = 'f')),
           ],
         ),
         Muted(context.l.audienceGenderWhy),
@@ -266,10 +246,7 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
           autofillHints: const [AutofillHints.telephoneNumber],
           textDirection: TextDirection.ltr,
           maxLength: 18,
-          decoration: InputDecoration(
-            hintText: '01012345678',
-            counterText: '',
-          ),
+          decoration: InputDecoration(hintText: '01012345678', counterText: ''),
         ),
         Muted(context.l.audiencePhoneWhy),
       ],

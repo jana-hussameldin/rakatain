@@ -138,7 +138,10 @@ class WebNotificationService implements NotificationService {
     }
   }
 
+  int _retries = 0;
+
   void _later() {
+    _retries = 0;
     _timer?.cancel();
     _timer = Timer(_settle, () => _running = _running.then((_) => _sync()));
   }
@@ -168,9 +171,14 @@ class WebNotificationService implements NotificationService {
     _wanted.clear();
     _dropped.clear();
     final bridge = _pushBridge;
-    if (bridge == null) return;
-    final subscription = (await bridge.subscription().toDart).toDart;
-    if (subscription.isEmpty) return;
+    final subscription = bridge == null ? '' : (await bridge.subscription().toDart).toDart;
+    if (subscription.isEmpty) {
+      // Right after the reader allows notifications the push service takes a
+      // few seconds to hand out a subscription. The plan waits for it instead
+      // of being dropped until the next launch.
+      _keep(wanted.values, dropped);
+      return;
+    }
 
     final now = DateTime.now().millisecondsSinceEpoch;
     final sent = _sent()..removeWhere((_, v) => ((v as Map)['at'] as int) < now);
@@ -230,13 +238,24 @@ class WebNotificationService implements NotificationService {
         done = i + batch;
         _save(sent);
       }
+      _retries = 0;
     } on Object {
-      // Offline or the service is down: try what was not sent again later.
-      for (final n in add.skip(done)) {
-        _wanted.putIfAbsent(n.id, () => n);
-      }
-      _dropped.addAll(dropped.where((id) => !_wanted.containsKey(id)));
+      // Offline, limited or the service is down: try what was not sent again.
+      _keep(add.skip(done), dropped);
     }
+  }
+
+  /// Puts back what could not be sent and tries again, waiting longer each
+  /// time, so a slow network or a busy service never loses the plan.
+  void _keep(Iterable<LocalNotice> notices, Set<int> dropped) {
+    for (final n in notices) {
+      _wanted.putIfAbsent(n.id, () => n);
+    }
+    _dropped.addAll(dropped.where((id) => !_wanted.containsKey(id)));
+    if (_retries >= 8) return;
+    _retries++;
+    _timer?.cancel();
+    _timer = Timer(Duration(seconds: 5 << math.min(_retries, 6)), () => _running = _running.then((_) => _sync()));
   }
 }
 

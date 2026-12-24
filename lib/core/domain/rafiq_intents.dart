@@ -36,8 +36,7 @@ class RafiqIntent {
 class RafiqMatcher {
   RafiqMatcher(List<String> surahNames, this._lexicon)
     : _surahs = {
-        for (var i = 0; i < surahNames.length; i++)
-          normalizeArabic(surahNames[i]).replaceFirst(_article, ''): i + 1,
+        for (var i = 0; i < surahNames.length; i++) normalizeArabic(surahNames[i]).replaceFirst(_article, ''): i + 1,
       };
 
   final Map<String, int> _surahs;
@@ -80,8 +79,7 @@ class RafiqMatcher {
     }
     if (_any(text, 'times')) return const RafiqIntent(RafiqIntentType.prayerTimes);
     if (_any(text, 'adhkar')) {
-      final key =
-          text.contains(_word('evening')) ? 'evening' : (text.contains(_word('sleep')) ? 'sleep' : 'morning');
+      final key = text.contains(_word('evening')) ? 'evening' : (text.contains(_word('sleep')) ? 'sleep' : 'morning');
       return RafiqIntent(RafiqIntentType.adhkar, adhkarKey: key);
     }
     if (_any(text, 'dua')) return const RafiqIntent(RafiqIntentType.dua);

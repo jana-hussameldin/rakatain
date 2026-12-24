@@ -353,7 +353,11 @@ class KidValueScreen extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
-              children: [KidAvatar(v.heroAvatar, size: 92), SizedBox(width: 6.u), KidArt(v.art, size: 86)],
+              children: [
+                KidAvatar(v.heroAvatar, size: 92),
+                SizedBox(width: 6.u),
+                KidArt(v.art, size: 86),
+              ],
             ),
             SizedBox(height: 8.u),
             NarrateButton(v.story, label: context.l.kidTellMe),
