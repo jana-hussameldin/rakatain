@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/quran_data.dart' show Json;
+import 'package:rakatain/core/content/share_texts.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
@@ -241,6 +242,7 @@ class CompanionStoryScreen extends ConsumerWidget {
       );
     }
     final chapters = (c['stations'] as List).cast<Json>();
+    final female = ref.watch(activeProfileProvider).valueOrNull?.isFemale ?? false;
     final siblings = [
       for (final e in list!)
         if ((e['group'] ?? 'sahaba') == (c['group'] ?? 'sahaba')) e,
@@ -340,15 +342,12 @@ class CompanionStoryScreen extends ConsumerWidget {
           ),
         SectionLabel(l.storyChapters),
         for (final (i, s) in chapters.indexed) _ChapterStep(number: i + 1, last: i == chapters.length - 1, chapter: s),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Heading(l.sahabaLesson, size: 11),
-              SizedBox(height: 3.u),
-              Body(c['lesson'] as String, size: 10.5),
-            ],
-          ),
+        InfoCard(child: Body(knowThat(l, c['lesson'] as String, female: female), size: 11)),
+        AppButton(
+          l.shareStory,
+          icon: Ic.share2,
+          tone: ButtonTone.soft,
+          onTap: () => ref.read(externalServiceProvider).share(storyShare(l, c, female: female)),
         ),
         if (c['verses'] case final String verses)
           AppButton(l.storyAllVerses, tone: ButtonTone.outline, onTap: () => context.push('/stories/$verses')),
@@ -449,7 +448,9 @@ class SceneArt extends StatelessWidget {
   final bool glow;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _ScenePainter(scene, glow: glow));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(painter: _ScenePainter(scene, glow: glow), isComplex: true),
+  );
 }
 
 class _ScenePainter extends CustomPainter {

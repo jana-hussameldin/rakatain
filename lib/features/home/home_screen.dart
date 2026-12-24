@@ -18,7 +18,6 @@ import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/settings/install.dart';
-import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/settings/inbox_screen.dart';
 import 'package:rakatain/features/tools/widget_screen.dart';
 import 'package:rakatain/features/settings/web_reminders.dart';
@@ -93,6 +92,7 @@ class HomeScreen extends ConsumerWidget {
       if (excused != null) unawaited(_markExcusedToday(ref));
       _wireWidgetRoutes();
       _openWidgetRoute(HomeWidgetBridge.initialRoute(), once: true);
+      unawaited(maybeStartTour(context, ref));
     });
 
     return AppScreen(
@@ -103,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: Heading(name == null ? greeting : context.l.greetNamed(greeting, name), size: 15)),
-            const InboxBell(),
+            const TourAnchor(id: 'bell', child: InboxBell()),
             SizedBox(width: 6.u),
             Pressable(
               onTap: () => ref.read(storeProvider).setSetting('theme', isNight(context) ? 'light' : 'dark'),
@@ -137,34 +137,35 @@ class HomeScreen extends ConsumerWidget {
           context.l.homeDate(weekdayName(context, now), toArabicDigits(hijri.day), hijriMonth(context, hijri.month)),
           size: 10,
         ),
-        Pressable(
-          onTap: () => context.go('/worship'),
-          child: ArchCard(
-            child: Column(
-              children: [
-                Text(
-                  context.l.nextPrayer,
-                  style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF)),
-                ),
-                SizedBox(height: 4.u),
-                PrayerCountdown(schedule: schedule, nameOf: (p) => prayerName(context, p)),
-                SizedBox(height: 4.u),
-                Text(
-                  '${prayerName(context, next.prayer)} ${clock(next.at)} ${clockPeriod(context, next.at)}',
-                  style: TextStyle(fontSize: 10.u, color: const Color(0xCCFFFFFF)),
-                ),
-              ],
+        TourAnchor(
+          id: 'prayer',
+          child: Pressable(
+            onTap: () => context.go('/worship'),
+            child: ArchCard(
+              child: Column(
+                children: [
+                  Text(
+                    context.l.nextPrayer,
+                    style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF)),
+                  ),
+                  SizedBox(height: 4.u),
+                  PrayerCountdown(schedule: schedule, nameOf: (p) => prayerName(context, p)),
+                  SizedBox(height: 4.u),
+                  Text(
+                    '${prayerName(context, next.prayer)} ${clock(next.at)} ${clockPeriod(context, next.at)}',
+                    style: TextStyle(fontSize: 10.u, color: const Color(0xCCFFFFFF)),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        const QuickGuideCard(),
         const BroadcastHomeCard(),
         const InstallCard(),
         const WidgetOfferCard(),
         const WebRemindersCard(),
         const MissedNoticesCard(),
-        const _TodayLine(),
-        const StoryInviteCard(),
+        const TourAnchor(id: 'daily', child: _TodayLine()),
         Pressable(
           onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(context.l.sugToday)}'),
           semanticLabel: context.l.sugToday,
@@ -686,63 +687,39 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
   }
 }
 
-final _quickGuideDoneProvider = FutureProvider.autoDispose<bool>((ref) {
-  ref.watch(revisionProvider);
-  return ref.read(storeProvider).flag('quick_guide_done');
-});
+bool _tourChecked = false;
 
-/// For a new reader who came for one thing: where the prayer times, the
-/// mushaf, Rafiq and the missed reminders are, until they say they got it.
-class QuickGuideCard extends ConsumerWidget {
-  const QuickGuideCard({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(_quickGuideDoneProvider).valueOrNull ?? true) return const SizedBox.shrink();
-    final l = context.l;
-    final rows = <(IconData, String, VoidCallback)>[
-      (Ic.clock, l.guidePrayers, () => context.go('/worship')),
-      (Ic.bookOpen, l.guideMushaf, () => context.go('/quran')),
-      (Ic.sparkles, l.guideRafiq, () => context.push('/rafiq')),
-      (Ic.bell, l.guideBell, () => context.push('/notifications')),
-    ];
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Heading(l.guideTitle, size: 11.5),
-          SizedBox(height: 2.u),
-          Muted(l.guideIntro, size: 9),
-          for (final (icon, text, onTap) in rows)
-            Pressable(
-              onTap: onTap,
-              semanticLabel: text,
-              child: Padding(
-                padding: EdgeInsets.only(top: 6.u),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 13.u, color: isNight(context) ? AppColors.nightInk : context.tone.pine),
-                    SizedBox(width: 7.u),
-                    Expanded(
-                      child: Text(text, style: TextStyle(fontSize: 10.u, height: 1.5)),
-                    ),
-                    Icon(
-                      Ic.chevronLeft,
-                      size: 12.u,
-                      color: isNight(context) ? AppColors.nightMuted : context.tone.muted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          SizedBox(height: 6.u),
-          AppButton(
-            l.guideGotIt,
-            tone: ButtonTone.soft,
-            onTap: () => ref.read(storeProvider).setFlag('quick_guide_done', true),
-          ),
-        ],
-      ),
-    );
+/// The first time home opens, and whenever the reader asks for it again,
+/// Rafiq walks them through the app with the rest of the screen dimmed.
+Future<void> maybeStartTour(BuildContext context, WidgetRef ref, {bool again = false}) async {
+  if (AppTour.running) return;
+  final store = ref.read(storeProvider);
+  if (!again) {
+    if (_tourChecked) return;
+    _tourChecked = true;
+    if (await store.flag('tour_done')) return;
   }
+  // Let the page settle so every place the tour points at has its size.
+  await Future<void>.delayed(const Duration(milliseconds: 700));
+  if (!context.mounted) return;
+  final l = context.l;
+  AppTour.start(
+    context,
+    steps: [
+      TourStep(l.tourHello),
+      TourStep(l.tourPrayer, anchor: 'prayer'),
+      TourStep(l.tourDaily, anchor: 'daily'),
+      TourStep(l.tourBell, anchor: 'bell'),
+      TourStep(l.tourRafiq, anchor: 'rafiq'),
+      TourStep(l.tourQuran, anchor: 'tab1'),
+      TourStep(l.tourHabit, anchor: 'tab2'),
+      TourStep(l.tourWorship, anchor: 'tab3'),
+      TourStep(l.tourMore, anchor: 'tab4'),
+      TourStep(l.tourEnd),
+    ],
+    next: l.tourNext,
+    last: l.tourLast,
+    stop: l.tourStop,
+    onEnd: () => unawaited(store.setFlag('tour_done', true)),
+  );
 }

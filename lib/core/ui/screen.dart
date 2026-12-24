@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:rakatain/core/ui/app_tour.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -174,7 +175,12 @@ class AppScreen extends StatelessWidget {
                   Padding(padding: EdgeInsets.fromLTRB(rafiq ? 48.u : 11.u, 2.u, 11.u, 8.u), child: footer),
               ],
             ),
-            if (rafiq) const PositionedDirectional(end: 0, bottom: 0, child: RafiqButton()),
+            if (rafiq)
+              const PositionedDirectional(
+                end: 0,
+                bottom: 0,
+                child: TourAnchor(id: 'rafiq', child: RafiqButton()),
+              ),
           ],
         ),
       ),
@@ -595,4 +601,37 @@ class _LoadingScreenState extends State<LoadingScreen> {
       ),
     ),
   );
+}
+
+/// A column with even room between its children, the way a page spaces its
+/// cards: a child that draws nothing leaves no gap, and an empty [SizedBox]
+/// is taken as spacing already chosen, so no gap is added around it.
+class Stacked extends StatelessWidget {
+  const Stacked({required this.children, this.gap = 8, this.start = false, super.key});
+
+  final List<Widget> children;
+  final double gap;
+
+  /// Lines children up at the start instead of stretching them.
+  final bool start;
+
+  @override
+  Widget build(BuildContext context) {
+    final out = <Widget>[];
+    var spaced = true;
+    for (final child in children) {
+      if (child is SizedBox && child.child == null) {
+        out.add(child);
+        spaced = true;
+        continue;
+      }
+      out.add(spaced ? child : GapAbove(gap: gap.u, child: child));
+      spaced = false;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: start ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
+      children: out,
+    );
+  }
 }

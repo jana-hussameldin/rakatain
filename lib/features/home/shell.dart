@@ -17,9 +17,9 @@ class MainShell extends StatelessWidget {
     ];
     return Scaffold(
       body: AnimatedSwitcher(
-        duration: Motion.fast,
-        switchInCurve: Motion.swapIn,
-        switchOutCurve: Motion.swapOut,
+        duration: Motion.medium,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
         child: KeyedSubtree(key: ValueKey(shell.currentIndex), child: shell),
       ),
       bottomNavigationBar: DecoratedBox(
@@ -36,12 +36,15 @@ class MainShell extends StatelessWidget {
                 // Home sits in the middle, the way a hand rests on a phone.
                 for (final i in const [1, 2, 0, 3, 4])
                   Expanded(
-                    child: _TabItem(
-                      icon: items[i].$1,
-                      label: items[i].$2,
-                      selected: i == shell.currentIndex,
-                      center: i == 0,
-                      onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                    child: TourAnchor(
+                      id: 'tab$i',
+                      child: _TabItem(
+                        icon: items[i].$1,
+                        label: items[i].$2,
+                        selected: i == shell.currentIndex,
+                        center: i == 0,
+                        onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                      ),
                     ),
                   ),
               ],

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/routes.dart';
+import 'package:rakatain/core/content/share_texts.dart';
 import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/verse_locator.dart';
@@ -398,8 +399,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             toArabicDigits(found.verses.length),
             toArabicDigits(bySurah.length),
           ),
-          extra: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          extra: Stacked(
             children: [
               Muted(l.rafiqCountMost, size: 9),
               SizedBox(height: 3.u),
@@ -826,8 +826,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         _add(
           _Message.reply(
             context.l.rafiqWeakIntro,
-            extra: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            extra: Stacked(
               children: [
                 InfoCard(
                   color: context.tone.amberLight,
@@ -1079,8 +1078,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     _add(
       _Message.reply(
         context.l.rafiqMentionedIn(hit['name'] as String, toArabicDigits(bySurah.length)),
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        extra: Stacked(
           children: [
             for (final MapEntry(key: surah, value: ayahs) in bySurah.entries)
               Padding(
@@ -1206,8 +1204,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     _add(
       _Message.reply(
         context.l.rafiqNamesIntro,
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        extra: Stacked(
           children: [
             if (request.girls) group(context.l.rafiqNamesGirls, names['girls']!),
             if (request.boys) group(context.l.rafiqNamesBoys, names['boys']!),
@@ -1493,8 +1490,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     _add(
       _Message.reply(
         l.rafiqShareFound(subject['title'] as String),
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        extra: Stacked(
           children: [
             for (final v in picked) ...[
               AyahCard(surah: v['s'] as int, ayah: v['a'] as int, to: v['b'] as int?, size: 12),
@@ -1643,14 +1639,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           toArabicDigits(info.count),
           toArabicDigits(facts['order'] as int),
         ),
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        extra: Stacked(
           children: [
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Heading(context.l.surahAbout, size: 10.5),
+                  SizedBox(height: 3.u),
                   Body(facts['theme'] as String, size: 10),
                   if (prophets != null) Muted(context.l.surahProphets(prophets.join('، ')), size: 9),
                 ],
@@ -1660,7 +1656,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Heading(context.l.surahTouchTitle, size: 10.5), Body(touch['text'] as String, size: 10)],
+                  children: [
+                    Heading(context.l.surahTouchTitle, size: 10.5),
+                    SizedBox(height: 3.u),
+                    Body(touch['text'] as String, size: 10),
+                  ],
                 ),
               ),
             if (occasion != null)
@@ -1669,6 +1669,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Heading(context.l.surahOccasion, size: 10.5),
+                    SizedBox(height: 3.u),
                     Body(occasion['text'] as String, size: 10),
                     Muted((occasion['src'] as List).cast<String>().join('، '), size: 8.6),
                   ],
@@ -1680,6 +1681,13 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         ),
         actions: [
           _Action(context.l.surahStoryTitle, () => context.push('/surah-story/$surah')),
+          if (facts['touch'] case final Json touch)
+            _Action(
+              context.l.shareSurahTouch,
+              () => ref
+                  .read(externalServiceProvider)
+                  .share(surahTouchShare(context.l, ref.read(contentProvider).quran, surah, touch)),
+            ),
           _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=$surah&visit=1')),
           if (occasion == null && asksOccasion) _Action(context.l.rafiqSearchOccasion, () => _askModel(text)),
         ],
@@ -1740,8 +1748,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         hits.length == 1
             ? context.l.rafiqVerseFoundOne(quran.surah(first.surah).name, toArabicDigits(first.ayah))
             : context.l.rafiqVerseFoundMany(toArabicDigits(hits.length)),
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        extra: Stacked(
           children: [
             for (final h in hits.take(shown))
               Padding(
@@ -1797,8 +1804,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     _add(
       _Message.reply(
         context.l.rafiqTopicFound(word),
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        extra: Stacked(
           children: [
             if (verses.isNotEmpty) ...[
               SectionLabel(context.l.rafiqTopicQuran(toArabicDigits(verses.length))),
@@ -1884,10 +1890,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       _add(
         _Message.reply(
           context.l.rafiqStudyDuas,
-          extra: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [for (final z in items) _DhikrCard(z)],
-          ),
+          extra: Stacked(children: [for (final z in items) _DhikrCard(z)]),
           actions: [_Action(context.l.rafiqOpenStudyAdhkar, () => _visit('/adhkar/study'))],
         ),
       );
@@ -1904,8 +1907,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       _add(
         _Message.reply(
           context.l.rafiqDuasFor(key),
-          extra: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          extra: Stacked(
             children: [
               for (final item in items)
                 Padding(
@@ -1956,8 +1958,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             : local.verses.isNotEmpty
             ? context.l.rafiqVersesWith(local.terms.join(' '))
             : context.l.rafiqHadithFound,
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        extra: Stacked(
           children: [
             for (final (surah, from, to) in local.verses)
               Padding(

@@ -1,8 +1,6 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
-import 'package:rakatain/core/ui/motion.dart';
 
 abstract final class AppFonts {
   static const sans = 'IBMPlexSansArabic';
@@ -52,7 +50,7 @@ abstract final class AppTheme {
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: _CalmPageTransitions(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: _CalmPageTransitions(),
           TargetPlatform.linux: _CalmPageTransitions(),
           TargetPlatform.windows: _CalmPageTransitions(),
           TargetPlatform.macOS: _CalmPageTransitions(),
@@ -82,8 +80,16 @@ abstract final class AppTheme {
   }
 }
 
+/// A page settles in gently instead of popping: the new page fades and rises
+/// a little over the whole transition while the old one fades away under it.
 class _CalmPageTransitions extends PageTransitionsBuilder {
   const _CalmPageTransitions();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 420);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
 
   @override
   Widget buildTransitions<T>(
@@ -93,22 +99,16 @@ class _CalmPageTransitions extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    // Fade-through: the page underneath clears out first and the new one
-    // settles in after it, so two pages never show through each other.
-    final enter = CurvedAnimation(parent: animation, curve: Motion.swapIn, reverseCurve: Motion.swapOut);
+    final enter = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     final leave = CurvedAnimation(
       parent: secondaryAnimation,
-      curve: const Interval(0, 0.45, curve: Curves.easeOutCubic),
+      curve: const Interval(0, 0.7, curve: Curves.easeOutCubic),
     );
     return FadeTransition(
       opacity: enter,
-      child: ScaleTransition(
-        scale: Tween(begin: 0.985, end: 1.0).animate(curved),
-        child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
-          child: FadeTransition(opacity: Tween(begin: 1.0, end: 0.0).animate(leave), child: child),
-        ),
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.035), end: Offset.zero).animate(enter),
+        child: FadeTransition(opacity: Tween(begin: 1.0, end: 0.0).animate(leave), child: child),
       ),
     );
   }

@@ -63,13 +63,17 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     // change, so the listener follows it. Scroll offsets are measured after
     // the frame lays out: read inside the listener, the boxes still sit where
     // the previous offset put them and the last step of a scroll goes stale.
-    _scrollable = Scrollable.maybeOf(context);
-    final position = _scrollable?.position;
-    if (position != _position) {
-      _position?.removeListener(_afterLayout);
-      _position = position;
-      _position?.addListener(_afterLayout);
-      _afterLayout();
+    // Following the scroll measured every item on every frame, which old
+    // phones felt as a stutter; the entrance fade alone is kept.
+    if (_followScroll) {
+      _scrollable = Scrollable.maybeOf(context);
+      final position = _scrollable?.position;
+      if (position != _position) {
+        _position?.removeListener(_afterLayout);
+        _position = position;
+        _position?.addListener(_afterLayout);
+        _afterLayout();
+      }
     }
     if (_controller.isAnimating || _controller.isCompleted) return;
     if (_reduced) {
@@ -112,10 +116,12 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   bool _measureQueued = false;
 
+  static const _followScroll = false;
+
   /// Content that loads later changes size without any scrolling, so every
   /// layout of the child queues a fresh measurement.
   void _afterLayout() {
-    if (_measureQueued || !mounted) return;
+    if (!_followScroll || _measureQueued || !mounted) return;
     _measureQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _measureQueued = false;

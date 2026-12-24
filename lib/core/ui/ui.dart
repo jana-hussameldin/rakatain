@@ -15,3 +15,4 @@ export 'package:rakatain/core/ui/verse_loader.dart';
 export 'package:rakatain/core/ui/feature_art.dart';
 export 'package:rakatain/core/ui/prayer_countdown.dart';
 export 'package:rakatain/core/ui/rafiq_bot.dart';
+export 'package:rakatain/core/ui/app_tour.dart';

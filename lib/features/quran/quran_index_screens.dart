@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/content/share_texts.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/learn/day_facts.dart';
@@ -402,7 +403,7 @@ class SurahStoryScreen extends ConsumerWidget {
 
 /// A gentle reflection on how the surah opens and how it closes (or a verse
 /// at its heart), with both passages from the mushaf beside it.
-class _SurahTouch extends StatelessWidget {
+class _SurahTouch extends ConsumerWidget {
   const _SurahTouch({required this.surah, required this.count, required this.touch});
 
   final int surah;
@@ -410,7 +411,7 @@ class _SurahTouch extends StatelessWidget {
   final Json touch;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final open = (touch['open'] as List).cast<int>();
     final close = (touch['close'] as List).cast<int>();
     final ends = close[1] == count;
@@ -433,6 +434,15 @@ class _SurahTouch extends StatelessWidget {
           ],
           SizedBox(height: 4.u),
           Muted(context.l.surahTouchNote, size: 8.5),
+          SizedBox(height: 6.u),
+          AppButton(
+            context.l.shareSurahTouch,
+            icon: Ic.share2,
+            tone: ButtonTone.soft,
+            onTap: () => ref
+                .read(externalServiceProvider)
+                .share(surahTouchShare(context.l, ref.read(contentProvider).quran, surah, touch)),
+          ),
         ],
       ),
     );

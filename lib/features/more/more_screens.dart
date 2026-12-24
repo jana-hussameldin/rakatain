@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -13,6 +15,7 @@ import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/library/chapters.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/home/home_screen.dart' show maybeStartTour;
 import 'package:rakatain/features/learn/day_facts.dart';
 import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 
@@ -97,6 +100,13 @@ class MoreScreen extends ConsumerWidget {
         (context.l.savedTitle, () => go('/saved')),
         (context.l.widgetsTitle, () => go('/widgets')),
         (context.l.settingsTitle, () => go('/settings')),
+        (
+          context.l.tourAgain,
+          () {
+            context.go('/home');
+            unawaited(maybeStartTour(context, ref, again: true));
+          },
+        ),
       ]),
     ];
     final admin = ref.watch(isAdminProvider).valueOrNull ?? false;
@@ -183,6 +193,55 @@ class _GroupCardState extends State<_GroupCard> {
                   )
                 : const SizedBox(width: double.infinity),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "عايز قصة مين؟": a name typed here goes to Rafiq, who opens that story.
+class _AskStoryCard extends StatefulWidget {
+  const _AskStoryCard();
+
+  @override
+  State<_AskStoryCard> createState() => _AskStoryCardState();
+}
+
+class _AskStoryCardState extends State<_AskStoryCard> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _go() {
+    final t = _text.text.trim();
+    if (t.isEmpty) return;
+    final ask = t.contains('قص') || t.contains('احكي') ? t : context.l.sugStory(t);
+    _text.clear();
+    context.push('/rafiq?ask=${Uri.encodeComponent(ask)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return AppCard(
+      child: Row(
+        children: [
+          const RafiqArt(size: 30),
+          SizedBox(width: 7.u),
+          Expanded(
+            child: TextField(
+              controller: _text,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _go(),
+              decoration: InputDecoration(hintText: l.storiesAskHint, labelText: l.storiesAskTitle),
+            ),
+          ),
+          SizedBox(width: 5.u),
+          BarIcon(Ic.send, label: l.storiesAskTitle, onTap: _go),
         ],
       ),
     );
@@ -284,7 +343,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen> {
           4 => l.groupFiguresIntro,
           _ => l.groupQuranStoriesIntro,
         }, size: 9.8),
-        if (_tab == 0) ...[const StoryInviteCard(), const DayFactCard(DayFactKind.stories)],
+        if (_tab == 0) ...[const StoryInviteCard(), const _AskStoryCard(), const DayFactCard(DayFactKind.stories)],
         for (final c in tellings) StoryCoverCard(c),
         if (tellings.isNotEmpty && verseStories.isNotEmpty) SectionLabel(l.storiesFromVerses),
         for (final s in verseStories)
