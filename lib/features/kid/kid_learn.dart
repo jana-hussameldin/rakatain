@@ -72,7 +72,8 @@ class KidTale {
       quiz = KidQuiz.fromJson(j['quiz'] as Map<String, dynamic>),
       verses = (j['verses'] as List?)?.cast<int>(),
       sources = ((j['sources'] as List?) ?? const []).cast<String>(),
-      audio = j['audio'] as String?;
+      audio = j['audio'] as String?,
+      dua = (j['end'] as String? ?? '').contains('دُعَاءَ');
 
   final String art;
   final List<String> tell;
@@ -88,6 +89,9 @@ class KidTale {
 
   /// The recording this tale shares with another, when it has none of its own.
   final String? audio;
+
+  /// Its verse is a dua the child can repeat, not only a passage of the tale.
+  final bool dua;
 }
 
 final kidValuesProvider = FutureProvider<List<KidValue>>((ref) async {
@@ -564,6 +568,10 @@ class KidTaleExtras extends ConsumerWidget {
           KidNarrationButton(recording: tale.audio ?? taleKey, verses: tale.verses)
         else
           NarrateButton(tale.tell, label: context.l.kidTellMe),
+        if (tale.verses case final verses? when verses.length >= 3) ...[
+          SizedBox(height: 7.u),
+          KidVersesButton(verses: verses, dua: tale.dua),
+        ],
         SizedBox(height: 7.u),
         KidTaleBook(art: tale.art, lines: tale.tell),
         SizedBox(height: 7.u),
@@ -714,10 +722,13 @@ final kidNarratedProvider = FutureProvider<Set<String>>((ref) async {
 /// Plays a tale's recorded narration, then the verses of the tale from a
 /// reciter, and stops on a second tap. The narration never recites Quran.
 class KidNarrationButton extends ConsumerStatefulWidget {
-  const KidNarrationButton({required this.recording, this.verses, super.key});
+  const KidNarrationButton({required this.recording, this.verses, this.kid = true, super.key});
 
   final String recording;
   final List<int>? verses;
+
+  /// Drawn as a children's button; false on the grown-up story pages.
+  final bool kid;
 
   @override
   ConsumerState<KidNarrationButton> createState() => _KidNarrationButtonState();
@@ -763,23 +774,45 @@ class _KidNarrationButtonState extends ConsumerState<KidNarrationButton> {
     super.dispose();
   }
 
+  Future<void> _toggle() async {
+    if (_playing) {
+      _versesNext = false;
+      await _audio.stop();
+    } else {
+      setState(() {
+        _playing = true;
+        _versesNext = true;
+      });
+      await _audio.playAsset(_asset);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => KidButton(
-    _playing ? context.l.kidStopTelling : context.l.kidListenNarrator,
-    icon: _playing ? Ic.square : Ic.headphones,
-    tone: _playing ? KidTone.coral : KidTone.sky,
-    onTap: () async {
-      if (_playing) {
-        _versesNext = false;
-        await _audio.stop();
-      } else {
-        setState(() {
-          _playing = true;
-          _versesNext = true;
-        });
-        await _audio.playAsset(_asset);
-      }
-    },
+  Widget build(BuildContext context) {
+    final label = _playing ? context.l.kidStopTelling : context.l.kidListenNarrator;
+    final icon = _playing ? Ic.square : Ic.headphones;
+    if (!widget.kid) {
+      return AppButton(label, icon: icon, tone: ButtonTone.soft, onTap: () => unawaited(_toggle()));
+    }
+    return KidButton(label, icon: icon, tone: _playing ? KidTone.coral : KidTone.sky, onTap: _toggle);
+  }
+}
+
+/// The tale's verse or dua recited by the sheikh on its own, any time.
+class KidVersesButton extends ConsumerWidget {
+  const KidVersesButton({required this.verses, required this.dua, super.key});
+
+  final List<int> verses;
+  final bool dua;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => KidButton(
+    dua ? context.l.kidListenDua : context.l.kidListenVerses,
+    icon: Ic.bookOpen,
+    tone: KidTone.leaf,
+    onTap: () => ref
+        .read(quranAudioProvider)
+        .playRange(context, verses[0], verses[1], verses[2], repeatEach: verses.length > 3 ? verses[3] : 1),
   );
 }
 
