@@ -31,8 +31,10 @@ import 'package:rakatain/features/quran/mushaf_screen.dart';
 import 'package:rakatain/features/quran/player_screens.dart';
 import 'package:rakatain/features/quran/quran_index_screens.dart';
 import 'package:rakatain/features/rafiq/explain_screen.dart';
+import 'package:rakatain/features/ramadan/ramadan_plan.dart';
 import 'package:rakatain/features/rafiq/rafiq_screen.dart';
 import 'package:rakatain/features/sahaba/sahaba_screens.dart';
+import 'package:rakatain/features/settings/inbox_screen.dart';
 import 'package:rakatain/features/settings/settings_screens.dart';
 import 'package:rakatain/features/test/meaning_quiz.dart';
 import 'package:rakatain/features/tools/circle_screens.dart';
@@ -227,6 +229,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/seasons', (s) => const SeasonsScreen()),
   AppRoute('/seasons/:id', (s) => SeasonScreen(id: s.p('id'))),
   AppRoute('/ramadan', (s) => const RamadanScreen()),
+  AppRoute('/ramadan/plan', (s) => const RamadanPlanScreen()),
   AppRoute('/after-ramadan', (s) => const AfterRamadanScreen()),
   AppRoute('/cards', (s) => const CardsScreen()),
   AppRoute('/ask', (s) => const AskScreen()),
@@ -246,6 +249,7 @@ final appRoutes = <AppRoute>[
     (s) => CuratedEditScreen(id: s.q('id'), body: s.q('body'), title: s.q('title'), source: s.q('source')),
   ),
   AppRoute('/settings', (s) => const SettingsScreen()),
+  AppRoute('/notifications', (s) => const InboxScreen()),
   AppRoute('/settings/notifications', (s) => const NotificationSettingsScreen()),
   AppRoute('/settings/display', (s) => const DisplaySettingsScreen()),
   AppRoute('/settings/prayer', (s) => const PrayerSettingsScreen()),

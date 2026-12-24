@@ -107,6 +107,10 @@ abstract interface class NotificationService {
   Future<void> show(LocalNotice notice);
   Future<void> cancel(int id);
   Future<void> cancelRange(int from, int to);
+
+  /// Whether the phone or browser will show reminders at all; null when it
+  /// cannot tell.
+  Future<bool?> enabled();
 }
 
 class AudioQueueItem {

@@ -19,6 +19,7 @@ import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/settings/install.dart';
 import 'package:rakatain/features/sahaba/sahaba_screens.dart';
+import 'package:rakatain/features/settings/inbox_screen.dart';
 import 'package:rakatain/features/tools/widget_screen.dart';
 import 'package:rakatain/features/settings/web_reminders.dart';
 import 'package:rakatain/features/tools/self_screens.dart';
@@ -102,6 +103,8 @@ class HomeScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: Heading(name == null ? greeting : context.l.greetNamed(greeting, name), size: 15)),
+            const InboxBell(),
+            SizedBox(width: 6.u),
             Pressable(
               onTap: () => ref.read(storeProvider).setSetting('theme', isNight(context) ? 'light' : 'dark'),
               semanticLabel: isNight(context) ? context.l.modeLight : context.l.modeDark,
@@ -154,10 +157,12 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+        const QuickGuideCard(),
         const BroadcastHomeCard(),
         const InstallCard(),
         const WidgetOfferCard(),
         const WebRemindersCard(),
+        const MissedNoticesCard(),
         const _TodayLine(),
         const StoryInviteCard(),
         Pressable(
@@ -677,6 +682,67 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
           ),
         );
       },
+    );
+  }
+}
+
+final _quickGuideDoneProvider = FutureProvider.autoDispose<bool>((ref) {
+  ref.watch(revisionProvider);
+  return ref.read(storeProvider).flag('quick_guide_done');
+});
+
+/// For a new reader who came for one thing: where the prayer times, the
+/// mushaf, Rafiq and the missed reminders are, until they say they got it.
+class QuickGuideCard extends ConsumerWidget {
+  const QuickGuideCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(_quickGuideDoneProvider).valueOrNull ?? true) return const SizedBox.shrink();
+    final l = context.l;
+    final rows = <(IconData, String, VoidCallback)>[
+      (Ic.clock, l.guidePrayers, () => context.go('/worship')),
+      (Ic.bookOpen, l.guideMushaf, () => context.go('/quran')),
+      (Ic.sparkles, l.guideRafiq, () => context.push('/rafiq')),
+      (Ic.bell, l.guideBell, () => context.push('/notifications')),
+    ];
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(l.guideTitle, size: 11.5),
+          SizedBox(height: 2.u),
+          Muted(l.guideIntro, size: 9),
+          for (final (icon, text, onTap) in rows)
+            Pressable(
+              onTap: onTap,
+              semanticLabel: text,
+              child: Padding(
+                padding: EdgeInsets.only(top: 6.u),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 13.u, color: isNight(context) ? AppColors.nightInk : context.tone.pine),
+                    SizedBox(width: 7.u),
+                    Expanded(
+                      child: Text(text, style: TextStyle(fontSize: 10.u, height: 1.5)),
+                    ),
+                    Icon(
+                      Ic.chevronLeft,
+                      size: 12.u,
+                      color: isNight(context) ? AppColors.nightMuted : context.tone.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          SizedBox(height: 6.u),
+          AppButton(
+            l.guideGotIt,
+            tone: ButtonTone.soft,
+            onTap: () => ref.read(storeProvider).setFlag('quick_guide_done', true),
+          ),
+        ],
+      ),
     );
   }
 }

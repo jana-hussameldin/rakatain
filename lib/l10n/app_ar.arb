@@ -4267,5 +4267,107 @@
     }
   },
   "kidCatHeroes": "أبطال",
-  "kidHeroesIntro": "أبطال حقيقيون عاشوا مع النبي ﷺ. اختار بطل واقرا قصته مع بابا أو ماما."
+  "kidHeroesIntro": "أبطال حقيقيون عاشوا مع النبي ﷺ. اختار بطل واقرا قصته مع بابا أو ماما.",
+  "inboxTitle": "الإشعارات",
+  "inboxToday": "النهارده",
+  "inboxYesterday": "امبارح",
+  "inboxTomorrow": "بكرة",
+  "inboxArrived": "اللي وصلت",
+  "inboxComing": "اللي جاية",
+  "inboxEmpty": "لسه مفيش إشعارات. أول ما يجي وقت تذكير هتلاقيه هنا.",
+  "inboxNoneComing": "مفيش تذكيرات جاية النهارده وبكرة.",
+  "noticesOffTitle": "الإشعارات مقفولة",
+  "noticesOffBody": "موبايلك مش بيظهر تذكيرات ركعتين. كل التذكيرات بتتحفظ هنا في الإشعارات، بس لو فعّلتها هتوصلك في وقتها حتى والبرنامج مقفول.",
+  "noticesOffAction": "فعّل الإشعارات",
+  "missedNotices": "فاتك {n} من تذكيرات النهارده",
+  "@missedNotices": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqAboutTitle": "أنا رفيق: مساعد ذكاء اصطناعي",
+  "rafiqAboutBody": "شغلي إني أوصلك للمعلومة الموجودة في المصحف والسنة الصحيحة وكتب التفسير المعتمدة، وأقولك مصدرها. مش بفتي ومش بفسّر من عندي. لو سؤالك محتاج فتوى في حالتك، اسأل المختصين:",
+  "ramadanPlanTitle": "خطتي في رمضان",
+  "ramadanPlanEdit": "غيّر العادات",
+  "ramadanPlanWarmup": "جرّب خطتك من دلوقتي، وأول يوم رمضان هتكون متعود.",
+  "ramadanPlanMonth": "شهرك",
+  "ramadanPlanLastTen": "العشر الأواخر",
+  "ramadanPlanAllDone": "خلصت خطة النهارده كلها. ربنا يتقبل منك.",
+  "ramadanPlanGrowNote": "كل أسبوع الخطوة بتكبر شوية، عشان العادة تتبني بالتدريج وتفضل معاك بعد رمضان.",
+  "ramadanPlanStart": "ابدأ خطتي",
+  "ramadanPlanPickTitle": "عايز تبني إيه في رمضان ده؟",
+  "ramadanPlanPickBody": "اختار لحد ٣ عادات بس. هتبدأ بخطوة صغيرة، وكل أسبوع تكبر خطوة، لحد ما تبقى عادة ثابتة.",
+  "ramadanPlanCard": "خطتي في رمضان",
+  "ramadanPlanCardSub": "ابني ٣ عادات خطوة بخطوة، وتابع شهرك يوم بيوم",
+  "ramadanPlanDay": "اليوم {n} من رمضان",
+  "@ramadanPlanDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanDaysLeft": "فاضل {n} يوم على رمضان",
+  "@ramadanPlanDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanWeek": "الأسبوع {n}: الخطوة كبرت شوية",
+  "@ramadanPlanWeek": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanToday": "النهارده: {done} من {all}",
+  "@ramadanPlanToday": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "all": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanMonthNote": "{n} يوم كامل لحد دلوقتي",
+  "@ramadanPlanMonthNote": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanFromTo": "من «{from}» لحد «{to}»",
+  "@ramadanPlanFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "ramadanPlanPickLimit": "الحد {n} عادات، لأن القليل الدائم أحسن من الكتير اللي بيقف",
+  "@ramadanPlanPickLimit": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "guideTitle": "دليلك السريع",
+  "guideIntro": "البرنامج فيه حاجات كتير، بس مش لازم تستخدمها كلها. خد اللي محتاجه:",
+  "guidePrayers": "عايز مواقيت الصلاة بس؟ هي اللي فوق دي، ودوس عليها تشوف اليوم كله",
+  "guideMushaf": "المصحف من تبويب القرآن، وبيفتح على آخر صفحة وقفت عندها",
+  "guideRafiq": "تهت أو مش لاقي حاجة؟ اكتب لرفيق وهو يوصلك",
+  "guideBell": "أي إشعار فاتك تلاقيه في الجرس اللي فوق بيومه وساعته",
+  "guideGotIt": "تمام، فهمت"
 }

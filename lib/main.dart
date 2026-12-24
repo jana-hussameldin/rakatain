@@ -9,6 +9,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/data/sync_service.dart';
+import 'package:rakatain/core/platform/notice_inbox.dart';
 import 'package:rakatain/core/platform/platform_io.dart'
     if (dart.library.js_interop) 'package:rakatain/core/platform/platform_web.dart';
 import 'package:rakatain/core/platform/services.dart';
@@ -28,11 +29,11 @@ Future<void> main() async {
   final db = platform.db;
   final AccountService account = await _connectAccount();
   platform.clearLaunchQuery();
-  final notifications = platform.notifications;
   final alarms = platform.alarms;
 
   late final ProviderContainer container;
   final store = AppStore(db, onChanged: () => container.read(revisionProvider.notifier).bump());
+  final notifications = NoticeInbox(platform.notifications, store);
   final sync = SyncService(store, account);
   container = ProviderContainer(
     overrides: [

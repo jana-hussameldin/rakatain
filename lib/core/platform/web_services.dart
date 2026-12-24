@@ -125,6 +125,18 @@ class WebNotificationService implements NotificationService {
   Future<void> show(LocalNotice notice) async {}
 
   @override
+  Future<bool?> enabled() async {
+    try {
+      if (web.Notification.permission != 'granted') return false;
+      final bridge = _pushBridge;
+      if (bridge == null) return false;
+      return (await bridge.subscription().toDart).toDart.isNotEmpty;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
   Future<void> cancel(int id) async {
     _wanted.remove(id);
     _dropped.add(id);

@@ -1302,6 +1302,25 @@ class RamadanScreen extends ConsumerWidget {
       children: [
         if (!inRamadan) Muted(context.l.ramadanNotYet, size: 10, center: true),
         AppCard(
+          onTap: () => context.push('/ramadan/plan'),
+          child: Row(
+            children: [
+              FeatureArt(Ic.moonStar, size: 12),
+              SizedBox(width: 8.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Heading(context.l.ramadanPlanCard, size: 11),
+                    Muted(context.l.ramadanPlanCardSub, size: 9),
+                  ],
+                ),
+              ),
+              Icon(Ic.chevronLeft, size: 13.u, color: AppColors.nightMuted),
+            ],
+          ),
+        ),
+        AppCard(
           child: Column(
             children: [
               Muted(context.l.iftarIn),

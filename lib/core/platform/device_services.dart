@@ -283,6 +283,19 @@ class DeviceNotificationService implements NotificationService {
   Future<void> cancel(int id) => _plugin.cancel(id: id);
 
   @override
+  Future<bool?> enabled() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) return await android.areNotificationsEnabled();
+      final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) return (await ios.checkPermissions())?.isEnabled;
+    } on Object {
+      return null;
+    }
+    return null;
+  }
+
+  @override
   Future<void> cancelRange(int from, int to) async {
     final pending = await _plugin.pendingNotificationRequests();
     for (final n in pending) {

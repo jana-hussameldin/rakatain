@@ -2192,6 +2192,44 @@ class _AgentStrip extends StatelessWidget {
   }
 }
 
+/// What Rafiq is and is not, said before the first question: an AI assistant
+/// that leads to the information and names its source, never a mufti or a
+/// tafsir of its own, with the two fatwa lines one tap away.
+class RafiqAboutCard extends ConsumerWidget {
+  const RafiqAboutCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final phone = ref.read(externalServiceProvider);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Ic.info, size: 12.u, color: context.tone.pine),
+              SizedBox(width: 5.u),
+              Expanded(child: Heading(l.rafiqAboutTitle, size: 10.5)),
+            ],
+          ),
+          SizedBox(height: 3.u),
+          Muted(l.rafiqAboutBody, size: 9.2),
+          SizedBox(height: 5.u),
+          Wrap(
+            spacing: 5.u,
+            runSpacing: 5.u,
+            children: [
+              Pill(l.callIfta, size: 9, onTap: () => phone.call('107')),
+              Pill(l.callAzhar, size: 9, onTap: () => phone.call('19906')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Capabilities extends StatelessWidget {
   const _Capabilities({required this.onPick, required this.mood});
   final ValueChanged<String> onPick;
@@ -2222,6 +2260,8 @@ class _Capabilities extends StatelessWidget {
         Heading(context.l.rafiqHelpQ, size: 14, center: true),
         SizedBox(height: 3.u),
         Muted(context.l.rafiqRoleLine, size: 9, center: true),
+        SizedBox(height: 6.u),
+        const RafiqAboutCard(),
         SizedBox(height: 7.u),
         TileGrid(
           children: [
