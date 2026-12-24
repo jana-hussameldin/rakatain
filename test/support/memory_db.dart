@@ -10,7 +10,13 @@ class MemoryDb implements LocalDb {
 
   @override
   Future<List<DbRow>> query(String table, {String? where, List<Object?>? args, String? orderBy, int? limit}) async =>
-      runQuery((_tables[table] ?? const {}).values.map(Map.of), where: where, args: args, orderBy: orderBy, limit: limit);
+      runQuery(
+        (_tables[table] ?? const {}).values.map(Map.of),
+        where: where,
+        args: args,
+        orderBy: orderBy,
+        limit: limit,
+      );
 
   @override
   Future<void> upsert(String table, DbRow row) async {

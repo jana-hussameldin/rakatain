@@ -40,11 +40,9 @@ void main() {
   });
 
   test('breaks take turns', () {
-    expect([for (var i = 0; i < 4; i++) breakKind(i)], [
-      BreakKind.companion,
-      BreakKind.surah,
-      BreakKind.dua,
-      BreakKind.companion,
-    ]);
+    expect(
+      [for (var i = 0; i < 4; i++) breakKind(i)],
+      [BreakKind.companion, BreakKind.surah, BreakKind.dua, BreakKind.companion],
+    );
   });
 }

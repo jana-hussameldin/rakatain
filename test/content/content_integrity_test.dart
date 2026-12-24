@@ -216,7 +216,10 @@ void main() {
         for (final s in (raw['surahs'] as List).cast<Map<String, dynamic>>()) ...(s['ayahs'] as List).cast<String>(),
       ];
       for (final q in (readJson('assets/content/quiz.json')! as List).cast<Map<String, dynamic>>()) {
-        for (final m in RegExp('\u{FD3F}([^\u{FD3E}]+)\u{FD3E}', unicode: true).allMatches('${q['q']} ${q['explain']}')) {
+        for (final m in RegExp(
+          '\u{FD3F}([^\u{FD3E}]+)\u{FD3E}',
+          unicode: true,
+        ).allMatches('${q['q']} ${q['explain']}')) {
           expect(verses.any((v) => v.contains(m.group(1)!)), isTrue, reason: m.group(1));
         }
       }

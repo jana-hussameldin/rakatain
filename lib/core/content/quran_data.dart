@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/domain/recitation.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -129,7 +130,6 @@ class QuranData {
   String range(int s, int from, int to) =>
       [for (var a = from; a <= to; a++) '${ayah(s, a)} \u06DD${toArabicDigits(a)}'].join(' ');
 
-  List<Set<String>>? _pairs;
   Map<String, List<int>>? _triples;
 
   /// Verses elsewhere that share runs of three or more words with this one:
@@ -193,25 +193,64 @@ class QuranData {
     return keep;
   }
 
-  /// Verses that best match words heard from a recitation, best first. Pairs
-  /// of neighbouring words are compared, so word order matters and common
-  /// single words do not dominate.
+  List<List<String>>? _spoken;
+  Map<String, List<int>>? _spokenIndex;
+
+  /// Verses that best match words heard from a recitation, best first. Verses
+  /// sharing words with what was heard are found through a word index, then
+  /// each is aligned with it in order, allowing a misheard letter, a missed
+  /// word, or a passage that runs on into the next verse.
   List<QuranSearchHit> identify(String heard, {int limit = 5}) {
-    final words = skeleton(heard).split(' ').where((w) => w.isNotEmpty).toList();
+    final words = speechKeys(heard);
     if (words.length < 3) return const [];
-    final heardPairs = {for (var i = 0; i < words.length - 1; i++) '${words[i]} ${words[i + 1]}'};
-    final pairs = _pairs ??= [
-      for (final f in _folded)
-        () {
-          final w = f.split(' ');
-          return {for (var i = 0; i < w.length - 1; i++) '${w[i]} ${w[i + 1]}'};
-        }(),
-    ];
+    final spoken = _spoken ??= [for (final f in _folded) speechKeys(f)];
+    final index = _spokenIndex ??= () {
+      final map = <String, List<int>>{};
+      for (var i = 0; i < spoken.length; i++) {
+        for (final w in spoken[i].toSet()) {
+          (map[w] ??= []).add(i);
+        }
+      }
+      return map;
+    }();
+
+    // Words found in thousands of verses (من، الله، الذين) say little alone.
+    final counts = <int, int>{};
+    for (final w in words.toSet()) {
+      final hits = index[w];
+      if (hits == null || hits.length > 1500) continue;
+      for (final i in hits) {
+        counts[i] = (counts[i] ?? 0) + 1;
+      }
+    }
+    final candidates = counts.entries.where((e) => e.value >= 2).toList()..sort((a, b) => b.value.compareTo(a.value));
+
+    final heardText = words.join(' ');
     final scored = <(int, double)>[];
-    for (var i = 0; i < pairs.length; i++) {
-      if (pairs[i].isEmpty) continue;
-      final hits = heardPairs.where(pairs[i].contains).length;
-      if (hits >= 2) scored.add((i, hits / heardPairs.length + hits / pairs[i].length / 4));
+    for (final e in candidates.take(150)) {
+      final i = e.key;
+      final own = spoken[i];
+      final window = [...own, if (i + 1 < spoken.length) ...spoken[i + 1]];
+      // What was heard may start anywhere in the verse: each place where one
+      // of its first words appears is tried, and the best alignment kept.
+      final starts = <int>{
+        for (var k = 0; k < window.length && k < own.length; k++)
+          if (words.take(2).any((w) => wordsClose(w, window[k]))) k,
+      };
+      var matched = 0;
+      var inOwn = 0;
+      for (final start in starts.isEmpty ? const {0} : starts.take(4)) {
+        final states = alignRecitation(window.sublist(start), heardText);
+        final m = states.where((s) => s == WordState.correct).length;
+        if (m > matched) {
+          matched = m;
+          inOwn = states.take(own.length - start).where((s) => s == WordState.correct).length;
+        }
+      }
+      if (matched < 3 && matched < words.length) continue;
+      if (matched < words.length * 0.45) continue;
+      // Starting inside this verse counts most; covering it adds a little.
+      scored.add((i, matched / words.length + inOwn / own.length / 4 + (inOwn > 0 ? 0.05 : 0)));
     }
     scored.sort((a, b) => b.$2.compareTo(a.$2));
     return [

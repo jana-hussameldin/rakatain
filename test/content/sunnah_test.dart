@@ -34,8 +34,10 @@ void main() {
   });
 
   test('the two Sahihs are complete and cited by their standard numbers', () {
-    int total(String key) => (collections.firstWhere((c) => c['key'] == key)['books'] as List)
-        .fold(0, (sum, b) => sum + ((b as Map<String, dynamic>)['count'] as int));
+    int total(String key) => (collections.firstWhere((c) => c['key'] == key)['books'] as List).fold(
+      0,
+      (sum, b) => sum + ((b as Map<String, dynamic>)['count'] as int),
+    );
     expect(total('bukhari'), greaterThan(7000));
     expect(total('muslim'), greaterThan(5000));
     expect(find('bukhari', 1), contains('انما الاعمال بالنيات'));

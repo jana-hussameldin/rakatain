@@ -46,7 +46,7 @@ Future<void> main() async {
       alarmServiceProvider.overrideWithValue(alarms),
       isWebProvider.overrideWithValue(platform.isWeb),
       locationServiceProvider.overrideWithValue(platform.location),
-      audioServiceProvider.overrideWithValue(DeviceAudioService()),
+      audioServiceProvider.overrideWithValue(DeviceAudioService(localCopy: platform.audioCopy)),
       speechServiceProvider.overrideWithValue(DeviceSpeechService()),
       voiceServiceProvider.overrideWithValue(platform.voice ?? DeviceVoiceService()),
       recorderServiceProvider.overrideWithValue(platform.recorder),

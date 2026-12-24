@@ -13,7 +13,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 // Services whose plugins work the same on Android, iOS and the web.
 
 class DeviceAudioService implements AudioService {
-  DeviceAudioService() {
+  DeviceAudioService({this.localCopy}) {
     _player.playerStateStream.listen((_) => _emit());
     _player.positionStream.listen((_) => _emit());
     _player.currentIndexStream.listen((_) => _emit());
@@ -27,8 +27,12 @@ class DeviceAudioService implements AudioService {
     );
   }
 
+  /// Where the platform can, an in-memory copy of a verse's recording.
+  final Future<String?> Function(String url)? localCopy;
+
   final _player = AudioPlayer();
   final _status = StreamController<AudioStatus>.broadcast();
+  int _queueId = 0;
   bool _error = false;
   Timer? _sleep;
 
@@ -57,24 +61,50 @@ class DeviceAudioService implements AudioService {
   Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1}) async {
     if (items.isEmpty) return;
     _error = false;
-    final sources = <AudioSource>[
+    final queueId = ++_queueId;
+    final entries = [
       for (final item in items)
         for (var i = 0; i < repeatEach; i++)
-          AudioSource.uri(
-            Uri.parse(item.url),
-            tag: MediaItem(id: '${item.tag ?? item.url}#$i', title: item.title, artist: item.subtitle),
-          ),
+          (item.url, MediaItem(id: '${item.tag ?? item.url}#$i', title: item.title, artist: item.subtitle)),
     ];
+    final sources = <AudioSource>[for (final (url, tag) in entries) AudioSource.uri(Uri.parse(url), tag: tag)];
     try {
       // The whole queue goes to the player, which moves from one verse to the
       // next on the same audio element. Safari only fetches media after a
       // play() call, so the web build does not preload.
       await _player.setAudioSources(sources, initialIndex: start.clamp(0, sources.length - 1), preload: !kIsWeb);
+      if (localCopy != null && sources.length > 1) unawaited(_holdAhead(queueId, entries));
     } on PlayerInterruptedException {
       // A newer queue replaced this one before it finished loading.
     } on Exception {
       _error = true;
       _emit();
+    }
+  }
+
+  /// On the web every verse is its own download, which left a pause between
+  /// verses. The coming verses are fetched in order while one plays and swapped
+  /// in as in-memory copies, so the next one starts the moment the last ends.
+  Future<void> _holdAhead(int queueId, List<(String, MediaItem)> entries) async {
+    final copy = localCopy!;
+    for (var i = 0; i < entries.length; i++) {
+      if (queueId != _queueId) return;
+      final current = _player.currentIndex ?? 0;
+      if (i <= current) continue;
+      // Stay a few verses ahead rather than fetching a whole surah at once.
+      while (queueId == _queueId && i - (_player.currentIndex ?? 0) > 4) {
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+      }
+      if (queueId != _queueId) return;
+      final (url, tag) = entries[i];
+      final local = await copy(url);
+      if (local == null || queueId != _queueId || i <= (_player.currentIndex ?? 0)) continue;
+      try {
+        await _player.removeAudioSourceAt(i);
+        await _player.insertAudioSource(i, AudioSource.uri(Uri.parse(local), tag: tag));
+      } on Object {
+        return;
+      }
     }
   }
 

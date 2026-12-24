@@ -15,6 +15,7 @@ class PlatformSetup {
     this.install = const NoInstallService(),
     this.push = const NoPushService(),
     this.voice,
+    this.audioCopy,
     this.clearLaunchQuery = _keep,
   });
 
@@ -31,6 +32,10 @@ class PlatformSetup {
 
   /// Reads text aloud; null where the shared device voice is used.
   final VoiceService? voice;
+
+  /// The web build's way to hold the next verses in memory, so the player
+  /// moves from one to the next without waiting on the network.
+  final Future<String?> Function(String url)? audioCopy;
 
   /// Drops a one-time sign-in code from the page address once it is used, so
   /// a reload does not try to spend it again.

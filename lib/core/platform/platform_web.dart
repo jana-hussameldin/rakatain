@@ -14,5 +14,6 @@ Future<PlatformSetup> openPlatform() async => PlatformSetup(
   install: WebInstallService(),
   push: WebPushService(),
   voice: WebVoiceService(),
+  audioCopy: webAudioCopy,
   clearLaunchQuery: clearLaunchQuery,
 );
