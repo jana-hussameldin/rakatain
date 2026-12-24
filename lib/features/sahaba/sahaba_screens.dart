@@ -8,6 +8,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/quran_data.dart' show Json;
 import 'package:rakatain/core/content/share_texts.dart';
 import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/domain/planning.dart' show dateKey;
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
@@ -226,9 +227,12 @@ final _opened = <String>{};
 /// One story told in chapters, in the order things happened: who they were,
 /// then each chapter with its source, then the lesson.
 class CompanionStoryScreen extends ConsumerWidget {
-  const CompanionStoryScreen({required this.id, super.key});
+  const CompanionStoryScreen({required this.id, this.today = false, super.key});
 
   final String id;
+
+  /// Opened as the day's story: it ends with "خلصت قصة اليوم".
+  final bool today;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -251,7 +255,7 @@ class CompanionStoryScreen extends ConsumerWidget {
     if (_opened.add(id)) unawaited(ref.read(storeProvider).logEvent('sahaba_heard', ref: id));
     return AppScreen(
       title: c['name'] as String,
-      footer: next < siblings.length
+      footer: !today && next < siblings.length
           ? AppButton(
               l.storyNext(siblings[next]['name'] as String),
               tone: ButtonTone.soft,
@@ -343,6 +347,15 @@ class CompanionStoryScreen extends ConsumerWidget {
         SectionLabel(l.storyChapters),
         for (final (i, s) in chapters.indexed) _ChapterStep(number: i + 1, last: i == chapters.length - 1, chapter: s),
         InfoCard(child: Body(knowThat(l, c['lesson'] as String, female: female), size: 11)),
+        if (today)
+          AppButton(
+            l.storyTodayFinish,
+            icon: Ic.check,
+            onTap: () async {
+              await finishStoryToday(ref);
+              if (context.mounted) context.pop();
+            },
+          ),
         AppButton(
           l.shareStory,
           icon: Ic.share2,
@@ -624,45 +637,69 @@ class _ScenePainter extends CustomPainter {
   bool shouldRepaint(_ScenePainter old) => old.scene != scene || old.glow != glow;
 }
 
-/// The keys of stories already opened, so the invitation goes to a new one.
+/// The keys of stories already opened, so the day's story is a new one.
 final openedStoriesProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
-  ref.watch(revisionProvider);
   final store = ref.read(storeProvider);
   final rows = await store.eventsRefsSince('sahaba_heard', store.now.subtract(const Duration(days: 365)));
   return rows.toSet();
 });
 
-/// "عايز تعرف أكتر عن أبو بكر؟": one story a day the reader has not opened,
-/// drawn in an order of their own, so the invitation changes every day.
+/// Today's story and whether the reader finished it. The pick is kept for the
+/// whole day, so opening it does not swap it for another; tomorrow brings one
+/// not read yet.
+final storyTodayProvider = FutureProvider.autoDispose<(Json, bool)?>((ref) async {
+  ref.watch(revisionProvider);
+  final stories = await ref.watch(sahabaProvider.future);
+  if (stories.isEmpty) return null;
+  final store = ref.read(storeProvider);
+  final today = dateKey(store.now);
+  final saved = await store.jsonSetting('story_today');
+  if (saved['d'] == today) {
+    final kept = stories.where((c) => c['key'] == saved['key']).firstOrNull;
+    if (kept != null) return (kept, saved['done'] == true);
+  }
+  final opened = await ref.read(openedStoriesProvider.future);
+  final fresh = [
+    for (final c in stories)
+      if (!opened.contains(c['key'])) c,
+  ];
+  final pool = fresh.isEmpty ? stories : fresh;
+  final day = DateTime(store.now.year, store.now.month, store.now.day).difference(DateTime(2026)).inDays;
+  final pick = pool[(day * 7919) % pool.length];
+  await store.setJsonSetting('story_today', {'d': today, 'key': pick['key'], 'done': false});
+  return (pick, false);
+});
+
+/// Marks today's story as read, so the card says so and tomorrow moves on.
+Future<void> finishStoryToday(WidgetRef ref) async {
+  final store = ref.read(storeProvider);
+  final saved = await store.jsonSetting('story_today');
+  await store.setJsonSetting('story_today', {...saved, 'done': true});
+}
+
+/// "عايز تعرف أكتر عن أبو بكر؟": the day's story with its picture, opened in
+/// its own page; once read, it says so until tomorrow's.
 class StoryInviteCard extends ConsumerWidget {
   const StoryInviteCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    final stories = ref.watch(sahabaProvider).valueOrNull;
-    final opened = ref.watch(openedStoriesProvider).valueOrNull;
-    if (stories == null || opened == null || stories.isEmpty) return const SizedBox.shrink();
-    final now = DateTime.now();
-    final day = DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays;
-    final fresh = [
-      for (final c in stories)
-        if (!opened.contains(c['key'])) c,
-    ];
-    final pool = fresh.isEmpty ? stories : fresh;
-    final c = pool[(day * 7919) % pool.length];
+    final today = ref.watch(storyTodayProvider).valueOrNull;
+    if (today == null) return const SizedBox.shrink();
+    final (c, done) = today;
     final invite = switch (c['group']) {
       'battles' => l.inviteBattle(c['name'] as String),
       'prophets' || 'figures' => l.inviteProphet(c['name'] as String),
       _ => l.inviteKnowMore(((c['aka'] as List?)?.cast<String>().firstOrNull ?? c['name']) as String),
     };
     return Pressable(
-      onTap: () => context.push('/sahaba/${c['key']}'),
+      onTap: () => context.push(done ? '/stories' : '/sahaba/${c['key']}?today=1'),
       semanticLabel: invite,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14.u),
         child: SizedBox(
-          height: 96.u,
+          height: 104.u,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -677,18 +714,27 @@ class StoryInviteCard extends ConsumerWidget {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12.u, vertical: 9.u),
+                padding: EdgeInsets.symmetric(horizontal: 12.u, vertical: 10.u),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      l.inviteToday,
-                      style: TextStyle(fontSize: 8.5.u, color: const Color(0xFFE9C46A), fontWeight: FontWeight.w700),
+                    Row(
+                      children: [
+                        if (done) ...[Icon(Ic.check, size: 11.u, color: const Color(0xFFE9C46A)), SizedBox(width: 3.u)],
+                        Text(
+                          done ? l.storyTodayDone : l.inviteToday,
+                          style: TextStyle(
+                            fontSize: 8.5.u,
+                            color: const Color(0xFFE9C46A),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 2.u),
+                    SizedBox(height: 3.u),
                     Text(
-                      invite,
+                      done ? l.storyTodayDoneTitle(c['name'] as String) : invite,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -698,9 +744,9 @@ class StoryInviteCard extends ConsumerWidget {
                         color: const Color(0xFFFFF7E8),
                       ),
                     ),
-                    SizedBox(height: 2.u),
+                    SizedBox(height: 3.u),
                     Text(
-                      c['line'] as String,
+                      done ? l.storyTodayTomorrow : c['line'] as String,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 9.u, color: const Color(0xE6FFF7E8)),

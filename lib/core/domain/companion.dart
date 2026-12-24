@@ -46,12 +46,24 @@ class CompanionPlanner {
        _surahs = (content['surahs'] as List).cast<int>(),
        _hijri = content['hijri'] as Map<String, dynamic>,
        _occasions = ((content['occasions'] as List?) ?? const []).cast<Map<String, dynamic>>(),
-       _wird = content['wird'] as Map<String, dynamic>;
+       _wird = content['wird'] as Map<String, dynamic>,
+       _mix = (content['mix'] as Map<String, dynamic>?) ?? const {};
 
   final Map<String, dynamic> _slots;
   final Map<String, dynamic> _hijri;
   final List<Map<String, dynamic>> _occasions;
   final Map<String, dynamic> _wird;
+  final Map<String, dynamic> _mix;
+
+  /// The sound dhikrs the day walks through, with their virtue and source.
+  List<Map<String, dynamic>> get dhikrs => _dhikr;
+
+  /// A title for a reminder the reader chose the content of, picked by [n].
+  String mixTitle(String kind, int n, {String surah = ''}) {
+    final titles = ((_mix[kind] as List?) ?? const ['']).cast<String>();
+    return titles[n % titles.length].replaceAll('{surah}', surah);
+  }
+
   final List<Map<String, dynamic>> _dhikr;
   final List<int> _surahs;
 

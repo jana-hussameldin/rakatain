@@ -35,6 +35,7 @@ import 'package:rakatain/features/ramadan/ramadan_plan.dart';
 import 'package:rakatain/features/rafiq/rafiq_screen.dart';
 import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/settings/inbox_screen.dart';
+import 'package:rakatain/features/settings/notice_mix_screen.dart';
 import 'package:rakatain/features/settings/settings_screens.dart';
 import 'package:rakatain/features/test/meaning_quiz.dart';
 import 'package:rakatain/features/tools/circle_screens.dart';
@@ -189,7 +190,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/support', (s) => const SupportScreen()),
   AppRoute('/stories', (s) => const StoriesScreen()),
   AppRoute('/sahaba', (s) => SahabaScreen(group: s.q('group') ?? 'sahaba')),
-  AppRoute('/sahaba/:id', (s) => CompanionStoryScreen(id: s.p('id'))),
+  AppRoute('/sahaba/:id', (s) => CompanionStoryScreen(id: s.p('id'), today: s.q('today') == '1')),
   AppRoute('/stories/:id', (s) => StoryScreen(id: s.p('id'))),
   AppRoute('/seerah', (s) => const SeerahScreen()),
   AppRoute('/sunnah', (s) => const SunnahScreen()),
@@ -251,6 +252,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/settings', (s) => const SettingsScreen()),
   AppRoute('/notifications', (s) => const InboxScreen()),
   AppRoute('/settings/notifications', (s) => const NotificationSettingsScreen()),
+  AppRoute('/settings/notice-mix', (s) => const NoticeMixScreen()),
   AppRoute('/settings/display', (s) => const DisplaySettingsScreen()),
   AppRoute('/settings/prayer', (s) => const PrayerSettingsScreen()),
   AppRoute('/settings/accessibility', (s) => const AccessibilityScreen()),

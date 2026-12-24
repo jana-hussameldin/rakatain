@@ -325,7 +325,7 @@ class Reminders {
     final night = await store.flag('night_third', fallback: true);
     final times = schedule.day(date);
     final nightThird = schedule.lastThirdStart(date);
-    final plan = planner.day(times, nightThird: nightThird, duas: duas, night: night);
+    final plan = await _applyMix(planner.day(times, nightThird: nightThird, duas: duas, night: night), date, planner);
     return applyCurated(
       plan,
       await curatedNotices(store),
@@ -333,6 +333,113 @@ class Reminders {
       nightThird: nightThird,
       defaultTitle: planner.curatedTitle(CompanionPlanner.dayNumber(date)),
     );
+  }
+
+  /// The kinds a reader can choose for the day's reminders instead of the
+  /// app's own mix: 'default' keeps the app's notice at that moment.
+  static const mixKinds = ['default', 'hadith', 'dhikr', 'ordered', 'wird', 'surah'];
+
+  /// The reader's choice of what the day's reminders carry. The moments stay
+  /// the app's; what each one says comes from the chosen kinds in turn. Verses
+  /// in order continue from where the previous day stopped, so none is skipped
+  /// however many reminders a day holds.
+  Future<List<CompanionNotice>> _applyMix(List<CompanionNotice> plan, DateTime date, CompanionPlanner planner) async {
+    final mix = await store.jsonSetting('notice_mix');
+    final kinds = [
+      for (final k in (mix['kinds'] as List? ?? const []).cast<String>())
+        if (mixKinds.contains(k)) k,
+    ];
+    if (kinds.isEmpty || plan.isEmpty || (kinds.length == 1 && kinds.first == 'default')) return plan;
+    final quran = content.quran;
+    final n = CompanionPlanner.dayNumber(date);
+    final dayKey = dateKey(date);
+    final surah = ((mix['surah'] as int?) ?? 67).clamp(1, 114);
+
+    // Where each running sequence starts today: kept per day, so planning the
+    // same day again gives the same verses and tomorrow carries on after them.
+    final seq = Map<String, dynamic>.of((mix['seq'] as Map?)?.cast<String, dynamic>() ?? const {});
+    Map<String, dynamic> startOf() {
+      if (seq[dayKey] case final Map<String, dynamic> today) return today;
+      final before = seq.keys.where((k) => k.compareTo(dayKey) < 0).toList()..sort();
+      if (before.isEmpty) return {'ordered': (mix['orderedFrom'] as int?) ?? 1, 'surah': 1};
+      final prev = seq[before.last] as Map<String, dynamic>;
+      return {
+        'ordered': (prev['ordered'] as int) + (prev['orderedUsed'] as int? ?? 0),
+        'surah': (prev['surah'] as int) + (prev['surahUsed'] as int? ?? 0),
+      };
+    }
+
+    final start = startOf();
+    final position = await store.readPosition();
+    final wirdFrom = position == null
+        ? 1
+        : quran.absolute(position['surah'] as int? ?? 1, position['ayah'] as int? ?? 1) +
+              (dayKey == dateKey(store.now) ? 0 : (plan.length / kinds.length).ceil());
+    final used = <String, int>{};
+    const total = QuranData.totalAyahs;
+
+    String clip(String text) => text.length <= 320 ? text : '${text.substring(0, 320)}…';
+    CompanionNotice verse(CompanionNotice at, String kind, int absolute) {
+      final pos = quran.fromAbsolute(((absolute - 1) % total) + 1);
+      final name = quran.surah(pos.surah).name;
+      return CompanionNotice(
+        at: at.at,
+        slot: at.slot,
+        title: planner.mixTitle(kind, n + at.at.hour, surah: quran.surah(surah).name),
+        body: '﴿${clip(quran.ayah(pos.surah, pos.ayah))}﴾\n$name · ${toArabicDigits(pos.ayah)}',
+        route: '/explain/ayah?s=${pos.surah}&a=${pos.ayah}',
+      );
+    }
+
+    final out = <CompanionNotice>[];
+    for (final (i, notice) in plan.indexed) {
+      final kind = kinds[(i + n) % kinds.length];
+      final k = used[kind] ?? 0;
+      used[kind] = k + 1;
+      switch (kind) {
+        case 'hadith':
+          final h = planner.hadithOfDay(n * 7 + k);
+          out.add(
+            CompanionNotice(
+              at: notice.at,
+              slot: notice.slot,
+              title: planner.mixTitle(kind, n + k),
+              body: '«${h.text}»\n(${h.source})',
+              route: '/explain/hadith?src=${Uri.encodeComponent(h.source)}&text=${Uri.encodeComponent(h.text)}',
+            ),
+          );
+        case 'dhikr':
+          final all = planner.dhikrs;
+          final d = all[(n * 5 + k) % all.length];
+          out.add(
+            CompanionNotice(
+              at: notice.at,
+              slot: notice.slot,
+              title: planner.mixTitle(kind, n + k),
+              body: '${d['text']}\n${d['virtue']} (${d['src']})',
+              route: '/tasbih',
+            ),
+          );
+        case 'ordered':
+          out.add(verse(notice, kind, (start['ordered'] as int) + k));
+        case 'wird':
+          out.add(verse(notice, kind, wirdFrom + k));
+        case 'surah':
+          final count = quran.surah(surah).count;
+          final ayah = (((start['surah'] as int) - 1 + k) % count) + 1;
+          out.add(verse(notice, kind, quran.absolute(surah, ayah)));
+        default:
+          out.add(notice);
+      }
+    }
+
+    seq[dayKey] = {...start, 'orderedUsed': used['ordered'] ?? 0, 'surahUsed': used['surah'] ?? 0};
+    final keep = seq.keys.toList()..sort();
+    for (final old in keep.take(math.max(0, keep.length - 5))) {
+      seq.remove(old);
+    }
+    await store.setJsonSetting('notice_mix', {...mix, 'seq': seq});
+    return out;
   }
 
   /// Opening the app pushes this forward, so it only arrives on a day the

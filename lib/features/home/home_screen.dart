@@ -19,6 +19,7 @@ import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/settings/install.dart';
 import 'package:rakatain/features/settings/inbox_screen.dart';
+import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/tools/widget_screen.dart';
 import 'package:rakatain/features/settings/web_reminders.dart';
 import 'package:rakatain/features/tools/self_screens.dart';
@@ -291,6 +292,7 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const StoryInviteCard(),
         Pressable(
           onTap: () => context.push('/progress'),
           child: Center(

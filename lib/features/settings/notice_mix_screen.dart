@@ -1,0 +1,144 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/domain/companion.dart';
+import 'package:rakatain/core/platform/reminders.dart';
+import 'package:rakatain/core/ui/format.dart';
+import 'package:rakatain/core/ui/ui.dart';
+
+final _mixProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.read(storeProvider).jsonSetting('notice_mix');
+});
+
+/// The rest of today's reminders as they will now arrive.
+final _previewProvider = FutureProvider.autoDispose<List<CompanionNotice>>((ref) async {
+  ref.watch(_mixProvider);
+  final now = DateTime.now();
+  final day = await ref.read(remindersProvider).companionDay(ref.read(scheduleProvider), now);
+  final next = [
+    for (final n in day)
+      if (n.at.isAfter(now)) n,
+  ];
+  if (next.isNotEmpty) return next.take(4).toList();
+  final tomorrow = await ref
+      .read(remindersProvider)
+      .companionDay(ref.read(scheduleProvider), now.add(const Duration(days: 1)));
+  return tomorrow.take(4).toList();
+});
+
+/// What the day's reminders carry: the app's own mix by default, or the
+/// kinds the reader picks, taking turns through the day.
+class NoticeMixScreen extends ConsumerWidget {
+  const NoticeMixScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final mix = ref.watch(_mixProvider).valueOrNull;
+    if (mix == null) return const LoadingScreen();
+    final kinds = {...(mix['kinds'] as List? ?? const []).cast<String>()}..remove('default');
+    final keepDefault = (mix['kinds'] as List?)?.contains('default') ?? false;
+    final custom = kinds.isNotEmpty;
+    final surah = (mix['surah'] as int?) ?? 67;
+    final quran = ref.watch(contentProvider).quran;
+
+    Future<void> save(Map<String, dynamic> next) async {
+      await ref.read(storeProvider).setJsonSetting('notice_mix', next);
+      unawaited(ref.read(remindersProvider).planCompanion(ref.read(scheduleProvider)));
+    }
+
+    Future<void> toggle(String kind) {
+      final next = {...kinds};
+      next.contains(kind) ? next.remove(kind) : next.add(kind);
+      final list = [
+        if (keepDefault && next.isNotEmpty) 'default',
+        for (final k in Reminders.mixKinds)
+          if (next.contains(k)) k,
+      ];
+      return save({...mix, 'kinds': list, 'seq': kind == 'ordered' || kind == 'surah' ? null : mix['seq']});
+    }
+
+    final options = [
+      ('hadith', l.mixHadith, l.mixHadithSub),
+      ('dhikr', l.mixDhikr, l.mixDhikrSub),
+      ('ordered', l.mixOrdered, l.mixOrderedSub),
+      ('wird', l.mixWird, l.mixWirdSub),
+      ('surah', l.mixSurah, l.mixSurahSub(quran.surah(surah).name)),
+    ];
+    final preview = ref.watch(_previewProvider).valueOrNull;
+    return AppScreen(
+      title: l.noticeMixTitle,
+      rafiq: false,
+      children: [
+        Muted(l.mixIntro, size: 9.8),
+        OptionTile(
+          l.mixDefault,
+          sub: l.mixDefaultSub,
+          selected: !custom,
+          onTap: () => save({...mix, 'kinds': <String>[]}),
+        ),
+        SectionLabel(l.mixOrPick),
+        for (final (key, title, sub) in options)
+          OptionTile(title, sub: sub, multi: true, selected: kinds.contains(key), onTap: () => toggle(key)),
+        if (kinds.contains('surah'))
+          AppCard(
+            child: Row(
+              children: [
+                Expanded(child: Heading(l.mixWhichSurah, size: 10.5)),
+                DropdownButton<int>(
+                  value: surah,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (var s = 1; s <= 114; s++)
+                      DropdownMenuItem(value: s, child: Text('${toArabicDigits(s)}. ${quran.surah(s).name}')),
+                  ],
+                  onChanged: (v) => v == null ? null : save({...mix, 'surah': v, 'seq': null}),
+                ),
+              ],
+            ),
+          ),
+        if (custom)
+          OptionTile(
+            l.mixKeepDefault,
+            sub: l.mixKeepDefaultSub,
+            multi: true,
+            selected: keepDefault,
+            onTap: () => save({
+              ...mix,
+              'kinds': [if (!keepDefault) 'default', ...kinds],
+            }),
+          ),
+        if (kinds.contains('ordered'))
+          AppButton(
+            l.mixOrderedRestart,
+            tone: ButtonTone.text,
+            onTap: () => save({...mix, 'orderedFrom': 1, 'seq': null}),
+          ),
+        if (preview != null && preview.isNotEmpty) ...[
+          SectionLabel(l.mixPreview),
+          for (final n in preview)
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Muted('${toArabicDigits(clock(n.at))} ${clockPeriod(context, n.at)}', size: 8.5),
+                  SizedBox(height: 2.u),
+                  Heading(n.title, size: 10.5),
+                  SizedBox(height: 3.u),
+                  Text(
+                    n.body,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10.u, height: 1.6),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}

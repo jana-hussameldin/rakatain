@@ -22,11 +22,6 @@ final inboxDeliveredProvider = FutureProvider.autoDispose<List<InboxNotice>>((re
   return await _inbox(ref)?.delivered() ?? const [];
 });
 
-final inboxUpcomingProvider = FutureProvider.autoDispose<List<InboxNotice>>((ref) async {
-  ref.watch(revisionProvider);
-  return await _inbox(ref)?.upcoming() ?? const [];
-});
-
 /// Whether the phone or browser shows reminders; null when it cannot tell.
 final noticesEnabledProvider = FutureProvider.autoDispose<bool?>((ref) async {
   ref.watch(revisionProvider);
@@ -65,8 +60,6 @@ class InboxScreen extends ConsumerStatefulWidget {
 }
 
 class _InboxScreenState extends ConsumerState<InboxScreen> {
-  int _tab = 0;
-
   @override
   void initState() {
     super.initState();
@@ -79,7 +72,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   Widget build(BuildContext context) {
     final l = context.l;
     final enabled = ref.watch(noticesEnabledProvider).valueOrNull;
-    final items = (_tab == 0 ? ref.watch(inboxDeliveredProvider) : ref.watch(inboxUpcomingProvider)).valueOrNull;
+    final items = ref.watch(inboxDeliveredProvider).valueOrNull;
+    final now = DateTime.now();
+    final today = (items ?? const <InboxNotice>[])
+        .where((n) => n.at.year == now.year && n.at.month == now.month && n.at.day == now.day)
+        .length;
     final rows = <Widget>[];
     String? lastDay;
     for (final n in items ?? const <InboxNotice>[]) {
@@ -93,17 +90,81 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     return AppScreen(
       title: l.inboxTitle,
       children: [
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 12.u, vertical: 11.u),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16.u),
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [context.tone.pine, Color.lerp(context.tone.pine, const Color(0xFF0B1424), 0.35)!],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38.u,
+                height: 38.u,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: const Color(0x33FFFFFF), shape: BoxShape.circle),
+                child: Icon(Ic.bellRing, size: 18.u, color: AppColors.kidSun),
+              ),
+              SizedBox(width: 9.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.inboxTodayCount(toArabicDigits(today)),
+                      style: TextStyle(fontSize: 12.5.u, fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
+                    SizedBox(height: 2.u),
+                    Text(
+                      l.inboxHeaderSub,
+                      style: TextStyle(fontSize: 9.u, height: 1.5, color: const Color(0xE6FFFFFF)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         if (enabled == false) const NoticesOffCard(),
-        Segmented(items: [l.inboxArrived, l.inboxComing], selected: _tab, onChanged: (v) => setState(() => _tab = v)),
+        AppCard(
+          onTap: () => context.push('/settings/notice-mix'),
+          child: Row(
+            children: [
+              FeatureArt(Ic.slidersHorizontal, size: 12),
+              SizedBox(width: 8.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Heading(l.noticeMixTitle, size: 10.5), Muted(l.noticeMixEntrySub, size: 9)],
+                ),
+              ),
+              Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+            ],
+          ),
+        ),
         if (items == null)
           const Center(child: CircularProgressIndicator())
         else if (items.isEmpty)
-          Muted(_tab == 0 ? l.inboxEmpty : l.inboxNoneComing, size: 10, center: true)
+          Muted(l.inboxEmpty, size: 10, center: true)
         else
           ...rows,
       ],
     );
   }
+}
+
+/// A colour for each kind of reminder, from where it leads.
+Color _accentOf(BuildContext context, String? route) {
+  final r = route ?? '';
+  if (r.startsWith('/adhkar') || r.startsWith('/tasbih')) return context.tone.amber;
+  if (r.startsWith('/mushaf') || r.startsWith('/explain/ayah') || r.startsWith('/khatma')) return context.tone.pine;
+  if (r.startsWith('/explain/hadith') || r.startsWith('/sunnah')) return context.tone.clay;
+  if (r.startsWith('/worship') || r.startsWith('/qiyam')) return AppColors.kidSky;
+  return context.tone.sage;
 }
 
 class _NoticeRow extends StatelessWidget {
@@ -112,37 +173,42 @@ class _NoticeRow extends StatelessWidget {
   final InboxNotice n;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    onTap: n.route == null ? null : () => context.push(n.route!),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 44.u,
-          child: Column(
-            children: [
-              Text(
-                toArabicDigits(clock(n.at)),
-                style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700),
-              ),
-              Muted(clockPeriod(context, n.at), size: 8.5),
-            ],
+  Widget build(BuildContext context) {
+    final accent = _accentOf(context, n.route);
+    return AppCard(
+      onTap: n.route == null ? null : () => context.push(n.route!),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 46.u,
+            padding: EdgeInsets.symmetric(vertical: 5.u),
+            decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10.u)),
+            child: Column(
+              children: [
+                Text(
+                  toArabicDigits(clock(n.at)),
+                  style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700, color: accent),
+                ),
+                Muted(clockPeriod(context, n.at), size: 8.5),
+              ],
+            ),
           ),
-        ),
-        SizedBox(width: 6.u),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Heading(n.title, size: 10.5),
-              SizedBox(height: 2.u),
-              Text(n.body, style: TextStyle(fontSize: 10.u, height: 1.55)),
-            ],
+          SizedBox(width: 8.u),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(n.title, size: 10.5),
+                SizedBox(height: 3.u),
+                Text(n.body, style: TextStyle(fontSize: 10.u, height: 1.6)),
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// Shown where reminders matter while the phone or browser blocks them: the

@@ -4432,5 +4432,53 @@
   "tourNext": "تمام",
   "tourLast": "يلا نبدأ",
   "tourStop": "وقف الشرح",
-  "tourAgain": "شرح البرنامج"
+  "tourAgain": "شرح البرنامج",
+  "inboxHeaderSub": "كل اللي وصلك بيومه وساعته، حتى لو الموبايل خبّاه.",
+  "noticeMixTitle": "إيه اللي يوصلك طول اليوم؟",
+  "noticeMixEntrySub": "اختار: أحاديث، أذكار، آيات بالترتيب، من وردك، أو من سورة معينة",
+  "inboxTodayCount": "{n} إشعار النهارده",
+  "@inboxTodayCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "mixIntro": "الإشعارات بتوصلك في أوقات ثابتة طول اليوم. اختار إيه اللي يكون فيها، وتقدر تغيّر وقت ما تحب.",
+  "mixDefault": "تشكيلة ركعتين (الافتراضي)",
+  "mixDefaultSub": "أذكار الصباح والمساء، ذكر، سورة، حديث، وتذكيرات الجمعة والثلث الأخير من الليل",
+  "mixOrPick": "أو اختار اللي يوصلك",
+  "mixHadith": "أحاديث",
+  "mixHadithSub": "حديث صحيح بمصدره، كل مرة حديث مختلف",
+  "mixDhikr": "تذكير بالذكر",
+  "mixDhikrSub": "ذكر خفيف وفضله ومصدره",
+  "mixOrdered": "آيات بالترتيب",
+  "mixOrderedSub": "آية ورا آية من أول المصحف، وكل يوم تكمّل من مكان ما وقفت",
+  "mixWird": "من وردك",
+  "mixWirdSub": "الآيات اللي بعد آخر مكان قريت فيه",
+  "mixSurah": "من سورة معينة",
+  "mixWhichSurah": "السورة",
+  "mixKeepDefault": "وكمان خلّي تشكيلة ركعتين معاهم",
+  "mixKeepDefaultSub": "يتبادلوا مع اختياراتك طول اليوم",
+  "mixOrderedRestart": "ابدأ الآيات بالترتيب من الأول",
+  "mixPreview": "اللي هيوصلك الجاي",
+  "mixSurahSub": "آيات سورة {name} بالترتيب طول اليوم",
+  "@mixSurahSub": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "storyTodayDone": "خلصت قصة النهارده",
+  "storyTodayTomorrow": "بكرا تستناك قصة جديدة. دوس تشوف باقي القصص.",
+  "storyTodayFinish": "خلصت قصة اليوم",
+  "storyTodayDoneTitle": "قريت قصة {name}",
+  "@storyTodayDoneTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  }
 }

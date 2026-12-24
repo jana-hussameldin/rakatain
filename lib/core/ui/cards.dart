@@ -84,10 +84,13 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: night ? AppColors.nightSurface : context.tone.surface,
         borderRadius: BorderRadius.circular(12.u),
-        // A hairline of warm gold and a crisp lower edge, so cards sit on the
-        // page like gilded paper. The edge is unblurred: the browser renderer
-        // redraws every blur on every frame, which made scrolling heavy.
-        border: Border.all(color: night ? AppColors.nightLine : AppColors.goldLight.withValues(alpha: 0.55)),
+        // A green frame in the app's own pine, so a page of light cards never
+        // reads flat, and a crisp lower edge. The edge is unblurred: the browser
+        // renderer redraws every blur on every frame, which made scrolling heavy.
+        border: Border.all(
+          color: night ? context.tone.pineLight.withValues(alpha: 0.45) : context.tone.pine.withValues(alpha: 0.55),
+          width: 1.2,
+        ),
         boxShadow: night
             ? null
             : [BoxShadow(color: context.tone.ink.withValues(alpha: 0.05), offset: Offset(0, 1.5.u))],
@@ -422,7 +425,7 @@ class Bubble extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 6.u),
           decoration: BoxDecoration(
             color: mine ? context.tone.pine : context.tone.surface,
-            border: mine ? null : Border.all(color: context.tone.line),
+            border: mine ? null : Border.all(color: context.tone.pine.withValues(alpha: 0.4)),
             borderRadius: BorderRadius.circular(13.u),
           ),
           child: Text(

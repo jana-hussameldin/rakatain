@@ -133,6 +133,25 @@ class NotificationSettingsScreen extends ConsumerWidget {
       trailing: BarIcon(Ic.plus, label: context.l.customAdd, onTap: () => addCustomReminder(context, ref)),
       children: [
         const BatteryCard(),
+        AppCard(
+          onTap: () => context.push('/settings/notice-mix'),
+          child: Row(
+            children: [
+              FeatureArt(Ic.slidersHorizontal, size: 12),
+              SizedBox(width: 8.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Heading(context.l.noticeMixTitle, size: 10.5),
+                    Muted(context.l.noticeMixEntrySub, size: 9),
+                  ],
+                ),
+              ),
+              Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+            ],
+          ),
+        ),
         const _CustomReminders(),
         if (ref.watch(webRemindersAvailableProvider))
           OptionTile(
