@@ -403,7 +403,7 @@ class DeviceOfflineStore implements OfflineStore {
       for (final url in urls) {
         final file = await _file(url);
         if (!file.existsSync()) {
-          final response = await client.get(Uri.parse(url));
+          final response = await client.get(Uri.parse(url)).timeout(const Duration(minutes: 2));
           if (response.statusCode != 200) throw HttpException('download failed: ${response.statusCode}');
           // Written beside the target first so an interrupted download never looks saved.
           final partial = File('${file.path}.part');

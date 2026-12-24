@@ -108,7 +108,12 @@ Future<void> _adoptReturningSession(AppStore store, AccountService account, Sync
 Future<AccountService> _connectAccount() async {
   if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) return OfflineAccountService();
   try {
-    return await SupabaseAccountService.connect(url: _supabaseUrl, anonKey: _supabaseKey);
+    // A stalled connection must not hold the first screen: the app starts
+    // without an account for this session and works from the phone.
+    return await SupabaseAccountService.connect(
+      url: _supabaseUrl,
+      anonKey: _supabaseKey,
+    ).timeout(const Duration(seconds: 8));
   } on Exception {
     return OfflineAccountService();
   }

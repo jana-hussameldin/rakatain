@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/router.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/offline/offline_screen.dart';
 
 const double _columnWidth = 430;
 
@@ -18,6 +19,7 @@ class RakatainApp extends ConsumerWidget {
     Future.microtask(() {
       if (ref.read(startLocationProvider) != startLocation)
         ref.read(startLocationProvider.notifier).state = startLocation;
+      ref.read(keepAppOfflineProvider);
     });
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l.appName,

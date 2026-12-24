@@ -265,7 +265,8 @@ class SupabaseAccountService implements AccountService {
   Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false}) async {
     if (!public && status != AccountStatus.signedIn) return null;
     try {
-      final res = await _client.functions.invoke(name, body: body);
+      // A stalled connection fails like an offline one instead of hanging the screen.
+      final res = await _client.functions.invoke(name, body: body).timeout(const Duration(seconds: 25));
       return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
     } on FunctionException catch (e) {
       // A refusal from the function comes back as data, so callers can say why.
@@ -279,7 +280,7 @@ class SupabaseAccountService implements AccountService {
   Future<Object?> rpc(String name, [Map<String, Object?> params = const {}]) async {
     if (status != AccountStatus.signedIn) return null;
     try {
-      return await _client.rpc<Object?>(name, params: params);
+      return await _client.rpc<Object?>(name, params: params).timeout(const Duration(seconds: 25));
     } on PostgrestException {
       return null;
     } on Exception {

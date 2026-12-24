@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -117,9 +121,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         final to = inRange ? last[2] : ayah;
         final server = ref.watch(playingMoshafProvider);
         final timings = whole && server != null ? ref.watch(ayahTimingsProvider((server, surah))).valueOrNull : null;
-        final progress = status.duration == null || status.duration!.inMilliseconds == 0
+        final within = status.duration == null || status.duration!.inMilliseconds == 0
             ? 0.0
-            : status.position.inMilliseconds / status.duration!.inMilliseconds;
+            : (status.position.inMilliseconds / status.duration!.inMilliseconds).clamp(0.0, 1.0);
+        // A range of verses is one listening session: the bar runs across the
+        // whole range instead of restarting at every verse.
+        final start = inRange ? last[1] : ayah;
+        final span = to - start + 1;
+        final progress = whole || span <= 1 ? within : ((ayah - start) + within) / span;
         return AppScreen(
           title: context.l.surahNamed(quran.surah(surah).name),
           rafiq: false,
@@ -154,6 +163,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       ayah: 1,
                       to: quran.surah(surah).count,
                       size: 13,
+                    )
+                  : span > 1
+                  ? _SurahText(
+                      key: ValueKey('range:$surah'),
+                      surah: surah,
+                      current: ayah,
+                      onAyah: (a) => ref
+                          .read(quranAudioProvider)
+                          .playRange(context, surah, a, quran.surah(surah).count, repeatEach: _repeat),
                     )
                   : AyahCard(key: ValueKey('$surah:$ayah'), surah: surah, ayah: ayah, size: 14, mark: true),
             ),
@@ -240,7 +258,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 final _lastAudioProvider = storeQuery((s, _) => s.setting('last_audio'));
 
 /// The surah's text with the verse being recited marked, moving with the
-/// recording. A long surah shows a few verses around the current one.
+/// recording.
 class _FollowAlong extends ConsumerWidget {
   const _FollowAlong({
     required this.surah,
@@ -266,13 +284,8 @@ class _FollowAlong extends ConsumerWidget {
     return ratio > 0.85 && ratio < 1.15 ? 1 : ratio;
   }
 
-  static const _highlight = Color(0xFFFFE08A);
-  static const _shortSurah = 12;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final quran = ref.watch(contentProvider).quran;
-    final count = quran.surah(surah).count;
     var current = timings.first.ayah;
     final scale = _scale;
     final at = position.inMilliseconds / scale;
@@ -280,9 +293,95 @@ class _FollowAlong extends ConsumerWidget {
       if (t.start.inMilliseconds > at) break;
       current = t.ayah;
     }
-    final first = count <= _shortSurah ? 1 : (current - 1).clamp(1, count);
-    final last = count <= _shortSurah ? count : (current + 4).clamp(1, count);
+    return _SurahText(surah: surah, current: current);
+  }
+}
+
+/// The whole surah as one flowing text, the verse being recited marked and
+/// kept in view as the recitation moves on. Tapping a verse starts from it.
+class _SurahText extends ConsumerStatefulWidget {
+  const _SurahText({required this.surah, required this.current, this.onAyah, super.key});
+
+  final int surah;
+  final int current;
+  final void Function(int ayah)? onAyah;
+
+  @override
+  ConsumerState<_SurahText> createState() => _SurahTextState();
+}
+
+class _SurahTextState extends ConsumerState<_SurahText> {
+  static const _highlight = Color(0xFFFFE08A);
+
+  final _scroll = ScrollController();
+  final _text = GlobalKey();
+  final _taps = <TapGestureRecognizer>[];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow(jump: true));
+  }
+
+  @override
+  void didUpdateWidget(_SurahText old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current) WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    for (final t in _taps) {
+      t.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Scrolls so the marked verse sits in the upper third of the box.
+  void _follow({bool jump = false}) {
+    if (!mounted || !_scroll.hasClients) return;
+    final box = _text.currentContext?.findRenderObject();
+    if (box is! RenderParagraph) return;
+    final offset = _offsetOf(widget.current);
+    if (offset == null) return;
+    final rects = box.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + 1));
+    if (rects.isEmpty) return;
+    final viewport = _scroll.position.viewportDimension;
+    final target = (rects.first.top - viewport / 3).clamp(0.0, _scroll.position.maxScrollExtent);
+    if (jump) {
+      _scroll.jumpTo(target);
+    } else {
+      _scroll.animateTo(target, duration: Motion.medium, curve: Curves.easeOutCubic);
+    }
+  }
+
+  int? _offsetOf(int ayah) {
+    final quran = ref.read(contentProvider).quran;
+    var offset = 0;
+    for (var a = 1; a < ayah; a++) {
+      offset += _verse(quran.ayah(widget.surah, a), a).length;
+    }
+    return offset;
+  }
+
+  TapGestureRecognizer _tap(int ayah) {
+    final tap = TapGestureRecognizer()..onTap = () => widget.onAyah?.call(ayah);
+    _taps.add(tap);
+    return tap;
+  }
+
+  static String _verse(String text, int a) => '$text \u06DD${toArabicDigits(a)} ';
+
+  @override
+  Widget build(BuildContext context) {
+    final quran = ref.watch(contentProvider).quran;
+    final count = quran.surah(widget.surah).count;
     final night = isNight(context);
+    for (final t in _taps) {
+      t.dispose();
+    }
+    _taps.clear();
     final style = TextStyle(
       fontFamily: AppFonts.quran,
       height: 2.05,
@@ -293,27 +392,35 @@ class _FollowAlong extends ConsumerWidget {
     return AppCard(
       child: Column(
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                for (var a = first; a <= last; a++)
-                  TextSpan(
-                    text: '${quran.ayah(surah, a)} \u06DD${toArabicDigits(a)} ',
-                    style: a == current
-                        ? TextStyle(
-                            backgroundColor: night
-                                ? _highlight.withValues(alpha: 0.35)
-                                : _highlight.withValues(alpha: 0.75),
-                          )
-                        : null,
-                  ),
-              ],
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
+            child: SingleChildScrollView(
+              controller: _scroll,
+              child: Text.rich(
+                key: _text,
+                TextSpan(
+                  children: [
+                    for (var a = 1; a <= count; a++)
+                      TextSpan(
+                        text: _verse(quran.ayah(widget.surah, a), a),
+                        recognizer: widget.onAyah == null ? null : _tap(a),
+                        style: a == widget.current
+                            ? TextStyle(
+                                backgroundColor: night
+                                    ? _highlight.withValues(alpha: 0.35)
+                                    : _highlight.withValues(alpha: 0.75),
+                              )
+                            : null,
+                      ),
+                  ],
+                ),
+                style: style,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.rtl,
+              ),
             ),
-            style: style,
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.rtl,
           ),
-          RefLine(context.ayahLabel(surah, current)),
+          RefLine(context.ayahLabel(widget.surah, widget.current)),
         ],
       ),
     );

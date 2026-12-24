@@ -181,6 +181,10 @@ class CirclesScreen extends ConsumerWidget {
         if (circles.isLoading) const VerseLoader(),
         if (circles.hasValue && circles.valueOrNull == null)
           InfoCard(color: context.tone.amberLight, child: Body(context.l.circlesNeedAccount, size: 10)),
+        if (circles.hasError) ...[
+          EmptyNote(context.l.needsInternet, icon: Ic.triangleAlert),
+          AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(circlesProvider)),
+        ],
         if (memorial) section(context.l.memorialTitle, true) else section(context.l.circlesTitle, false),
         if (memorial) section(context.l.circlesTitle, false) else section(context.l.memorialTitle, true),
         AppButton(context.l.circleJoin, tone: ButtonTone.outline, onTap: () => _join(context, ref)),
@@ -238,9 +242,21 @@ class CircleScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.watch(circlesProvider).valueOrNull?.where((c) => c.id == id).firstOrNull;
+    final circles = ref.watch(circlesProvider);
+    final c = circles.valueOrNull?.where((c) => c.id == id).firstOrNull;
     if (c == null) {
-      return AppScreen(title: context.l.circlesTitle, children: [const VerseLoader()]);
+      return AppScreen(
+        title: context.l.circlesTitle,
+        children: [
+          if (circles.isLoading && !circles.hasValue) const VerseLoader(),
+          if (circles.hasError) ...[
+            EmptyNote(context.l.needsInternet, icon: Ic.triangleAlert),
+            AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(circlesProvider)),
+          ],
+          if (circles.hasValue && !circles.hasError)
+            EmptyNote(circles.value == null ? context.l.needAccount : context.l.circleNotFound),
+        ],
+      );
     }
     final colors = {
       JuzState.free: (surfaceOf(context), inkOf(context)),

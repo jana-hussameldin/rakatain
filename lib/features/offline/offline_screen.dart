@@ -12,6 +12,22 @@ import 'package:rakatain/features/quran/quran_common.dart';
 final _savedAudioProvider = storeQuery((s, _) => SavedAudio.read(s));
 final _appSavedProvider = FutureProvider.autoDispose((ref) => ref.read(offlineStoreProvider).appSaved());
 
+/// On the web the app keeps its own offline copy without being asked, a
+/// little after it opens, so it starts with no connection the next time.
+/// Turning the copy off on the offline screen stops this.
+final keepAppOfflineProvider = FutureProvider<void>((ref) async {
+  final offline = ref.read(offlineStoreProvider);
+  if (!offline.appNeedsSaving) return;
+  await Future<void>.delayed(const Duration(seconds: 20));
+  try {
+    if (await ref.read(storeProvider).setting('offline_app_auto') == 'off') return;
+    if (await offline.appSaved()) return;
+    await offline.saveApp();
+  } on Object {
+    // Tried again on the next launch.
+  }
+});
+
 final _juzAmma = [for (var s = 78; s <= 114; s++) s];
 const _favourites = [18, 32, 36, 56, 67];
 
@@ -98,6 +114,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
   }
 
   Future<void> _saveApp() async {
+    unawaited(ref.read(storeProvider).setSetting('offline_app_auto', 'on'));
     setState(() {
       _savingApp = true;
       _done = 0;
@@ -125,6 +142,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
   }
 
   Future<void> _removeApp() async {
+    await ref.read(storeProvider).setSetting('offline_app_auto', 'off');
     await ref.read(offlineStoreProvider).removeApp();
     ref.invalidate(_appSavedProvider);
   }

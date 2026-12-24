@@ -7,7 +7,28 @@ const AUDIO = 'rakatain-verse-audio';
 const BUILD = '__BUILD__';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim().then(refreshApp)));
+
+// A new version replaces the whole offline copy at once, so a reader who goes
+// offline later never gets old and new files mixed.
+async function refreshApp() {
+  try {
+    if (!(await caches.has(APP))) return;
+    const cache = await caches.open(APP);
+    const marker = await cache.match('__build__');
+    if (marker && (await marker.text()) === BUILD) return;
+    const listing = await fetch('offline-manifest.json', { cache: 'no-store' });
+    if (!listing.ok) return;
+    const base = self.registration.scope;
+    for (const path of await listing.json()) {
+      const url = new URL(path, base).href;
+      const response = await fetch(url, { cache: 'reload' });
+      if (!response.ok) return;
+      await cache.put(url, response);
+    }
+    await cache.put('__build__', new Response(BUILD));
+  } catch (_) {}
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -20,21 +41,37 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// A connection that answers slowly or not at all is treated like no
+// connection once a saved copy exists, so a page never hangs waiting.
+const PATIENCE = 6000;
+
 async function fromNetworkThenApp(request) {
-  try {
-    const response = await fetch(request);
-    if (response.ok && response.type === 'basic' && !request.headers.has('range') && (await caches.has(APP))) {
+  const hasApp = await caches.has(APP);
+  const network = fetch(request).then((response) => {
+    if (response.ok && response.type === 'basic' && !request.headers.has('range') && hasApp) {
       const copy = response.clone();
       caches.open(APP).then((cache) => cache.put(request, copy));
     }
     return response;
+  });
+  if (!hasApp) return network;
+  network.catch(() => {});
+  const saved = savedCopy(request);
+  const late = new Promise((resolve) => setTimeout(resolve, PATIENCE)).then(async () => (await saved) || network);
+  try {
+    return await Promise.race([network, late]);
   } catch (error) {
-    const cache = await caches.open(APP);
-    const saved = (await cache.match(request, { ignoreSearch: true })) ||
-      (request.mode === 'navigate' ? await cache.match(new URL('./', self.registration.scope).href) : undefined);
-    if (saved) return saved;
+    const copy = await saved;
+    if (copy) return copy;
     throw error;
   }
+}
+
+async function savedCopy(request) {
+  const cache = await caches.open(APP);
+  const saved = (await cache.match(request, { ignoreSearch: true })) ||
+    (request.mode === 'navigate' ? await cache.match(new URL('./', self.registration.scope).href) : undefined);
+  return saved ? withRange(request, saved) : undefined;
 }
 
 async function fromSavedAudio(request) {

@@ -168,10 +168,21 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
   Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
     final library = ref.watch(recitationLibraryProvider).valueOrNull;
-    final reciters = ref.watch(_recitersProvider(false)).valueOrNull;
-    final reciter = reciters?.where((r) => r.id == widget.id).firstOrNull;
+    final listing = ref.watch(_recitersProvider(false));
+    final reciter = listing.valueOrNull?.where((r) => r.id == widget.id).firstOrNull;
     if (library == null || reciter == null) {
-      return AppScreen(title: context.l.recitationsTitle, children: [const VerseLoader()]);
+      // A failed or empty catalogue must not leave the reader on a spinner.
+      final failed = listing.hasError || (listing.hasValue && reciter == null);
+      return AppScreen(
+        title: context.l.recitationsTitle,
+        children: [
+          if (!failed) const VerseLoader(),
+          if (failed) ...[
+            EmptyNote(context.l.recitationsOffline, icon: Ic.triangleAlert),
+            AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(_recitersProvider(false))),
+          ],
+        ],
+      );
     }
     final moshaf = reciter.moshafs[_moshaf.clamp(0, reciter.moshafs.length - 1)];
     if (_loadedFor != moshaf.id) {
