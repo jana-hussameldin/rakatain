@@ -52,8 +52,7 @@ class _RafiqBotState extends State<RafiqBot> with TickerProviderStateMixin {
   void _apply(RafiqMood? previous) {
     final mood = widget.mood;
     if (mood == RafiqMood.greeting && previous != RafiqMood.greeting) _wave.forward(from: 0);
-    final moving =
-        widget.kid != null || mood == RafiqMood.listening || mood == RafiqMood.thinking || mood == RafiqMood.talking;
+    final moving = mood == RafiqMood.listening || mood == RafiqMood.thinking || mood == RafiqMood.talking;
     if (moving && !_loop.isAnimating) {
       _loop.repeat();
     } else if (!moving && _loop.isAnimating) {

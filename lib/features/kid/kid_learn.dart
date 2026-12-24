@@ -150,7 +150,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: EdgeInsets.all(10.u),
+    padding: EdgeInsets.symmetric(horizontal: 14.u, vertical: 12.u),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(18.u),
@@ -241,53 +241,6 @@ class KidReviewCard extends StatelessWidget {
         ],
       ),
     ),
-  );
-}
-
-/// Reads [lines] aloud with the device voice, and stops when tapped again or
-/// when the screen closes.
-class NarrateButton extends ConsumerStatefulWidget {
-  const NarrateButton(this.lines, {required this.label, this.tone = KidTone.sky, super.key});
-
-  final List<String> lines;
-  final String label;
-  final KidTone tone;
-
-  @override
-  ConsumerState<NarrateButton> createState() => _NarrateButtonState();
-}
-
-class _NarrateButtonState extends ConsumerState<NarrateButton> {
-  bool _speaking = false;
-  late final _voice = ref.read(voiceServiceProvider);
-
-  @override
-  void dispose() {
-    if (_speaking) unawaited(_voice.stop());
-    super.dispose();
-  }
-
-  Future<void> _toggle() async {
-    if (_speaking) {
-      await _voice.stop();
-      if (mounted) setState(() => _speaking = false);
-      return;
-    }
-    setState(() => _speaking = true);
-    try {
-      await _voice.speak(widget.lines.join(' '));
-    } on Object {
-      if (mounted) showNote(context, context.l.kidVoiceMissing);
-    }
-    if (mounted) setState(() => _speaking = false);
-  }
-
-  @override
-  Widget build(BuildContext context) => KidButton(
-    _speaking ? context.l.kidStopTelling : widget.label,
-    icon: _speaking ? Ic.square : Ic.volume2,
-    tone: _speaking ? KidTone.coral : widget.tone,
-    onTap: _toggle,
   );
 }
 
@@ -384,16 +337,19 @@ class KidValueScreen extends ConsumerWidget {
                 KidArt(v.art, size: 86),
               ],
             ),
-            SizedBox(height: 8.u),
-            NarrateButton(v.story, label: context.l.kidTellMe),
-            SizedBox(height: 7.u),
+            SizedBox(height: 12.u),
             _Card(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final line in v.story) _Text(line, size: 13)],
+                children: [
+                  for (final (i, line) in v.story.indexed) ...[
+                    if (i > 0) SizedBox(height: 8.u),
+                    _Text(line, size: 13.5),
+                  ],
+                ],
               ),
             ),
-            SizedBox(height: 7.u),
+            SizedBox(height: 12.u),
             if (ayah != null) ...[
               AyahCard(surah: ayah[0], ayah: ayah[1], from: ayah[2], until: ayah[3], size: 15),
               KidButton(
@@ -413,7 +369,7 @@ class KidValueScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-            SizedBox(height: 7.u),
+            SizedBox(height: 12.u),
             _Card(
               child: Row(
                 children: [
@@ -428,7 +384,7 @@ class KidValueScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            SizedBox(height: 7.u),
+            SizedBox(height: 12.u),
             KidQuizCard(
               quiz: v.quiz,
               seed: i,
@@ -540,9 +496,8 @@ class KidAyahMeaning extends ConsumerWidget {
           ),
           SizedBox(height: 4.u),
           _Text(meaning, size: 12),
+          SizedBox(height: 4.u),
           _Text(context.l.kidMeaningSource, size: 8.5),
-          SizedBox(height: 6.u),
-          NarrateButton([meaning], label: context.l.kidHearMeaning, tone: KidTone.sun),
         ],
       ),
     );
@@ -564,17 +519,18 @@ class KidTaleExtras extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (ref.watch(kidNarratedProvider).valueOrNull?.contains(tale.audio ?? taleKey) ?? false)
-          KidNarrationButton(recording: tale.audio ?? taleKey, verses: tale.verses)
-        else
-          NarrateButton(tale.tell, label: context.l.kidTellMe),
-        if (tale.verses case final verses? when verses.length >= 3) ...[
-          SizedBox(height: 7.u),
-          KidVersesButton(verses: verses, dua: tale.dua),
+        // Only a real recording reads a tale aloud: a device voice mispronounces
+        // too much for a child who is still learning to speak.
+        if (ref.watch(kidNarratedProvider).valueOrNull?.contains(tale.audio ?? taleKey) ?? false) ...[
+          KidNarrationButton(recording: tale.audio ?? taleKey, verses: tale.verses, tale: tale),
+          SizedBox(height: 10.u),
         ],
-        SizedBox(height: 7.u),
-        KidTaleBook(art: tale.art, lines: tale.tell),
-        SizedBox(height: 7.u),
+        if (tale.verses case final verses? when verses.length >= 3) ...[
+          KidVersesButton(verses: verses, dua: tale.dua),
+          SizedBox(height: 12.u),
+        ],
+        KidTaleBook(art: tale.art, lines: tale.tell, follow: tale.audio ?? taleKey),
+        SizedBox(height: 12.u),
         _Card(
           child: Row(
             children: [
@@ -584,8 +540,11 @@ class KidTaleExtras extends ConsumerWidget {
             ],
           ),
         ),
-        if (tale.sources.isNotEmpty) ...[SizedBox(height: 7.u), Center(child: KidSourcesButton(sources: tale.sources))],
-        SizedBox(height: 7.u),
+        if (tale.sources.isNotEmpty) ...[
+          SizedBox(height: 12.u),
+          Center(child: KidSourcesButton(sources: tale.sources)),
+        ],
+        SizedBox(height: 12.u),
         KidQuizCard(
           quiz: tale.quiz,
           seed: taleKey.length,
@@ -601,22 +560,26 @@ class KidTaleExtras extends ConsumerWidget {
   }
 }
 
-/// A tale as a picture book: one moment per page, the picture bobbing above
-/// it, swiped or tapped through, with each page read aloud on its own.
-class KidTaleBook extends StatefulWidget {
-  const KidTaleBook({required this.art, required this.lines, super.key});
+/// Which page of a tale the narration is reading now, by recording name.
+final kidNarrationPageProvider = StateProvider.family<int?, String>((ref, _) => null);
+
+/// A tale as a picture book: one moment per page, swiped or tapped through.
+/// While the narrator reads, the book turns to the page being read.
+class KidTaleBook extends ConsumerStatefulWidget {
+  const KidTaleBook({required this.art, required this.lines, this.follow, super.key});
 
   final String art;
   final List<String> lines;
 
+  /// The recording whose progress turns the pages.
+  final String? follow;
+
   @override
-  State<KidTaleBook> createState() => _KidTaleBookState();
+  ConsumerState<KidTaleBook> createState() => _KidTaleBookState();
 }
 
-class _KidTaleBookState extends State<KidTaleBook> with SingleTickerProviderStateMixin {
+class _KidTaleBookState extends ConsumerState<KidTaleBook> {
   final _pages = PageController();
-  late final _bob = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))
-    ..repeat(reverse: true);
   int _at = 0;
 
   static const _tints = [AppColors.kidSky, AppColors.kidSun, AppColors.kidLeaf, AppColors.kidPink, AppColors.kidCoral];
@@ -624,31 +587,35 @@ class _KidTaleBookState extends State<KidTaleBook> with SingleTickerProviderStat
   @override
   void dispose() {
     _pages.dispose();
-    _bob.dispose();
     super.dispose();
   }
 
   void _go(int i) => _pages.animateToPage(
     i.clamp(0, widget.lines.length - 1),
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 520),
     curve: Curves.easeInOutCubic,
   );
 
   @override
   Widget build(BuildContext context) {
+    if (widget.follow case final key?) {
+      ref.listen(kidNarrationPageProvider(key), (_, page) {
+        if (page != null && page != _at && _pages.hasClients) _go(page);
+      });
+    }
     final last = widget.lines.length - 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 250.u,
+          height: 270.u,
           child: PageView.builder(
             controller: _pages,
             itemCount: widget.lines.length,
             onPageChanged: (i) => setState(() => _at = i),
             itemBuilder: (_, i) => Container(
-              margin: EdgeInsets.symmetric(horizontal: 2.u),
-              padding: EdgeInsets.all(12.u),
+              margin: EdgeInsets.symmetric(horizontal: 3.u),
+              padding: EdgeInsets.fromLTRB(16.u, 14.u, 16.u, 14.u),
               decoration: BoxDecoration(
                 color: _tints[i % _tints.length],
                 borderRadius: BorderRadius.circular(22.u),
@@ -656,36 +623,50 @@ class _KidTaleBookState extends State<KidTaleBook> with SingleTickerProviderStat
               ),
               child: Column(
                 children: [
-                  AnimatedBuilder(
-                    animation: _bob,
-                    builder: (_, child) => Transform.translate(
-                      offset: Offset(0, -5 * Curves.easeInOut.transform(_bob.value)),
-                      child: Transform.rotate(angle: (i.isEven ? 1 : -1) * 0.04 * (_bob.value - 0.5), child: child),
+                  KidArt(widget.art, size: 88),
+                  SizedBox(height: 12.u),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Text(
+                          widget.lines[i],
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: AppFonts.kid,
+                            fontSize: 15.u,
+                            height: 1.9,
+                            wordSpacing: 2,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.kidPlum,
+                          ),
+                        ),
+                      ),
                     ),
-                    child: KidArt(widget.art, size: 96),
                   ),
-                  SizedBox(height: 8.u),
-                  Expanded(child: Center(child: _Text(widget.lines[i], size: 15, bold: true, center: true))),
                 ],
               ),
             ),
           ),
         ),
-        SizedBox(height: 7.u),
+        SizedBox(height: 10.u),
         Row(
           children: [
             Pressable(
               onTap: _at > 0 ? () => _go(_at - 1) : null,
-              child: Icon(Ic.chevronRight, size: 26.u, color: _at > 0 ? AppColors.kidPlum : AppColors.kidBorder),
+              child: Padding(
+                padding: EdgeInsets.all(4.u),
+                child: Icon(Ic.chevronRight, size: 26.u, color: _at > 0 ? AppColors.kidPlum : AppColors.kidBorder),
+              ),
             ),
             Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6.u,
+                runSpacing: 6.u,
                 children: [
                   for (var i = 0; i <= last; i++)
                     AnimatedContainer(
                       duration: Motion.medium,
-                      margin: EdgeInsets.symmetric(horizontal: 3.u),
                       width: i == _at ? 18.u : 8.u,
                       height: 8.u,
                       decoration: BoxDecoration(
@@ -698,12 +679,13 @@ class _KidTaleBookState extends State<KidTaleBook> with SingleTickerProviderStat
             ),
             Pressable(
               onTap: _at < last ? () => _go(_at + 1) : null,
-              child: Icon(Ic.chevronLeft, size: 26.u, color: _at < last ? AppColors.kidPlum : AppColors.kidBorder),
+              child: Padding(
+                padding: EdgeInsets.all(4.u),
+                child: Icon(Ic.chevronLeft, size: 26.u, color: _at < last ? AppColors.kidPlum : AppColors.kidBorder),
+              ),
             ),
           ],
         ),
-        SizedBox(height: 5.u),
-        NarrateButton([widget.lines[_at]], key: ValueKey(_at), label: context.l.kidReadThisPage, tone: KidTone.leaf),
       ],
     );
   }
@@ -722,10 +704,13 @@ final kidNarratedProvider = FutureProvider<Set<String>>((ref) async {
 /// Plays a tale's recorded narration, then the verses of the tale from a
 /// reciter, and stops on a second tap. The narration never recites Quran.
 class KidNarrationButton extends ConsumerStatefulWidget {
-  const KidNarrationButton({required this.recording, this.verses, this.kid = true, super.key});
+  const KidNarrationButton({required this.recording, this.verses, this.kid = true, this.tale, super.key});
 
   final String recording;
   final List<int>? verses;
+
+  /// The tale being read, so its picture book can follow the narration.
+  final KidTale? tale;
 
   /// Drawn as a children's button; false on the grown-up story pages.
   final bool kid;
@@ -763,8 +748,30 @@ class _KidNarrationButtonState extends ConsumerState<KidNarrationButton> {
           );
         }
       }
+      if (mine && playing && s.duration != null) _follow(s.position, s.duration!);
       if (mounted && playing != _playing) setState(() => _playing = playing);
     });
+  }
+
+  /// The narration reads the title, then each line, then the lesson and the
+  /// closing. Its pace is even, so a line's share of the letters is close to
+  /// its share of the time, which is enough to keep the book on the page read.
+  void _follow(Duration position, Duration duration) {
+    final tale = widget.tale;
+    if (tale == null || duration.inMilliseconds == 0) return;
+    int weight(String text) => text.replaceAll(RegExp('[\u064B-\u0652\u0670]'), '').length + 12;
+    final parts = [40, for (final l in tale.tell) weight(l), weight(tale.lesson), 60];
+    final total = parts.reduce((a, b) => a + b);
+    final reached = position.inMilliseconds / duration.inMilliseconds * total;
+    var sum = parts.first;
+    var page = 0;
+    for (var i = 0; i < tale.tell.length; i++) {
+      if (reached < sum) break;
+      page = i;
+      sum += parts[i + 1];
+    }
+    final notifier = ref.read(kidNarrationPageProvider(widget.recording).notifier);
+    if (notifier.state != page) notifier.state = page;
   }
 
   @override

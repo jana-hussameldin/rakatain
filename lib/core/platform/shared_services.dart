@@ -112,12 +112,23 @@ class DeviceAudioService implements AudioService {
   Future<void> playAsset(String asset, {String? title}) async {
     _queueId++;
     _error = false;
-    await _player.setAudioSource(
-      AudioSource.asset(
-        asset,
-        tag: MediaItem(id: asset, title: title ?? p.basenameWithoutExtension(asset)),
-      ),
-    );
+    final tag = MediaItem(id: asset, title: title ?? p.basenameWithoutExtension(asset));
+    // On the web an asset source is read whole and turned into a data address
+    // before it can play, which takes long enough for Safari to refuse the
+    // play() as no longer following the tap. The file is served next to the
+    // app, so it is played from its address like any verse, without preload.
+    final source = kIsWeb
+        ? AudioSource.uri(Uri.base.resolve('assets/$asset'), tag: tag)
+        : AudioSource.asset(asset, tag: tag);
+    try {
+      await _player.setAudioSource(source, preload: !kIsWeb);
+    } on PlayerInterruptedException {
+      return;
+    } on Exception {
+      _error = true;
+      _emit();
+      return;
+    }
     unawaited(_player.play());
   }
 

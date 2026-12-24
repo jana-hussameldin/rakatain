@@ -545,7 +545,7 @@ class _KidList extends StatelessWidget {
     children: [
       for (final (i, c) in children.indexed)
         Padding(
-          padding: EdgeInsets.only(bottom: 7.u),
+          padding: EdgeInsets.only(bottom: 12.u),
           child: Reveal(index: i, child: c),
         ),
     ],

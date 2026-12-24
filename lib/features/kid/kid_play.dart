@@ -123,7 +123,7 @@ class KidPlayTab extends ConsumerWidget {
             onTap: () => context.push('/kid/rafiq'),
             child: Row(
               children: [
-                RafiqBot(size: 58.u, kid: kidRafiqColor(profile), mood: RafiqMood.greeting),
+                RafiqBot(size: 58.u, kid: kidRafiqColor(profile)),
                 SizedBox(width: 8.u),
                 Expanded(
                   child: Column(
@@ -138,14 +138,14 @@ class KidPlayTab extends ConsumerWidget {
             ),
           ),
         ),
-        SizedBox(height: 10.u),
+        SizedBox(height: 14.u),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 9.u,
-          crossAxisSpacing: 9.u,
-          childAspectRatio: 0.92,
+          mainAxisSpacing: 12.u,
+          crossAxisSpacing: 12.u,
+          childAspectRatio: 0.8,
           children: [
             for (final (i, g) in games.indexed)
               Reveal(
@@ -156,14 +156,16 @@ class KidPlayTab extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _Bounce(child: KidArt(g.art, size: 58)),
-                      SizedBox(height: 6.u),
+                      KidArt(g.art, size: 52),
+                      SizedBox(height: 8.u),
                       Text(_gameTitle(context, g.id), textAlign: TextAlign.center, style: _kidStyle(12.5, bold: true)),
+                      SizedBox(height: 3.u),
                       Text(
                         _gameSub(context, g.id),
                         textAlign: TextAlign.center,
                         maxLines: 2,
-                        style: _kidStyle(8.8, color: AppColors.kidPlum.withValues(alpha: 0.75)),
+                        overflow: TextOverflow.ellipsis,
+                        style: _kidStyle(9, color: AppColors.kidPlum.withValues(alpha: 0.75)),
                       ),
                     ],
                   ),
@@ -1097,8 +1099,6 @@ class _KidRafiqScreenState extends ConsumerState<KidRafiqScreen> {
                           style: _kidStyle(9, color: AppColors.kidMuted),
                         ),
                       ],
-                      SizedBox(height: 7.u),
-                      NarrateButton([open['a'] as String], label: l.kidSayItToMe, tone: KidTone.leaf),
                     ],
                   ],
                 ),
