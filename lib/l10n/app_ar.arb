@@ -4613,5 +4613,120 @@
   "trustStories": "قصص الأنبياء والصحابة مبنية على القرآن والأحاديث الصحيحة، ومع كل جزء مصدره. وما ذكره المفسرون وحدهم مكتوب أنه من قولهم.",
   "trustKids": "في قسم الأطفال: كل قصة عليها زر «المصادر» للأم، والآيات والأدعية بصوت شيخ قارئ، ولا يقرأ الذكاء الاصطناعي آية ولا دعاء.",
   "trustRafiq": "رفيق مساعد بالذكاء الاصطناعي يوصلك للمعلومة ومصدرها، وليس مفتيًا. وفي الفتوى ارجع لدار الإفتاء (107) أو الأزهر (19906).",
-  "trustReport": "وجدت خطأ؟ اضغط «يوجد خطأ هنا؟» بجانب النص، فنراجعه ونصححه في أقرب تحديث."
+  "trustReport": "وجدت خطأ؟ اضغط «يوجد خطأ هنا؟» بجانب النص، فنراجعه ونصححه في أقرب تحديث.",
+  "noticeEssentials": "الأساسيات",
+  "noticeEssentialsSub": "دي بس اللي شغالة من الأول. أي حاجة تانية مقفولة لحد ما تفعّلها بنفسك.",
+  "noticeBefore": "قبل الصلاة",
+  "noticeBeforeSub": "قبل كل أذان بخمس دقائق، عشان تتوضأ وتستعد.",
+  "noticeDuaIqama": "الدعاء بين الأذان والإقامة",
+  "noticeDuaIqamaSub": "بعد الأذان بدقائق: تذكير بالدعاء في الوقت الذي لا يُرد فيه الدعاء.",
+  "dhikrEvery2h": "ذكر الله كل ساعتين",
+  "dhikrEvery2hSub": "ذكر واحد بفضله ومصدره، من ٩ الصبح لـ ٩ بالليل.",
+  "noticeExtras": "إشعارات إضافية",
+  "noticeExtrasSub": "كلها مقفولة. فعّل اللي تحبه بس.",
+  "noticeAdhanOnly": "عند الأذان",
+  "noticeAfterPrayer": "أذكار بعد الصلاة",
+  "noticePending": "لو الصلاة لسه متسجلتش",
+  "noticePendingSub": "قبل خروج وقت الصلاة بنص ساعة، لو مسجلتهاش.",
+  "wirdHourly": "صفحات الورد خلال اليوم",
+  "wirdHourlySub": "لو عندك ختمة: كل ساعة الصفحات اللي عليك لحد ما تخلص ورد اليوم.",
+  "habitNotice": "تذكير العادة",
+  "duaIqamaTitle": "وقت دعاء لا يُرد",
+  "duaIqamaBody": "بين أذان {prayer} وإقامتها: «الدُّعَاءُ لَا يُرَدُّ بَيْنَ الْأَذَانِ وَالْإِقَامَةِ» (أبو داود 521). ادعُ الآن بما تحب.",
+  "@duaIqamaBody": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "shortReadNotice": "فكّرني بسورة قصيرة أقرأها",
+  "shortReadNoticeSub": "كل يوم ٨:٣٠ بالليل سورة قصيرة من جزء تبارك وعمّ، وتفتح على المصحف.",
+  "shortHifzNotice": "سورة قصيرة أحفظها",
+  "shortHifzNoticeSub": "كل يوم ٩ الصبح، من الناس طالع، وكل سورة تفضل معاك أيام على قد طولها.",
+  "shortReadTitle": "سورة قصيرة تقرأها",
+  "shortHifzTitle": "وردك من الحفظ",
+  "noticeGroupPrayer": "الصلاة",
+  "noticeGroupQuran": "القرآن والحفظ",
+  "noticeGroupDaily": "خلال اليوم",
+  "noticeGroupAlarms": "منبهات وخطط",
+  "hifzHourlyOpen": "تذكير كل ساعة بالآية اللي بتحفظها",
+  "qiyamOpen": "منبه قيام الليل",
+  "qadaOpen": "تذكير قضاء الفوائت",
+  "excusedOpen": "أيام العذر: سكوت الأذان",
+  "shortReadBody": "سورة {surah}، عدد آياتها {count}. افتحها واقرأها دلوقتي، مش هتاخد غير دقايق.",
+  "@shortReadBody": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "shortHifzBody": "سورة {surah}: اقرأها ٣ مرات وكرر أول آية لحد ما تحفظها.",
+  "@shortHifzBody": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqModesTitle": "اختار نوع سؤالك",
+  "rafiqModesSub": "دوس على اللي محتاجه، واكتب أو اتكلم بالصوت.",
+  "modeVerse": "ابحث عن آية",
+  "modeVerseSub": "اكتب أو قول جزء منها وأقولك سورتها ورقمها",
+  "modeVerseHint": "اكتب أو قول اللي فاكره من الآية",
+  "modeTafsir": "تفسير آية",
+  "modeTafsirSub": "التفسير الميسر لأي آية، من غير نت",
+  "modeTafsirHint": "اكتب الآية أو اسم السورة ورقم الآية",
+  "modeTopic": "آيات عن موضوع",
+  "modeTopicSub": "الصبر، الرزق، الأم، الجنة...",
+  "modeTopicHint": "اكتب الموضوع",
+  "modeHadith": "حديث عن موضوع",
+  "modeHadithSub": "أحاديث صحيحة بمصادرها",
+  "modeHadithHint": "اكتب الموضوع",
+  "modeDua": "دعاء لموقف",
+  "modeDuaSub": "سفر، امتحان، مرض، هم...",
+  "modeDuaHint": "اكتب الموقف",
+  "modeStory": "قصة نبي أو صحابي",
+  "modeStorySub": "بمصادرها من القرآن والسنة",
+  "modeStoryHint": "اكتب اسم النبي أو الصحابي",
+  "modeOpen": "افتح حاجة في البرنامج",
+  "modeOpenSub": "المصحف، المواقيت، الأذكار، أي صفحة",
+  "modeOpenHint": "اكتب اسم الحاجة اللي عايز تفتحها",
+  "modeGuide": "عرّفني بحاجة في البرنامج",
+  "modeGuideSub": "فين ألاقي، وإزاي أستخدم",
+  "modeGuideHint": "اكتب الحاجة اللي عايز تعرفها",
+  "modeFiqh": "سؤال فقهي",
+  "modeFiqhSub": "بالدليل، والفتوى من دار الإفتاء",
+  "modeFiqhHint": "اكتب سؤالك",
+  "modeFree": "أي سؤال تاني",
+  "modeFreeSub": "اسأل رفيق براحتك",
+  "modeFreeHint": "اكتب أو اتكلم",
+  "rafiqModeOff": "إلغاء",
+  "rafiqModesOpen": "أنواع الأسئلة",
+  "rafiqVerseNone": "ملقيتش آية بالكلام ده. جرّب تكتب كلمتين أو تلاتة متتاليين من الآية زي ما فاكرهم، أو قولها بالصوت.",
+  "rafiqTafsirNone": "ملقيتش الآية دي. اكتب جزء منها، أو اسم السورة ورقم الآية، زي: البقرة ٢٥٥.",
+  "rafiqTafsirOf": "التفسير الميسر",
+  "rafiqTafsirMore": "تفاسير أكتر للآية",
+  "rafiqVerseRange": "دي الآيات من {from} لـ {to} في سورة {surah}:",
+  "@rafiqVerseRange": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "modeHadithPrefix": "حديث عن",
+  "modeStoryPrefix": "قصة",
+  "modeOpenPrefix": "افتح",
+  "modeGuidePrefix": "فين ألاقي"
 }

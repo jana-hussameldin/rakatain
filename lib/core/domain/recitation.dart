@@ -7,17 +7,30 @@ enum WordState { pending, correct, missed }
 /// الحيوة) folded to the spoken form, and the ي of a long vowel at the end
 /// treated like any other.
 String speechKey(String word) {
-  var w = skeleton(word);
+  // One lam with a shadda in the mushaf (ٱلَّيۡل), two when typed (الليل).
+  var w = skeleton(word).replaceAll('لل', 'ل');
   // "الصلوة" and "الصلاة" meet once alifs are gone: صلوه and صله.
   if (w.length > 3 && w.endsWith('وه')) w = '${w.substring(0, w.length - 2)}ه';
   return w;
 }
 
-/// The words of a spoken passage, each as its [speechKey].
-List<String> speechKeys(String text) => [
-  for (final w in skeleton(text).split(' '))
-    if (w.isNotEmpty) speechKey(w),
-];
+/// The words of a spoken passage, each as its [speechKey]. "يا أيها",
+/// written as one word in the mushaf (يَٰٓأَيُّهَا), is joined the same way.
+List<String> speechKeys(String text) {
+  final keys = [
+    for (final w in skeleton(text).split(' '))
+      if (w.isNotEmpty) speechKey(w),
+  ];
+  final out = <String>[];
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i] == 'ي' && i + 1 < keys.length && keys[i + 1].startsWith('ي')) {
+      out.add('ي${keys[++i]}');
+    } else {
+      out.add(keys[i]);
+    }
+  }
+  return out;
+}
 
 /// Compares what speech recognition heard with the mushaf words, in order, with
 /// a small look-ahead so one misheard word does not derail the rest. A word the

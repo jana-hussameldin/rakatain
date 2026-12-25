@@ -35,6 +35,25 @@ import 'package:rakatain/features/rafiq/reader_context.dart';
 import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/worship/content_search.dart';
 
+/// The kinds of question offered as buttons when Rafiq opens.
+enum _Mode { verse, tafsir, topic, hadith, dua, story, open, guide, fiqh, free }
+
+({IconData icon, String title, String sub, String hint}) _modeInfo(BuildContext context, _Mode mode) {
+  final l = context.l;
+  return switch (mode) {
+    _Mode.verse => (icon: Ic.search, title: l.modeVerse, sub: l.modeVerseSub, hint: l.modeVerseHint),
+    _Mode.tafsir => (icon: Ic.bookOpen, title: l.modeTafsir, sub: l.modeTafsirSub, hint: l.modeTafsirHint),
+    _Mode.topic => (icon: Ic.bookMarked, title: l.modeTopic, sub: l.modeTopicSub, hint: l.modeTopicHint),
+    _Mode.hadith => (icon: Ic.bookText, title: l.modeHadith, sub: l.modeHadithSub, hint: l.modeHadithHint),
+    _Mode.dua => (icon: Ic.handHeart, title: l.modeDua, sub: l.modeDuaSub, hint: l.modeDuaHint),
+    _Mode.story => (icon: Ic.library, title: l.modeStory, sub: l.modeStorySub, hint: l.modeStoryHint),
+    _Mode.open => (icon: Ic.layoutGrid, title: l.modeOpen, sub: l.modeOpenSub, hint: l.modeOpenHint),
+    _Mode.guide => (icon: Ic.compass, title: l.modeGuide, sub: l.modeGuideSub, hint: l.modeGuideHint),
+    _Mode.fiqh => (icon: Ic.shieldCheck, title: l.modeFiqh, sub: l.modeFiqhSub, hint: l.modeFiqhHint),
+    _Mode.free => (icon: Ic.messageCircle, title: l.modeFree, sub: l.modeFreeSub, hint: l.modeFreeHint),
+  };
+}
+
 class _Action {
   const _Action(this.label, this.run);
   final String label;
@@ -160,6 +179,31 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// A new set of suggestion chips on every visit.
   final _seed = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   bool _listening = false;
+
+  /// The kind of question picked from the buttons; kept until changed, so
+  /// several verses can be looked up one after another.
+  _Mode? _mode;
+
+  void _pickMode(_Mode mode) {
+    setState(() => _mode = mode);
+    _focus.requestFocus();
+  }
+
+  Future<void> _showModes() async {
+    final picked = await showModalBottomSheet<_Mode>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(11.u, 0, 11.u, 12.u),
+          child: _ModeGrid(onPick: (m) => Navigator.of(sheet).pop(m)),
+        ),
+      ),
+    );
+    if (picked != null && mounted) _pickMode(picked);
+  }
+
   bool _thinking = false;
   bool _talking = false;
   Timer? _talkTimer;
@@ -344,7 +388,41 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   Future<void> _answer(String text) async {
     _input.clear();
     _add(_Message.mine(text));
+    if (_mode case final mode? when mode != _Mode.free) {
+      await _answerInMode(mode, text);
+      return;
+    }
+    await _resolve(text);
+  }
 
+  /// A question asked from one of the mode buttons: the reader has said what
+  /// kind of answer they want, so it is not guessed from the words.
+  Future<void> _answerInMode(_Mode mode, String text) async {
+    final l = context.l;
+    switch (mode) {
+      case _Mode.verse:
+        if (!_showFoundVerses(text, strict: false)) _add(_Message.reply(l.rafiqVerseNone));
+      case _Mode.tafsir:
+        if (!await _showTafsir(text, strict: false)) _add(_Message.reply(l.rafiqTafsirNone));
+      case _Mode.topic:
+        await _resolve('${l.ayahStartTopic}$text');
+      case _Mode.hadith:
+        await _resolve('${l.modeHadithPrefix} $text');
+      case _Mode.dua:
+        await _resolve(l.duaFor(text));
+      case _Mode.story:
+        await _resolve('${l.modeStoryPrefix} $text');
+      case _Mode.open:
+        await _resolve('${l.modeOpenPrefix} $text');
+      case _Mode.guide:
+        await _resolve('${l.modeGuidePrefix} $text');
+      case _Mode.fiqh:
+      case _Mode.free:
+        await _resolve(text);
+    }
+  }
+
+  Future<void> _resolve(String text) async {
     // "Not what I meant": the question before is asked again of the model,
     // told that the last answer missed, so the reply is a different one.
     if (rafiqMissedPoint(text)) {
@@ -366,6 +444,13 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // question not asked yet.
     if (await _shareAnswer(text)) return;
     if (!mounted) return;
+
+    // A verse quoted in the question is found before anything reads its words
+    // as a subject: "قم الليل إلا قليلا" is Al-Muzzammil 2, not a talk about
+    // night prayer.
+    if (rafiqAsksTafsir(text) && await _showTafsir(text, strict: true)) return;
+    if (!mounted) return;
+    if (_showFoundVerses(text, strict: true)) return;
     if (rafiqBareAyahAsk(text)) {
       final l = context.l;
       _add(
@@ -1711,6 +1796,103 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// "في أي سورة ورد قوله لكي لا تأسوا على ما فاتكم", or just the words. With a
   /// question word one word is enough; bare text must be a few words long so
   /// ordinary sentences are not mistaken for verses.
+  List<VersePlace> _quotedVerses(String text, {required bool strict}) =>
+      rafiqQuotedVerses(ref.read(_verseLocatorProvider), text, strict: strict);
+
+  /// Shows where the verses a message quotes are. False when none is found.
+  bool _showFoundVerses(String text, {required bool strict}) {
+    final places = _quotedVerses(text, strict: strict);
+    if (places.isEmpty) return false;
+    final first = places.first;
+    final last = places.last;
+    final run =
+        places.length > 1 && places.every((p) => p.surah == first.surah) && last.ayah - first.ayah == places.length - 1;
+    if (!run) {
+      _showVerseHits(text, places);
+      return true;
+    }
+    final quran = ref.read(contentProvider).quran;
+    _add(
+      _Message.reply(
+        context.l.rafiqVerseRange(quran.surah(first.surah).name, toArabicDigits(first.ayah), toArabicDigits(last.ayah)),
+        extra: Pressable(
+          onTap: () => context.push('/mushaf?surah=${first.surah}&ayah=${first.ayah}&visit=1'),
+          child: AyahCard(surah: first.surah, ayah: first.ayah, to: last.ayah, size: 13),
+        ),
+        actions: [_Action(context.l.rafiqTafsirOf, () => _showTafsirOf(first.surah, first.ayah, last.ayah))],
+      ),
+    );
+    return true;
+  }
+
+  /// "تفسير قم الليل إلا قليلا" or "تفسير البقرة 255": the verse, then its
+  /// meaning from al-Muyassar, read from the phone.
+  Future<bool> _showTafsir(String text, {required bool strict}) async {
+    final byNumber = _surahAndNumber(text);
+    if (byNumber != null) {
+      await _showTafsirOf(byNumber.surah, byNumber.ayah, byNumber.ayah);
+      return true;
+    }
+    final places = _quotedVerses(text, strict: strict);
+    if (places.isEmpty) return false;
+    final first = places.first;
+    final same = places.where((p) => p.surah == first.surah && p.ayah - first.ayah < 5).toList();
+    await _showTafsirOf(first.surah, first.ayah, same.last.ayah);
+    return true;
+  }
+
+  ({int surah, int ayah})? _surahAndNumber(String text) {
+    // "تفسير البقرة 255" or "سورة الفجر آية 2", but not "شرح صلاة الفجر 2 ركعة":
+    // the surah must be named as one, or be nearly all that was typed.
+    final words = normalizeArabic(westernDigits(text))
+        .split(' ')
+        .where((w) => w.isNotEmpty && !RegExp(r'^\d+$').hasMatch(w))
+        .where((w) => !rafiqTafsirCues.contains(w) && !const {'ايه', 'الايه', 'رقم', 'سوره'}.contains(w))
+        .toList();
+    final named = normalizeArabic(text).split(' ').contains('سوره');
+    if (!named && words.length > 2) return null;
+    final surah = ref.read(rafiqMatcherProvider).surahIn(text);
+    if (surah == null) return null;
+    final digits = RegExp(r'\d+').firstMatch(westernDigits(text))?.group(0);
+    final ayah = int.tryParse(digits ?? '');
+    if (ayah == null || ayah < 1 || ayah > ref.read(contentProvider).quran.surah(surah).count) return null;
+    return (surah: surah, ayah: ayah);
+  }
+
+  Future<void> _showTafsirOf(int surah, int from, int to) async {
+    final tafsir = await ref.read(tafsirProvider(surah).future);
+    if (!mounted) return;
+    final quran = ref.read(contentProvider).quran;
+    _add(
+      _Message.reply(
+        context.l.rafiqVerseFoundOne(quran.surah(surah).name, toArabicDigits(from)),
+        extra: Stacked(
+          children: [
+            AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 13),
+            SizedBox(height: 8.u),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Heading(context.l.rafiqTafsirOf, size: 10.5),
+                  SizedBox(height: 3.u),
+                  for (var a = from; a <= to; a++)
+                    if (tafsir[a] case final meaning? when meaning.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 4.u),
+                        child: Body(to == from ? meaning : '(${toArabicDigits(a)}) $meaning', size: 10.2),
+                      ),
+                  Muted(context.l.muyassarSource, size: 8.4),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [_Action(context.l.rafiqTafsirMore, () => _visit('/ayah/$surah/$from/explain'))],
+      ),
+    );
+  }
+
   bool _verseAnswer(String text) {
     final words = text
         .replaceAll(RegExp('[«»"“”؟?!.,،:]'), ' ')
@@ -2052,7 +2234,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                     controller: _scroll,
                     padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 4.u),
                     children: [
-                      if (_messages.isEmpty) _Capabilities(onPick: _send, mood: _mood),
+                      if (_messages.isEmpty) _Capabilities(onPick: _pickMode, mood: _mood),
                       for (final m in _messages)
                         Padding(
                           padding: EdgeInsets.only(bottom: m.mine ? 10.u : 16.u),
@@ -2116,10 +2298,43 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 );
               },
             ),
+            if (_mode case final mode?)
+              Padding(
+                padding: EdgeInsets.fromLTRB(11.u, 4.u, 11.u, 0),
+                child: Row(
+                  children: [
+                    Icon(_modeInfo(context, mode).icon, size: 12.u, color: context.tone.pineText),
+                    SizedBox(width: 4.u),
+                    Expanded(child: Heading(_modeInfo(context, mode).title, size: 10)),
+                    Pressable(
+                      onTap: () => setState(() => _mode = null),
+                      semanticLabel: context.l.rafiqModeOff,
+                      child: Padding(
+                        padding: EdgeInsets.all(4.u),
+                        child: Icon(Ic.x, size: 13.u, color: context.tone.muted),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               padding: EdgeInsets.fromLTRB(11.u, 4.u, 11.u, 8.u),
               child: Row(
                 children: [
+                  Pressable(
+                    onTap: _showModes,
+                    semanticLabel: context.l.rafiqModesOpen,
+                    child: Container(
+                      width: 30.u,
+                      height: 30.u,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.tone.pine.withValues(alpha: 0.55), width: 1.2),
+                      ),
+                      child: Icon(Ic.layoutGrid, size: 14.u, color: context.tone.pineText),
+                    ),
+                  ),
+                  SizedBox(width: 5.u),
                   ValueListenableBuilder(
                     valueListenable: _input,
                     builder: (context, value, _) {
@@ -2147,7 +2362,13 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: _send,
                       focusNode: _focus,
-                      decoration: InputDecoration(hintText: _listening ? context.l.sayRafiq : context.l.typeOrSpeak),
+                      decoration: InputDecoration(
+                        hintText: _listening
+                            ? context.l.sayRafiq
+                            : _mode == null
+                            ? context.l.typeOrSpeak
+                            : _modeInfo(context, _mode!).hint,
+                      ),
                     ),
                   ),
                 ],
@@ -2244,52 +2465,84 @@ class RafiqAboutCard extends ConsumerWidget {
 
 class _Capabilities extends StatelessWidget {
   const _Capabilities({required this.onPick, required this.mood});
-  final ValueChanged<String> onPick;
+  final ValueChanged<_Mode> onPick;
   final RafiqMood mood;
 
   @override
-  Widget build(BuildContext context) {
-    final items = [
-      (context.l.capUse, context.l.capUseSub, context.l.capUseAsk),
-      (context.l.capDo, context.l.capDoSub, context.l.sugOpenYasin),
-      (context.l.capFindVerse, context.l.capFindVerseSub, context.l.capFindVerseAsk),
-      (context.l.capWhere, context.l.capWhereSub, context.l.capWhereAsk),
-      (context.l.capStory, context.l.capStorySub, context.l.capStoryAsk),
-      (context.l.capSurah, context.l.capSurahSub, context.l.capSurahAsk),
-      (context.l.capDuas, context.l.capDuasSub, context.l.capDuasAsk),
-      (context.l.capGuide, context.l.capGuideSub, context.l.sugWhatNow),
-      (context.l.capExplain, context.l.capExplainSub, context.l.capExplainAsk),
-      (context.l.capTest, context.l.capTestSub, context.l.sugTest),
-      (context.l.capPlan, context.l.capPlanSub, context.l.capPlanAsk),
-      (context.l.capCare, context.l.capCareSub, context.l.capCareAsk),
-      (context.l.capNames, context.l.capNamesSub, context.l.capNamesAsk),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(child: RafiqArt(size: 64, mood: mood)),
-        SizedBox(height: 4.u),
-        Heading(context.l.rafiqHelpQ, size: 14, center: true),
-        SizedBox(height: 3.u),
-        Muted(context.l.rafiqRoleLine, size: 9, center: true),
-        SizedBox(height: 6.u),
-        const RafiqAboutCard(),
-        SizedBox(height: 7.u),
-        TileGrid(
-          children: [
-            for (final (title, sub, ask) in items)
-              AppCard(
-                onTap: () => onPick(ask),
-                padding: EdgeInsets.symmetric(horizontal: 7.u, vertical: 8.u),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [Heading(title, size: 10), Muted(sub, size: 8.4)],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Center(child: RafiqArt(size: 56, mood: mood)),
+      SizedBox(height: 4.u),
+      Heading(context.l.rafiqModesTitle, size: 14, center: true),
+      SizedBox(height: 2.u),
+      Muted(context.l.rafiqModesSub, size: 9.4, center: true),
+      SizedBox(height: 8.u),
+      _ModeGrid(onPick: onPick),
+      SizedBox(height: 8.u),
+      const RafiqAboutCard(),
+    ],
+  );
+}
+
+/// The question kinds as large buttons, two to a row: what each does is said
+/// on the button, so the reader knows before tapping.
+class _ModeGrid extends StatelessWidget {
+  const _ModeGrid({required this.onPick});
+  final ValueChanged<_Mode> onPick;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final gap = 7.u;
+      final width = (box.maxWidth - gap) / 2;
+      // Rows of two, each as tall as its taller button, so larger text never
+      // overflows a fixed tile.
+      final modes = _Mode.values;
+      return Column(
+        children: [
+          for (var i = 0; i < modes.length; i += 2)
+            Padding(
+              padding: EdgeInsets.only(bottom: gap),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: width, child: _tile(context, modes[i])),
+                    SizedBox(width: gap),
+                    if (i + 1 < modes.length) SizedBox(width: width, child: _tile(context, modes[i + 1])),
+                  ],
                 ),
               ),
+            ),
+        ],
+      );
+    },
+  );
+
+  Widget _tile(BuildContext context, _Mode mode) {
+    final info = _modeInfo(context, mode);
+    return Semantics(
+      button: true,
+      child: AppCard(
+        onTap: () => onPick(mode),
+        padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 9.u),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28.u,
+              height: 28.u,
+              decoration: BoxDecoration(color: context.tone.sage, borderRadius: BorderRadius.circular(8.u)),
+              child: Icon(info.icon, size: 15.u, color: context.tone.pineText),
+            ),
+            SizedBox(height: 5.u),
+            Heading(info.title, size: 10.8),
+            SizedBox(height: 1.u),
+            Muted(info.sub, size: 8.6),
           ],
         ),
-      ],
+      ),
     );
   }
 }

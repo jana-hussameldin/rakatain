@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,12 +108,8 @@ class SettingsScreen extends ConsumerWidget {
 
 final _notifPrefsProvider = storeQuery(
   (s, _) async => (
+    on: {for (final e in NoticePrefs.defaults.entries) e.key: await s.flag(e.key, fallback: e.value)},
     adhan: await s.flag('adhan_enabled', fallback: true),
-    countdown: await s.flag('prayer_countdown', fallback: true),
-    name: await s.flag('daily_name', fallback: true),
-    verse: await s.flag('daily_verse', fallback: true),
-    missed: await s.flag('missed_nudge', fallback: true),
-    companion: await s.flag('companion', fallback: true),
     night: await s.flag('night_third', fallback: true),
     duaInNotice: await s.flag('dua_in_notice', fallback: true),
     level: int.tryParse(await s.setting('followup_level') ?? '') ?? 3,
@@ -127,32 +125,31 @@ class NotificationSettingsScreen extends ConsumerWidget {
     if (p == null) return const LoadingScreen();
     final store = ref.read(storeProvider);
     final reminders = ref.read(remindersProvider);
+    final web = ref.watch(isWebProvider);
+
+    /// Flips one reminder kind and replans everything, so a choice takes
+    /// effect at once whichever planner it belongs to.
+    Widget toggle(String key, String label, {String? sub}) => OptionTile(
+      label,
+      sub: sub,
+      multi: true,
+      selected: p.on[key] ?? false,
+      onTap: () async {
+        final l = context.l;
+        await store.setFlag(key, !(p.on[key] ?? false));
+        await reminders.replanAll(ref.read(scheduleProvider), l);
+        if (web && await store.setting('web_push') == '1') {
+          unawaited(registerBackupPush(ref.read(pushServiceProvider), ref.read(accountServiceProvider), store));
+        }
+      },
+    );
+
     return AppScreen(
       title: context.l.notifQuiet,
       rafiq: false,
       trailing: BarIcon(Ic.plus, label: context.l.customAdd, onTap: () => addCustomReminder(context, ref)),
       children: [
         const BatteryCard(),
-        AppCard(
-          onTap: () => context.push('/settings/notice-mix'),
-          child: Row(
-            children: [
-              FeatureArt(Ic.slidersHorizontal, size: 12),
-              SizedBox(width: 8.u),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Heading(context.l.noticeMixTitle, size: 10.5),
-                    Muted(context.l.noticeMixEntrySub, size: 9),
-                  ],
-                ),
-              ),
-              Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
-            ],
-          ),
-        ),
-        const _CustomReminders(),
         if (ref.watch(webRemindersAvailableProvider))
           OptionTile(
             context.l.pushToggle,
@@ -161,7 +158,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
             selected: ref.watch(webRemindersOnProvider).valueOrNull ?? false,
             onTap: () => setWebReminders(context, ref, on: !(ref.read(webRemindersOnProvider).valueOrNull ?? false)),
           )
-        else if (ref.watch(isWebProvider))
+        else if (web)
           InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoNotifications, size: 10)),
         OptionTile(
           context.l.adhanNotice,
@@ -170,63 +167,65 @@ class NotificationSettingsScreen extends ConsumerWidget {
           onTap: () async {
             final l = context.l;
             await store.setFlag('adhan_enabled', !p.adhan);
-            await reminders.planAdhan(ref.read(scheduleProvider), l);
+            await reminders.replanAll(ref.read(scheduleProvider), l);
           },
         ),
-        if (!ref.watch(isWebProvider))
+        SectionLabel(context.l.noticeEssentials),
+        Muted(context.l.noticeEssentialsSub, size: 9.2),
+        toggle('notice_before', context.l.noticeBefore, sub: context.l.noticeBeforeSub),
+        toggle('notice_dua_iqama', context.l.noticeDuaIqama, sub: context.l.noticeDuaIqamaSub),
+        toggle('dhikr_2h', context.l.dhikrEvery2h, sub: context.l.dhikrEvery2hSub),
+        SectionLabel(context.l.noticeExtras),
+        Muted(context.l.noticeExtrasSub, size: 9.2),
+        SectionLabel(context.l.noticeGroupPrayer),
+        toggle('notice_adhan', context.l.noticeAdhanOnly),
+        toggle('notice_after', context.l.noticeAfterPrayer),
+        toggle('notice_pending', context.l.noticePending, sub: context.l.noticePendingSub),
+        if (!web) toggle('prayer_countdown', context.l.countdownSetting, sub: context.l.countdownSettingSub),
+        if (p.on['notice_adhan'] ?? false)
           OptionTile(
-            context.l.countdownSetting,
-            sub: context.l.countdownSettingSub,
+            context.l.settingsDuaInNotice,
+            sub: context.l.settingsDuaInNoticeSub,
             multi: true,
-            selected: p.countdown,
+            selected: p.duaInNotice,
             onTap: () async {
               final l = context.l;
-              await store.setFlag('prayer_countdown', !p.countdown);
-              await reminders.planCountdown(ref.read(scheduleProvider), l);
+              await store.setFlag('dua_in_notice', !p.duaInNotice);
+              await reminders.replanAll(ref.read(scheduleProvider), l);
             },
           ),
-        OptionTile(
-          context.l.nameDaily,
-          multi: true,
-          selected: p.name,
-          onTap: () async {
-            final l = context.l;
-            await store.setFlag('daily_name', !p.name);
-            await reminders.planDailyName(l);
-          },
-        ),
-        OptionTile(
-          context.l.verseDaily,
-          multi: true,
-          selected: p.verse,
-          onTap: () async {
-            final l = context.l;
-            await store.setFlag('daily_verse', !p.verse);
-            await reminders.planDailyVerse(l);
-          },
-        ),
-        OptionTile(
-          context.l.settingsMissedNudge,
-          sub: context.l.settingsMissedNudgeSub,
-          multi: true,
-          selected: p.missed,
-          onTap: () async {
-            final l = context.l;
-            await store.setFlag('missed_nudge', !p.missed);
-            await reminders.planMissedDay(l);
-          },
-        ),
-        OptionTile(
-          context.l.settingsCompanion,
-          sub: context.l.settingsCompanionSub,
-          multi: true,
-          selected: p.companion,
-          onTap: () async {
-            await store.setFlag('companion', !p.companion);
-            await reminders.planCompanion(ref.read(scheduleProvider));
-          },
-        ),
-        if (p.companion)
+        _LinkTile(context.l.excusedOpen, '/excused'),
+        SectionLabel(context.l.noticeGroupQuran),
+        toggle('short_read', context.l.shortReadNotice, sub: context.l.shortReadNoticeSub),
+        toggle('short_hifz', context.l.shortHifzNotice, sub: context.l.shortHifzNoticeSub),
+        toggle('wird_hourly', context.l.wirdHourly, sub: context.l.wirdHourlySub),
+        toggle('daily_verse', context.l.verseDaily),
+        _LinkTile(context.l.hifzHourlyOpen, '/hifz'),
+        SectionLabel(context.l.noticeGroupDaily),
+        toggle('daily_name', context.l.nameDaily),
+        toggle('habit_notice', context.l.habitNotice),
+        toggle('missed_nudge', context.l.settingsMissedNudge, sub: context.l.settingsMissedNudgeSub),
+        toggle('companion', context.l.settingsCompanion, sub: context.l.settingsCompanionSub),
+        if (p.on['companion'] ?? false) ...[
+          AppCard(
+            onTap: () => context.push('/settings/notice-mix'),
+            child: Row(
+              children: [
+                FeatureArt(Ic.slidersHorizontal, size: 12),
+                SizedBox(width: 8.u),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Heading(context.l.noticeMixTitle, size: 10.5),
+                      Muted(context.l.noticeMixEntrySub, size: 9),
+                    ],
+                  ),
+                ),
+                Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+              ],
+            ),
+          ),
           OptionTile(
             context.l.settingsNightThird,
             sub: context.l.settingsNightThirdSub,
@@ -237,19 +236,29 @@ class NotificationSettingsScreen extends ConsumerWidget {
               await reminders.planCompanion(ref.read(scheduleProvider));
             },
           ),
-        OptionTile(
-          context.l.settingsDuaInNotice,
-          sub: context.l.settingsDuaInNoticeSub,
-          multi: true,
-          selected: p.duaInNotice,
-          onTap: () async {
-            final l = context.l;
-            await store.setFlag('dua_in_notice', !p.duaInNotice);
-            await reminders.planAdhan(ref.read(scheduleProvider), l);
-            await reminders.planCompanion(ref.read(scheduleProvider));
-          },
+          OptionTile(
+            context.l.settingsDuaInNotice,
+            sub: context.l.settingsDuaInNoticeSub,
+            multi: true,
+            selected: p.duaInNotice,
+            onTap: () async {
+              final l = context.l;
+              await store.setFlag('dua_in_notice', !p.duaInNotice);
+              await reminders.replanAll(ref.read(scheduleProvider), l);
+            },
+          ),
+        ],
+        SectionLabel(context.l.noticeGroupAlarms),
+        if (!web) _LinkTile(context.l.alarmTitle, '/alarm/setup'),
+        if (!web) _LinkTile(context.l.qiyamOpen, '/qiyam/plan'),
+        _LinkTile(context.l.qadaOpen, '/qada'),
+        const _CustomReminders(),
+        AppButton(
+          context.l.customAdd,
+          icon: Ic.plus,
+          tone: ButtonTone.soft,
+          onTap: () => addCustomReminder(context, ref),
         ),
-        AppButton(context.l.alarmTitle, tone: ButtonTone.soft, onTap: () => context.push('/alarm/setup')),
         SectionLabel(context.l.permFollowup),
         for (final (level, label) in [
           (1, context.l.levelCalmFull),
@@ -260,6 +269,25 @@ class NotificationSettingsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A row that opens the screen where a reminder with its own plan is set.
+class _LinkTile extends StatelessWidget {
+  const _LinkTile(this.label, this.route);
+
+  final String label;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    onTap: () => context.push(route),
+    child: Row(
+      children: [
+        Expanded(child: Body(label, size: 10.5)),
+        Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+      ],
+    ),
+  );
 }
 
 final _customProvider = storeQuery((s, _) async => CustomReminder.decode(await s.setting(CustomReminder.key)));

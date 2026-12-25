@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
@@ -43,7 +45,7 @@ Future<void> setWebReminders(BuildContext context, WidgetRef ref, {required bool
       await store.setSetting(_onKey, '1');
       final user = ref.read(accountServiceProvider).userId;
       if (user != null) unawaited(push.identify(user));
-      unawaited(registerBackupPush(push, ref.read(accountServiceProvider)));
+      unawaited(registerBackupPush(push, ref.read(accountServiceProvider), store));
       // Hands the reminder plan to the newly subscribed browser.
       unawaited(ref.read(remindersProvider).replanAll(ref.read(scheduleProvider), l));
       if (context.mounted && !quiet) showNote(context, l.pushOn);
@@ -60,7 +62,21 @@ const _vapidPublicKey = String.fromEnvironment('VAPID_PUBLIC_KEY');
 
 /// Keeps a second subscription with our own server, which sends in OneSignal's
 /// place whenever OneSignal fails. Quietly does nothing without a key.
-Future<void> registerBackupPush(PushService push, AccountService account) async {
+/// The backup server only sends the kinds of reminder the reader turned on.
+Future<List<String>> backupKinds(AppStore store) async => [
+  if (await store.flag('dhikr_2h', fallback: NoticePrefs.defaults['dhikr_2h']!)) 'dhikr',
+  if (await store.flag('companion', fallback: NoticePrefs.defaults['companion']!)) ...[
+    'qiyam',
+    'morning',
+    'surah',
+    'evening',
+    'hadith',
+    'mulk',
+    'sleep',
+  ],
+];
+
+Future<void> registerBackupPush(PushService push, AccountService account, AppStore store) async {
   if (_vapidPublicKey.isEmpty || !push.supported) return;
   try {
     final subscription = await push.backup(_vapidPublicKey);
@@ -68,6 +84,7 @@ Future<void> registerBackupPush(PushService push, AccountService account) async 
     await account.callFunction('push-subscribe', {
       'subscription': jsonDecode(subscription),
       'timeZone': push.timeZone,
+      'kinds': await backupKinds(store),
     }, public: true);
   } on Object {
     // The OneSignal subscription still works; the backup is tried next launch.

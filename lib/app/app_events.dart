@@ -198,7 +198,7 @@ class AppEvents {
     final push = web ? await store.setting('web_push') == '1' : await store.setting('native_notices') == '1';
     final platform = web ? 'web' : defaultTargetPlatform.name;
     await account.rpc('mark_active', {'p_platform': platform, 'p_push': push});
-    if (web && push) await registerBackupPush(_container.read(pushServiceProvider), account);
+    if (web && push) await registerBackupPush(_container.read(pushServiceProvider), account, store);
   }
 
   /// A dua sent to everyone shows once as a notification on the next launch;

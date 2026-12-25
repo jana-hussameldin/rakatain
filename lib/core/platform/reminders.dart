@@ -39,6 +39,35 @@ abstract final class NoticeIds {
   static const companion = 4000;
   static const countdown = 4500;
   static const focus = 4600;
+  static const duaIqama = 4700;
+  static const dhikr = 4800;
+  static const shortRead = 4850;
+  static const shortHifz = 4870;
+}
+
+/// Which reminders run, and their defaults. Only the essentials start on;
+/// everything else stays off until the reader turns it on.
+abstract final class NoticePrefs {
+  static const defaults = {
+    'notice_before': true,
+    'notice_dua_iqama': true,
+    'dhikr_2h': true,
+    'notice_adhan': false,
+    'notice_after': false,
+    'notice_pending': false,
+    'prayer_countdown': false,
+    'daily_name': false,
+    'daily_verse': false,
+    'wird_hourly': false,
+    'companion': false,
+    'missed_nudge': false,
+    'habit_notice': false,
+    'short_read': false,
+    'short_hifz': false,
+  };
+
+  /// Raised when the defaults change in a way every install must take once.
+  static const version = '2';
 }
 
 /// Plans every local reminder from the settings. Everything here runs on the
@@ -96,12 +125,28 @@ class Reminders {
   /// ungranted exact-alarm permission was the common one - aborted the rest of
   /// the plan, so the adhan might be planned and everything after it silently
   /// left unscheduled.
+  Future<bool> _on(String key) => store.flag(key, fallback: NoticePrefs.defaults[key] ?? false);
+
+  /// Puts every install on the essentials once, after readers found the old
+  /// defaults sent far too much. Choices made after this are kept.
+  Future<void> _adoptDefaults() async {
+    if (await store.setting('notice_prefs') == NoticePrefs.version) return;
+    for (final entry in NoticePrefs.defaults.entries) {
+      await store.setFlag(entry.key, entry.value);
+    }
+    await store.setSetting('notice_prefs', NoticePrefs.version);
+  }
+
   Future<void> replanAll(PrayerSchedule schedule, AppLocalizations l) async {
+    await _adoptDefaults();
     final steps = <Future<void> Function()>[
       () => planAdhan(schedule, l),
       () => planCountdown(schedule, l),
       () => planAfterPrayer(schedule, l),
       () => planPrayerNudges(schedule, l),
+      () => planDuaIqama(schedule, l),
+      planDhikr,
+      () => planShortSurahs(l),
       () => planFajrAlarm(schedule, l),
       () => planQiyam(schedule, l),
       () => planDailyName(l),
@@ -132,7 +177,7 @@ class Reminders {
   /// plan is redrawn whenever a reading session ends.
   Future<void> planWird() async {
     await notifications.cancelRange(NoticeIds.wird, NoticeIds.wird + 19);
-    if (!await store.flag('wird_hourly', fallback: true)) return;
+    if (!await _on('wird_hourly')) return;
     final plan = await store.khatma();
     if (plan == null || plan.pagesRead >= plan.totalPages) return;
     final now = store.now;
@@ -294,7 +339,7 @@ class Reminders {
   /// Friday's hours and the last third of the night, about three hours apart.
   Future<void> planCompanion(PrayerSchedule schedule) async {
     await notifications.cancelRange(NoticeIds.companion, NoticeIds.companion + 39);
-    if (!await store.flag('companion', fallback: true)) return;
+    if (!await _on('companion')) return;
     final now = store.now;
     for (var d = 0; d < _companionDays; d++) {
       final notices = await companionDay(schedule, now.add(Duration(days: d)));
@@ -452,7 +497,7 @@ class Reminders {
   /// reader did not open it: one gentle evening line and a verse on remembrance.
   Future<void> planMissedDay(AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.missed, NoticeIds.missed + 2);
-    if (!await store.flag('missed_nudge', fallback: true)) return;
+    if (!await _on('missed_nudge')) return;
     const verses = [(13, 28, 0, null), (2, 152, 0, null), (57, 16, 0, 9), (33, 41, 0, null)];
     final now = store.now;
     for (var d = 1; d <= 2; d++) {
@@ -475,7 +520,7 @@ class Reminders {
   /// [cancelComeback], so it only arrives after a real absence.
   Future<void> planComeback() async {
     await cancelComeback();
-    if (!await store.flag('missed_nudge', fallback: true)) return;
+    if (!await _on('missed_nudge')) return;
     final at = store.now.add(comebackAfter);
     if (at.hour < _comebackFrom || at.hour >= _comebackUntil) return;
     final planner = await _companion();
@@ -491,7 +536,7 @@ class Reminders {
   /// finished it, with its source.
   Future<void> planAfterPrayer(PrayerSchedule schedule, AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.afterPrayer, NoticeIds.afterPrayer + 19);
-    if (!await store.flag('adhan_enabled', fallback: true)) return;
+    if (!await store.flag('adhan_enabled', fallback: true) || !await _on('notice_after')) return;
     if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
     final now = store.now;
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
@@ -523,6 +568,9 @@ class Reminders {
     await notifications.cancelRange(NoticeIds.pending, NoticeIds.pending + 19);
     if (!await store.flag('adhan_enabled', fallback: true)) return;
     if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
+    final before = await _on('notice_before');
+    final pendingOn = await _on('notice_pending');
+    if (!before && !pendingOn) return;
     final now = store.now;
     final until = now.add(_nudgeWindow);
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
@@ -533,7 +581,7 @@ class Reminders {
       final day = schedule.day(date);
       for (final prayer in Prayer.values) {
         final wuduAt = day.timeOf(prayer).subtract(wuduLead);
-        if (wuduAt.isAfter(now) && wuduAt.isBefore(until)) {
+        if (before && wuduAt.isAfter(now) && wuduAt.isBefore(until)) {
           final (title, body) = planner.wudu(wuduAt, prayer.index, labels[prayer.index]);
           await _schedule(
             LocalNotice(
@@ -547,7 +595,7 @@ class Reminders {
           );
         }
         // Isha runs until the night is half gone, so it gets no such reminder.
-        if (prayer == Prayer.isha || logs.containsKey('${dateKey(date)}:${prayer.index}')) continue;
+        if (!pendingOn || prayer == Prayer.isha || logs.containsKey('${dateKey(date)}:${prayer.index}')) continue;
         final next = prayer == Prayer.fajr ? null : Prayer.values[prayer.index + 1];
         final end = next == null ? day.sunrise : day.timeOf(next);
         final pendingAt = end.subtract(pendingLead);
@@ -578,9 +626,146 @@ class Reminders {
     await notifications.cancel(NoticeIds.pending + prayer);
   }
 
+  /// A few minutes after each adhan, the time between adhan and iqama, when
+  /// a dua is not turned back (Abu Dawud 521).
+  static const duaIqamaDelay = Duration(minutes: 3);
+
+  Future<void> planDuaIqama(PrayerSchedule schedule, AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.duaIqama, NoticeIds.duaIqama + 19);
+    if (!await store.flag('adhan_enabled', fallback: true) || !await _on('notice_dua_iqama')) return;
+    if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
+    final now = store.now;
+    final until = now.add(_nudgeWindow);
+    final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
+    for (var d = 0; d < 2; d++) {
+      final day = schedule.day(now.add(Duration(days: d)));
+      for (final prayer in Prayer.values) {
+        final at = day.timeOf(prayer).add(duaIqamaDelay);
+        if (!at.isAfter(now) || !at.isBefore(until)) continue;
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.duaIqama + d * 10 + prayer.index,
+            at: at,
+            title: l.duaIqamaTitle,
+            body: l.duaIqamaBody(labels[prayer.index]),
+            channel: 'daily',
+            payload: '/duas',
+          ),
+        );
+      }
+    }
+  }
+
+  /// The waking hours a two-hourly dhikr may land in: nine in the morning to
+  /// nine at night, seven a day.
+  static const _dhikrHours = [9, 11, 13, 15, 17, 19, 21];
+  static const _dhikrDays = 2;
+
+  /// One sound dhikr every two hours, with its virtue and source; the day
+  /// walks through the list so the same one does not come back the same hour.
+  Future<void> planDhikr() async {
+    await notifications.cancelRange(NoticeIds.dhikr, NoticeIds.dhikr + 19);
+    if (!await _on('dhikr_2h')) return;
+    final planner = await _companion();
+    final list = planner.dhikrs;
+    if (list.isEmpty) return;
+    final now = store.now;
+    for (var d = 0; d < _dhikrDays; d++) {
+      final date = DateTime(now.year, now.month, now.day + d);
+      final dayIndex = date.difference(DateTime(2026)).inDays;
+      for (final (i, hour) in _dhikrHours.indexed) {
+        final at = DateTime(date.year, date.month, date.day, hour);
+        if (!at.isAfter(now)) continue;
+        final n = dayIndex * _dhikrHours.length + i;
+        final dhikr = list[n % list.length];
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.dhikr + d * 10 + i,
+            at: at,
+            title: planner.mixTitle('dhikr', n),
+            body: '${dhikr['text']}\n${dhikr['virtue']} (${dhikr['src']})',
+            channel: 'daily',
+            payload: '/tasbih',
+          ),
+        );
+      }
+    }
+  }
+
+  /// Juz Tabarak and Juz Amma: the short surahs offered for a quick read.
+  static const _shortFrom = 67;
+
+  /// The memorizing order: from An-Nas back to An-Naba.
+  static final _hifzOrder = [for (var s = 114; s >= 78; s--) s];
+
+  /// A short surah to read each evening and one to memorize each morning.
+  /// The one to memorize stays for a few days, a day for every six verses,
+  /// counted from the day the reminder was turned on.
+  Future<void> planShortSurahs(AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.shortRead, NoticeIds.shortRead + 9);
+    await notifications.cancelRange(NoticeIds.shortHifz, NoticeIds.shortHifz + 9);
+    final quran = content.quran;
+    final now = store.now;
+    final today = DateTime(now.year, now.month, now.day);
+    if (await _on('short_read')) {
+      final minutes = int.tryParse(await store.setting('short_read_minutes') ?? '') ?? 20 * 60 + 30;
+      for (var d = 0; d < _shortDays; d++) {
+        final date = DateTime(today.year, today.month, today.day + d);
+        final at = date.add(Duration(minutes: minutes));
+        if (!at.isAfter(now)) continue;
+        final surah = _shortFrom + date.difference(DateTime(2026)).inDays % (115 - _shortFrom);
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.shortRead + d,
+            at: at,
+            title: l.shortReadTitle,
+            body: l.shortReadBody(quran.surah(surah).name, toArabicDigits(quran.surah(surah).count)),
+            channel: 'daily',
+            payload: '/mushaf?surah=$surah&visit=1',
+          ),
+        );
+      }
+    }
+    if (await _on('short_hifz')) {
+      var since = DateTime.tryParse(await store.setting('short_hifz_since') ?? '');
+      if (since == null) {
+        since = today;
+        await store.setSetting('short_hifz_since', dateKey(today));
+      }
+      final minutes = int.tryParse(await store.setting('short_hifz_minutes') ?? '') ?? 9 * 60;
+      for (var d = 0; d < _shortDays; d++) {
+        final date = DateTime(today.year, today.month, today.day + d);
+        final at = date.add(Duration(minutes: minutes));
+        if (!at.isAfter(now)) continue;
+        final surah = _hifzSurahOn(date.difference(since).inDays);
+        await _schedule(
+          LocalNotice(
+            id: NoticeIds.shortHifz + d,
+            at: at,
+            title: l.shortHifzTitle,
+            body: l.shortHifzBody(quran.surah(surah).name),
+            channel: 'daily',
+            payload: '/hifz/ayah?surah=$surah&ayah=1',
+          ),
+        );
+      }
+    }
+  }
+
+  int _hifzSurahOn(int day) {
+    var left = day;
+    while (true) {
+      for (final surah in _hifzOrder) {
+        final days = (content.quran.surah(surah).count / 6).ceil().clamp(1, 7);
+        if (left < days) return surah;
+        left -= days;
+      }
+    }
+  }
+
   Future<void> planAdhan(PrayerSchedule schedule, AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.adhan, NoticeIds.adhan + 99);
-    if (!await store.flag('adhan_enabled', fallback: true)) return;
+    if (!await store.flag('adhan_enabled', fallback: true) || !await _on('notice_adhan')) return;
     if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
     final now = store.now;
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
@@ -625,7 +810,7 @@ class Reminders {
   /// removes itself when its prayer comes, so only one is ever showing.
   Future<void> planCountdown(PrayerSchedule schedule, AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.countdown, NoticeIds.countdown + _countdownSteps);
-    if (!await store.flag('prayer_countdown', fallback: true)) return;
+    if (!await _on('prayer_countdown')) return;
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
     final now = store.now;
     final times = [
@@ -735,7 +920,7 @@ class Reminders {
 
   Future<void> planDailyName(AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.name, NoticeIds.name + 13);
-    if (!await store.flag('daily_name', fallback: true)) return;
+    if (!await _on('daily_name')) return;
     final names = content.names;
     final now = store.now;
     final minutes = int.tryParse(await store.setting('name_minutes') ?? '') ?? 510;
@@ -760,7 +945,7 @@ class Reminders {
   /// The verse of the day, timed for the evening unless the user moved it.
   Future<void> planDailyVerse(AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.verse, NoticeIds.verse + 13);
-    if (!await store.flag('daily_verse', fallback: true)) return;
+    if (!await _on('daily_verse')) return;
     final library = await _library();
     final now = store.now;
     final minutes = int.tryParse(await store.setting('verse_minutes') ?? '') ?? 1260;
@@ -840,6 +1025,7 @@ class Reminders {
 
   Future<void> planHabit(AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.habit, NoticeIds.habit + 6);
+    if (!await _on('habit_notice')) return;
     final run = await store.activeHabit();
     if (run == null) return;
     final minutes = run.reminderMinutes ?? _habitDefaultMinutes;

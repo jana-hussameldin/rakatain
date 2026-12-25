@@ -1,4 +1,5 @@
 import 'package:rakatain/core/content/answers.dart';
+import 'package:rakatain/core/content/verse_locator.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 
 /// The question shapes that ask for an explanation rather than a list of
@@ -175,6 +176,11 @@ const rafiqVerseCues = {
   'يقول',
   'اللي',
 };
+
+/// Words that ask what a verse means.
+const rafiqTafsirCues = {'تفسير', 'فسر', 'فسرلي', 'فسري', 'اشرح', 'اشرحلي', 'اشرحي', 'شرح', 'معني', 'معنا', 'يعني'};
+
+bool rafiqAsksTafsir(String text) => normalizeArabic(text).split(' ').any(rafiqTafsirCues.contains);
 
 /// Question words around a quoted verse, dropped before it is looked up.
 const rafiqVerseFiller = {
@@ -762,4 +768,60 @@ RafiqBare? rafiqBareTopic(String text) {
     if (found.contains(k)) return k;
   }
   return null;
+}
+
+/// The verses a message quotes. With [strict], the quoted words must be most
+/// of the message, or the message must ask where a verse is, so a question
+/// that merely uses a Quranic phrase is not taken for a quotation.
+List<VersePlace> rafiqQuotedVerses(VerseLocator locator, String text, {required bool strict}) {
+  final folded = normalizeArabic(text).split(' ').where((w) => w.isNotEmpty).toList();
+  const quranWords = {'القران', 'قران', 'القرءان', 'المصحف'};
+  final content = folded
+      .where(
+        (w) =>
+            !rafiqVerseCues.contains(w) &&
+            !rafiqVerseFiller.contains(w) &&
+            !rafiqWhereWords.contains(w) &&
+            !rafiqTafsirCues.contains(w) &&
+            !quranWords.contains(w),
+      )
+      .toList();
+  final asksWhere = folded.any(rafiqVerseCues.contains) || folded.any(rafiqWhereWords.contains);
+  final runs = locator.runs(text);
+  if (runs.isNotEmpty) {
+    final covered = runs.fold<int>(0, (n, r) => n + r.to - r.from);
+    final longest = runs.reduce((a, b) => b.to - b.from > a.to - a.from ? b : a);
+    final words = longest.to - longest.from;
+    // A short quotation that is the whole message ("فاذكروني اذكركم") counts
+    // when it points at only a verse or two.
+    final whole = covered >= 2 && covered >= content.length && longest.hits.length <= 3;
+    final quoted = whole || (covered >= 3 && covered * 2 >= content.length);
+    final generic = longest.hits.length > 12;
+    if (!strict || quoted || (asksWhere && words >= 2)) {
+      if (!strict || !generic || asksWhere) {
+        // Runs that follow each other in one surah are one passage.
+        final chain = <VersePlace>[];
+        for (final r in runs) {
+          final place = r.hits.first;
+          if (chain.isEmpty ||
+              (place.surah == chain.last.surah && place.ayah - chain.last.ayah <= 1 && place.ayah >= chain.last.ayah)) {
+            if (chain.isEmpty || place != chain.last) chain.add(place);
+          }
+        }
+        if (chain.length > 1 && runs.length > 1) return chain;
+        // Words before the quotation that were typed with a slip may be the
+        // verse just before it: "يا ايها المتزمل قم الليل".
+        final before = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(runs.first.from).join(' ');
+        final previous = before.isEmpty ? null : locator.closest(before);
+        final head = runs.first.hits.first;
+        if (previous != null && previous.surah == head.surah && previous.ayah == head.ayah - 1) {
+          return [previous, head];
+        }
+        return longest.hits;
+      }
+    }
+  }
+  if (strict && !asksWhere && content.length < 4) return const [];
+  final guess = locator.closest(content.join(' '));
+  return guess == null ? const [] : [guess];
 }

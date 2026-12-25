@@ -6,6 +6,7 @@ import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
 class HifzPlan {
@@ -522,7 +523,7 @@ class PrayerSurahWeekScreen extends ConsumerWidget {
             final l = context.l;
             await store.setFlag('hifz_hourly', !hourly);
             if (hourly) {
-              await ref.read(notificationServiceProvider).cancelRange(3100, 3399);
+              await ref.read(notificationServiceProvider).cancelRange(NoticeIds.hifz, NoticeIds.hifz + 29);
             } else if (next != null) {
               await planHourly(ref, surah, next, l.noticeHourlyTitle(quran.surah(surah).name), [
                 l.actListen,
@@ -546,8 +547,9 @@ Future<void> planHourly(WidgetRef ref, int surah, int ayah, String title, List<S
   final notifications = ref.read(notificationServiceProvider);
   final quran = ref.read(contentProvider).quran;
   final now = DateTime.now();
-  await notifications.cancelRange(3100, 3399);
-  var id = 3100;
+  // Only this verse's own range: the wird and custom reminders sit right after it.
+  await notifications.cancelRange(NoticeIds.hifz, NoticeIds.hifz + 29);
+  var id = NoticeIds.hifz;
   for (var d = 0; d < 2; d++) {
     final date = now.add(Duration(days: d));
     for (var h = 9; h <= 21; h++) {

@@ -1,7 +1,11 @@
 import 'package:rakatain/core/content/quran_data.dart';
+import 'package:rakatain/core/domain/recitation.dart';
 
 /// A place in the mushaf.
 typedef VersePlace = ({int surah, int ayah});
+
+/// Words [from] to [to] of a message that are found, as one phrase, in [hits].
+typedef VerseRun = ({int from, int to, String phrase, List<VersePlace> hits});
 
 /// Finds which verses hold a phrase the reader typed from memory.
 ///
@@ -12,7 +16,8 @@ typedef VersePlace = ({int surah, int ayah});
 /// spaces. A match must still begin and end on a word of the verse, so a few
 /// letters that happen to occur inside longer words do not count.
 class VerseLocator {
-  VerseLocator(QuranData quran) {
+  VerseLocator(this._quran) {
+    final quran = _quran;
     for (final surah in quran.surahs) {
       for (var a = 1; a <= surah.count; a++) {
         final buffer = StringBuffer();
@@ -34,6 +39,7 @@ class VerseLocator {
     }
   }
 
+  final QuranData _quran;
   final _verses = <({int surah, int ayah, String text, Set<int> starts, Set<int> ends})>[];
   final _words = <List<String>>[];
 
@@ -109,7 +115,87 @@ class VerseLocator {
         .replaceAll('ؤ', 'و')
         .replaceAll('ئ', 'ي')
         .replaceAll('ة', 'ه')
-        .replaceAll(_notLetter, '');
+        .replaceAll(_notLetter, '')
+        // The mushaf writes الليل and الذي with one lam and a shadda (ٱلَّيۡل،
+        // ٱلَّذِي); typed, the lam is doubled.
+        .replaceAll('لل', 'ل');
+  }
+
+  /// The stretches of a message that are Quran text, left to right: at each
+  /// word the longest run of at least [minWords] words found in one verse is
+  /// taken, so "يا ايها المتزمل قم الليل الا قليلا في انهي سورة" gives 73:1
+  /// and 73:2 and leaves the question words out.
+  List<VerseRun> runs(String message, {int minWords = 2, int minLetters = 7}) {
+    final words = message
+        .replaceAll(RegExp('[«»"“”؟?!.,،:؛()]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(40)
+        .toList();
+    final out = <VerseRun>[];
+    var i = 0;
+    while (i < words.length) {
+      VerseRun? best;
+      for (var j = words.length; j >= i + minWords; j--) {
+        final phrase = words.sublist(i, j).join(' ');
+        final hits = find(phrase, minLetters: minLetters);
+        if (hits.isNotEmpty) {
+          best = (from: i, to: j, phrase: phrase, hits: hits);
+          break;
+        }
+      }
+      if (best == null) {
+        i++;
+      } else {
+        out.add(best);
+        i = best.to;
+      }
+    }
+    return out;
+  }
+
+  /// The verse a phrase was most likely meant to be, when it was typed or
+  /// heard with a slip ("يا ايها المتزمل"): the candidates the recitation
+  /// index finds, kept only if nearly every word of the phrase is close to a
+  /// word of the verse. Null rather than a guess.
+  VersePlace? closest(String phrase, {double share = 0.75}) {
+    final keys = speechKeys(phrase).where((k) => k.length >= 2).toList();
+    if (keys.length == 2) return _closestPair(keys);
+    if (keys.length < 3) return null;
+    VersePlace? best;
+    var bestShare = 0.0;
+    for (final hit in _quran.identify(phrase, limit: 5)) {
+      final verse = speechKeys(_quran.ayah(hit.position.surah, hit.position.ayah));
+      final next = hit.position.ayah < _quran.surah(hit.position.surah).count
+          ? speechKeys(_quran.ayah(hit.position.surah, hit.position.ayah + 1))
+          : const <String>[];
+      final words = [...verse, ...next];
+      final close = keys.where((k) => words.any((w) => wordsClose(k, w))).length / keys.length;
+      if (close > bestShare) {
+        bestShare = close;
+        best = (surah: hit.position.surah, ayah: hit.position.ayah);
+      }
+    }
+    return bestShare >= share ? best : null;
+  }
+
+  /// Two words typed from memory: the one verse where they stand side by side,
+  /// each close to what was typed. More than one such verse is no answer.
+  VersePlace? _closestPair(List<String> keys) {
+    VersePlace? found;
+    for (final surah in _quran.surahs) {
+      for (var a = 1; a <= surah.count; a++) {
+        final words = speechKeys(_quran.ayah(surah.number, a));
+        for (var k = 0; k + 1 < words.length; k++) {
+          if (wordsClose(keys[0], words[k]) && wordsClose(keys[1], words[k + 1])) {
+            if (found != null) return null;
+            found = (surah: surah.number, ayah: a);
+            break;
+          }
+        }
+      }
+    }
+    return found;
   }
 
   /// Every verse holding [phrase] as whole words, in mushaf order. Empty when

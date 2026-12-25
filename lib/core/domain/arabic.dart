@@ -1,6 +1,11 @@
 const _zeroArabic = 0x0660;
 final _marks = RegExp('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08F0-\u08F2]');
 
+/// Arabic-Indic digits (٢٥٥) as Western ones (255), the rest unchanged.
+String westernDigits(String text) => String.fromCharCodes(
+  text.codeUnits.map((c) => c >= _zeroArabic && c <= _zeroArabic + 9 ? c - _zeroArabic + 0x30 : c),
+);
+
 String toArabicDigits(Object value) {
   final buffer = StringBuffer();
   for (final unit in value.toString().codeUnits) {

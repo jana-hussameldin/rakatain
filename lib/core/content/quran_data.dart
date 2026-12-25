@@ -224,11 +224,16 @@ class QuranData {
       }
     }
     final candidates = counts.entries.where((e) => e.value >= 2).toList()..sort((a, b) => b.value.compareTo(a.value));
+    // A passage that starts at the end of one verse and runs into the next
+    // shares its rarer words with the next one only, so the verse before each
+    // candidate is tried too.
+    final tried = <int>{
+      for (final e in candidates.take(150)) ...[e.key, if (e.key > 0) e.key - 1],
+    };
 
     final heardText = words.join(' ');
     final scored = <(int, double)>[];
-    for (final e in candidates.take(150)) {
-      final i = e.key;
+    for (final i in tried) {
       final own = spoken[i];
       final window = [...own, if (i + 1 < spoken.length) ...spoken[i + 1]];
       // What was heard may start anywhere in the verse: each place where one

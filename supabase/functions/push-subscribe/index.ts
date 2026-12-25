@@ -7,7 +7,11 @@ type Body = {
   subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
   timeZone?: string;
   remove?: string;
+  kinds?: unknown;
 };
+
+// The slots the backup may send, as named in push-nudge/nudges.json.
+const KINDS = new Set(["qiyam", "morning", "dhikr", "surah", "evening", "hadith", "mulk", "sleep"]);
 
 const validZone = (zone: string) => {
   try {
@@ -33,6 +37,10 @@ serve(async (req) => {
   const auth = input?.subscription?.keys?.auth ?? "";
   if (!endpoint.startsWith("https://") || !p256dh || !auth) return json({ error: "subscription" }, 400);
   const zone = input?.timeZone && validZone(input.timeZone) ? input.timeZone : "Africa/Cairo";
+  // Older app versions send no kinds; they get the essentials only.
+  const kinds = Array.isArray(input?.kinds)
+    ? [...new Set(input.kinds.map(String).filter((k) => KINDS.has(k)))]
+    : ["dhikr"];
 
   // Signed-in readers are linked, so a message meant for them alone reaches
   // this browser too; a bad or missing token just leaves it unlinked.
@@ -40,7 +48,7 @@ serve(async (req) => {
   const saved = await db
     .from("push_subscriptions")
     .upsert(
-      { endpoint, p256dh, auth, time_zone: zone, failures: 0, ...(user ? { user_id: user.id } : {}) },
+      { endpoint, p256dh, auth, time_zone: zone, kinds, failures: 0, ...(user ? { user_id: user.id } : {}) },
       { onConflict: "endpoint" },
     );
   if (saved.error) return json({ error: "save" }, 500);

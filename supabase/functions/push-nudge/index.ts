@@ -63,7 +63,8 @@ Deno.serve(async (req) => {
   for (const row of rows ?? []) {
     const clock = localClock(row.time_zone, now);
     const slot = dueSlot(clock.minutes, clock.day);
-    if (!slot) continue;
+    // Only the kinds of reminder this reader turned on.
+    if (!slot || !(row.kinds ?? ["dhikr"]).includes(slot.id)) continue;
     const mark = `${clock.day}:${slot.id}`;
     if (row.last_slot === mark) continue;
 
