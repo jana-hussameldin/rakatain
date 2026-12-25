@@ -26,6 +26,9 @@ extension CitationText on BuildContext {
     return grade == null ? text : context.l.citeGraded(text, grade);
   }
 
+  /// "٧ آيات"، "٢٨٦ آية": a verse count in the form Arabic gives it.
+  String ayahs(int n) => counted(n, one: l.ayahOne, two: l.ayahTwo, few: l.ayahFew, many: l.ayahMany);
+
   String ayahLabel(int surah, int from, [int? to]) {
     final context = this;
     final name = surahName(surah);

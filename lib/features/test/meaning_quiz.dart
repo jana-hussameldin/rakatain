@@ -43,7 +43,7 @@ class _MeaningPickScreenState extends ConsumerState<MeaningPickScreen> {
               children: [
                 SizedBox(width: 20.u, child: Muted(toArabicDigits(s.number), size: 9)),
                 Expanded(child: Heading(s.name, size: 10.5)),
-                Muted(context.l.ayatCount(toArabicDigits(s.count)), size: 9),
+                Muted(context.ayahs(s.count), size: 9),
               ],
             ),
           ),

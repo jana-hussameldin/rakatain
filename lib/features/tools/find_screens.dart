@@ -82,7 +82,7 @@ class _AppSearchScreenState extends ConsumerState<AppSearchScreen> {
             child: Row(
               children: [
                 Expanded(child: Heading(context.l.surahNamed(s.name), size: 10.5)),
-                Muted(context.l.ayatCount(toArabicDigits(s.count)), size: 9),
+                Muted(context.ayahs(s.count), size: 9),
               ],
             ),
           ),
@@ -262,7 +262,7 @@ class _SimilarScreenState extends ConsumerState<SimilarScreen> {
               padding: EdgeInsets.only(bottom: 4.u),
               child: OptionTile(
                 quran.surah(n).name,
-                sub: context.l.ayahCount(quran.surah(n).count),
+                sub: context.ayahs(quran.surah(n).count),
                 trailing: const SizedBox.shrink(),
                 onTap: () => Navigator.pop(context, n),
               ),

@@ -11,6 +11,9 @@ final routerProvider = Provider.family<GoRouter, String>((ref, start) {
   final pending = ref.read(pendingLocationProvider);
   return GoRouter(
     initialLocation: pending ?? start,
+    // An unknown or stale link (old notification, typed URL) lands on home
+    // instead of the framework's debug error page.
+    onException: (context, state, router) => router.go('/home'),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),

@@ -35,6 +35,11 @@ void main() {
     expect(locator.closest('ايه فضل صلاة الضحى وامتى وقتها'), isNull);
   });
 
+  test('the Quran search finds a verse typed with a doubled lam', () {
+    expect(quran.search('قم الليل').map((h) => (h.position.surah, h.position.ayah)), contains((73, 2)));
+    expect(quran.search('الذين امنوا').length, greaterThan(10));
+  });
+
   test('a question with no verse in it finds nothing long', () {
     final runs = locator.runs('ايه فضل صلاة الضحى وامتى وقتها');
     expect(runs.every((r) => r.to - r.from <= 2), isTrue, reason: '$runs');

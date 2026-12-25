@@ -97,7 +97,7 @@ Future<int?> pickSurah(BuildContext context, QuranData quran, {int? initial}) =>
           padding: EdgeInsets.only(bottom: 4.u),
           child: OptionTile(
             quran.surah(n).name,
-            sub: sheet.l.ayahCount(quran.surah(n).count),
+            sub: sheet.ayahs(quran.surah(n).count),
             selected: n == initial,
             onTap: () => Navigator.pop(sheet, n),
           ),

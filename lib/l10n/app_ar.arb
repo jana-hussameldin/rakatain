@@ -4728,5 +4728,9 @@
   "modeHadithPrefix": "حديث عن",
   "modeStoryPrefix": "قصة",
   "modeOpenPrefix": "افتح",
-  "modeGuidePrefix": "فين ألاقي"
+  "modeGuidePrefix": "فين ألاقي",
+  "kidTaleFinished": "خلّصت الحكاية",
+  "kidReadTale": "اقرأ",
+  "kidNoStarsYet": "لسه مفيش نجوم. خلّص مهمة النهاردة وخد أول نجمة!",
+  "rafiqReportAnswer": "الإجابة فيها خطأ؟ بلّغ"
 }

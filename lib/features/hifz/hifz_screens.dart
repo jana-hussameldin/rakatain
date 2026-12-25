@@ -92,7 +92,7 @@ class HifzSummaryScreen extends ConsumerWidget {
               child: Reveal(
                 child: OptionTile(
                   quran.surah(n).name,
-                  sub: context.l.ayahCount(quran.surah(n).count),
+                  sub: context.ayahs(quran.surah(n).count),
                   trailing: const SizedBox.shrink(),
                   onTap: () => Navigator.pop(context, n),
                 ),
@@ -428,7 +428,7 @@ class _PrayerSurahsScreenState extends ConsumerState<PrayerSurahsScreen> {
         for (final n in _prayerSurahs)
           OptionTile(
             quran.surah(n).name,
-            sub: context.l.ayahCount(quran.surah(n).count),
+            sub: context.ayahs(quran.surah(n).count),
             selected: _surah == n,
             onTap: () => setState(() => _surah = n),
           ),

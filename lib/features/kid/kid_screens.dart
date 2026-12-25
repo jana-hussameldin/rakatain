@@ -173,6 +173,7 @@ class AvatarScreen extends ConsumerStatefulWidget {
 class _AvatarScreenState extends ConsumerState<AvatarScreen> {
   String _kind = 'boy';
   int _skin = 0, _hair = 0, _outfit = 0;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -248,14 +249,24 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
               KidButton(
                 context.l.thatsMe,
                 onTap: () async {
-                  await ref.read(storeProvider).updateChild(widget.childId, avatar: _id);
+                  if (_saving) return;
+                  _saving = true;
+                  final store = ref.read(storeProvider);
+                  await store.updateChild(widget.childId, avatar: _id);
                   if (!context.mounted) return;
-                  context.pushReplacement(switch (widget.after) {
+                  final next = switch (widget.after) {
                     'intake' => '/intake',
                     'permissions' => '/permissions',
                     'parents' => '/parents',
-                    _ => '/who',
-                  });
+                    _ => null,
+                  };
+                  if (next != null) {
+                    context.pushReplacement(next);
+                    return;
+                  }
+                  // A freshly made child goes straight into their own space.
+                  await store.setSetting('active_profile', widget.childId);
+                  if (context.mounted) context.go('/kid');
                 },
               ),
             ],
@@ -420,26 +431,45 @@ class _KidShellState extends ConsumerState<KidShell> {
     return Scaffold(
       backgroundColor: girl ? AppColors.kidGirlBackground : AppColors.kidBackground,
       body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: Motion.medium,
-          switchInCurve: Motion.swapIn,
-          switchOutCurve: Motion.swapOut,
-          child: KeyedSubtree(
-            key: ValueKey(_tab),
-            child: switch (_tab) {
-              0 => _MissionTab(
-                profile: profile,
-                onQuran: (verse) => setState(() {
-                  _tab = 1;
-                  _focus = verse;
-                }),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: Motion.medium,
+                switchInCurve: Motion.swapIn,
+                switchOutCurve: Motion.swapOut,
+                child: KeyedSubtree(
+                  key: ValueKey(_tab),
+                  child: switch (_tab) {
+                    0 => _MissionTab(
+                      profile: profile,
+                      onQuran: (verse) => setState(() {
+                        _tab = 1;
+                        _focus = verse;
+                      }),
+                    ),
+                    1 => _QuranTab(key: ValueKey(_focus), profile: profile, focus: _focus),
+                    2 => _TalesTab(profile: profile),
+                    3 => KidPlayTab(profile: profile),
+                    _ => _StarsTab(profile: profile),
+                  },
+                ),
               ),
-              1 => _QuranTab(key: ValueKey(_focus), profile: profile, focus: _focus),
-              2 => _TalesTab(profile: profile),
-              3 => KidPlayTab(profile: profile),
-              _ => _StarsTab(profile: profile),
-            },
-          ),
+            ),
+            // Always-visible way out for the parent, behind the parents' gate.
+            PositionedDirectional(
+              top: 6.u,
+              end: 6.u,
+              child: Pressable(
+                onTap: () => context.push('/parents/gate'),
+                child: Container(
+                  padding: EdgeInsets.all(7.u),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.85), shape: BoxShape.circle),
+                  child: Icon(Ic.lock, size: 14.u, color: AppColors.kidPlum),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: Container(
@@ -1060,42 +1090,24 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
     const cats = ['animals', 'prophets', 'women', 'heroes'];
     final stories = ref.watch(contentProvider).stories.where((s) => s['cat'] == cats[_cat]).toList();
     if (_cat == 3) return _heroes(context);
-    final values = (ref.watch(contentProvider).kid['values'] as List).cast<String>();
+    final tales = ref.watch(kidTalesRawProvider).valueOrNull ?? const <String, Json>{};
+    final narrated = ref.watch(kidNarratedProvider).valueOrNull ?? const <String>{};
+    bool heard(Json story) => narrated.contains(tales[story['key']]?['audio'] ?? story['key']);
     if (_open != null) {
-      final refs = (_open!['refs'] as List).cast<List<dynamic>>();
-      final first = refs.first;
       return _KidList(
         children: [
           _KidTitle(_open!['title'] as String),
           KidTaleExtras(taleKey: _open!['key'] as String, profileId: widget.profile.id),
+          // The tale's own verses and lesson are inside the extras above; one
+          // button ends it and gives the star.
           KidButton(
-            context.l.kidPlayTale,
-            icon: Ic.play,
-            tone: KidTone.sky,
-            onTap: () =>
-                ref.read(quranAudioProvider).playRange(context, first[0] as int, first[1] as int, first[2] as int),
-          ),
-          _KidCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _KidText(context.l.kidTookWhat, bold: true, center: true),
-                for (final v in values)
-                  Padding(
-                    padding: EdgeInsets.only(top: 5.u),
-                    child: KidButton(
-                      v,
-                      tone: KidTone.leaf,
-                      onTap: () async {
-                        final store = ref.read(storeProvider);
-                        await store.addKidStars(widget.profile.id, 'tale', _open!['key'] as String);
-                        await store.setSetting('kid_value_${widget.profile.id}', v);
-                        if (mounted) setState(() => _open = null);
-                      },
-                    ),
-                  ),
-              ],
-            ),
+            context.l.kidTaleFinished,
+            icon: Ic.star,
+            tone: KidTone.leaf,
+            onTap: () async {
+              await ref.read(storeProvider).addKidStars(widget.profile.id, 'tale', _open!['key'] as String);
+              if (mounted) setState(() => _open = null);
+            },
           ),
           _KidText(context.l.kidScreenOff, size: 9, center: true),
           KidButton(context.l.back, tone: KidTone.sky, onTap: () => setState(() => _open = null)),
@@ -1123,7 +1135,10 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
                     color: const [AppColors.kidSky, AppColors.kidLeaf, AppColors.kidSun, AppColors.kidPink][i % 4],
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Ic.moonStar, size: 18.u, color: AppColors.kidPlum),
+                  child: switch (tales[s['key']]?['art']) {
+                    final String art => KidArt(art, size: 34),
+                    _ => Icon(Ic.moonStar, size: 18.u, color: AppColors.kidPlum),
+                  },
                 ),
                 SizedBox(width: 8.u),
                 Expanded(child: _KidText(s['title'] as String, size: 13, bold: true)),
@@ -1132,10 +1147,11 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
                   decoration: BoxDecoration(color: AppColors.kidBackground, borderRadius: BorderRadius.circular(12.u)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    // "Listen" only where a recorded narration exists.
                     children: [
-                      Icon(Ic.play, size: 11.u, color: AppColors.kidPlum),
+                      Icon(heard(s) ? Ic.play : Ic.bookOpen, size: 11.u, color: AppColors.kidPlum),
                       SizedBox(width: 2.u),
-                      _KidText(context.l.listen, size: 9.5, bold: true),
+                      _KidText(heard(s) ? context.l.listen : context.l.kidReadTale, size: 9.5, bold: true),
                     ],
                   ),
                 ),
@@ -1235,9 +1251,14 @@ class _StarsTab extends ConsumerWidget {
           child: Column(
             children: [
               Icon(Ic.star, size: 34.u, color: AppColors.kidSun),
-              _KidText(toArabicDigits(stars), size: 28, bold: true),
-              _KidText(context.l.kidSkyGlows, size: 11),
-              _KidText(context.l.kidEarned, size: 9),
+              // Zero is shown as words: the Arabic digit ٠ reads as a dot to a child.
+              if (stars == 0)
+                _KidText(context.l.kidNoStarsYet, size: 12, bold: true, center: true)
+              else ...[
+                _KidText(toArabicDigits(stars), size: 28, bold: true),
+                _KidText(context.l.kidSkyGlows, size: 11),
+                _KidText(context.l.kidEarned, size: 9),
+              ],
             ],
           ),
         ),

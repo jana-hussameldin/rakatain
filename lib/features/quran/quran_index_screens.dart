@@ -161,7 +161,7 @@ class _SurahRow extends StatelessWidget {
         _NumberBadge(surah.number),
         SizedBox(width: 8.u),
         Expanded(child: Heading(surah.name)),
-        Muted(context.l.ayahCount(surah.count)),
+        Muted(context.ayahs(surah.count)),
         SizedBox(width: 6.u),
         Pressable(
           onTap: () => context.push('/surah-story/${surah.number}'),

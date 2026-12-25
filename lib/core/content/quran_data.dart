@@ -267,12 +267,17 @@ class QuranData {
     ];
   }
 
+  /// Verse text with the doubled lam folded, for typed search: the mushaf
+  /// writes الليل and الذي with one lam and a shadda (ٱلَّيۡل).
+  List<String>? _searchable;
+
   List<QuranSearchHit> search(String query, {int limit = 60}) {
-    final q = skeleton(query);
+    final q = skeleton(query).replaceAll('لل', 'ل');
     if (q.length < 2) return const [];
+    final text = _searchable ??= [for (final f in _folded) f.replaceAll('لل', 'ل')];
     final hits = <QuranSearchHit>[];
-    for (var i = 0; i < _folded.length && hits.length < limit; i++) {
-      if (_folded[i].contains(q)) {
+    for (var i = 0; i < text.length && hits.length < limit; i++) {
+      if (text[i].contains(q)) {
         final p = fromAbsolute(i + 1);
         hits.add(QuranSearchHit(p, ayah(p.surah, p.ayah)));
       }

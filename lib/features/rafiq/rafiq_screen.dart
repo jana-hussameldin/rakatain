@@ -2238,7 +2238,18 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       for (final m in _messages)
                         Padding(
                           padding: EdgeInsets.only(bottom: m.mine ? 10.u : 16.u),
-                          child: Reveal(child: _MessageView(m)),
+                          child: Reveal(
+                            child: _MessageView(
+                              m,
+                              onReport: m.mine
+                                  ? null
+                                  : () => reportProblem(
+                                      context,
+                                      ref,
+                                      'rafiq: ${m.ask ?? ''} => ${m.text.length > 300 ? m.text.substring(0, 300) : m.text}',
+                                    ),
+                            ),
+                          ),
                         ),
                       if (_thinking)
                         Row(
@@ -2548,8 +2559,11 @@ class _ModeGrid extends StatelessWidget {
 }
 
 class _MessageView extends StatelessWidget {
-  const _MessageView(this.message);
+  const _MessageView(this.message, {this.onReport});
   final _Message message;
+
+  /// Flags a reply as wrong or harmful; every answer can be reported.
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -2571,6 +2585,17 @@ class _MessageView extends StatelessWidget {
               children: [
                 for (final a in message.actions) Pill(a.label, selected: true, size: 10, onTap: () => a.run()),
               ],
+            ),
+          ),
+        if (!message.mine && onReport != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Pressable(
+              onTap: onReport!,
+              child: Padding(
+                padding: EdgeInsets.only(top: 4.u),
+                child: Muted(context.l.rafiqReportAnswer, size: 8.4),
+              ),
             ),
           ),
       ],
