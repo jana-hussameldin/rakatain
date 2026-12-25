@@ -250,11 +250,6 @@ abstract interface class SpeechService {
   SpeechMiss get lastMiss;
 }
 
-abstract interface class VoiceService {
-  Future<void> speak(String text, {bool slow = false});
-  Future<void> stop();
-}
-
 abstract interface class RecorderService {
   Future<bool> start(String name);
   Future<String?> stop();

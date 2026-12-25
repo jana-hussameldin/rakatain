@@ -69,7 +69,12 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
 
   void _save(int page) {
     if (widget.visit) return;
-    final start = ref.read(contentProvider).quran.pageStart(page);
+    final quran = ref.read(contentProvider).quran;
+    // Opened at a surah that starts mid-page, the place kept is that surah.
+    final asked = widget.surah == null
+        ? null
+        : quran.ayahsOnPage(page).where((a) => a.surah == widget.surah).firstOrNull;
+    final start = asked ?? quran.pageStart(page);
     _store.saveReadPosition(start.surah, start.ayah, page);
   }
 
@@ -202,6 +207,14 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
     final first = quran.pageStart(_page);
+    // A page can hold the end of one surah and the start of the one that was
+    // asked for (Ya-Sin begins after the last verses of Fatir): the title and
+    // the play button follow the asked-for surah while its page is shown.
+    final onPage = quran.ayahsOnPage(_page);
+    final asked = widget.surah == null
+        ? null
+        : onPage.where((a) => a.surah == widget.surah && a.ayah >= (widget.ayah ?? 1)).firstOrNull;
+    final focus = asked ?? onPage.first;
     // Turn the page with the recitation so the highlighted verse stays in view.
     ref.listen(playingAyahProvider, (_, next) {
       final now = next.value;
@@ -218,20 +231,21 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 3.u),
                   child: TopBar(
-                    title: context.l.surahNamed(quran.surah(first.surah).name),
+                    title: context.l.surahNamed(quran.surah(focus.surah).name),
                     trailing: BarIcon(
                       Ic.headphones,
                       label: context.l.playerTitle,
                       onTap: () async {
-                        final ayahs = quran.ayahsOnPage(_page);
-                        await ref
-                            .read(quranAudioProvider)
-                            .playRange(
-                              context,
-                              ayahs.first.surah,
-                              ayahs.first.ayah,
-                              quran.surah(ayahs.first.surah).count,
-                            );
+                        // Every surah that starts further down the page follows on,
+                        // so the end of Fatir runs straight into Ya-Sin.
+                        final later = {
+                          for (final a in onPage)
+                            if (a.surah > focus.surah) a.surah,
+                        };
+                        await ref.read(quranAudioProvider).playPassages(context, [
+                          (focus.surah, focus.ayah, quran.surah(focus.surah).count),
+                          for (final s in later) (s, 1, quran.surah(s).count),
+                        ]);
                       },
                     ),
                   ),

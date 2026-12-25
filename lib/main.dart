@@ -48,7 +48,6 @@ Future<void> main() async {
       locationServiceProvider.overrideWithValue(platform.location),
       audioServiceProvider.overrideWithValue(DeviceAudioService(localCopy: platform.audioCopy)),
       speechServiceProvider.overrideWithValue(DeviceSpeechService()),
-      voiceServiceProvider.overrideWithValue(platform.voice ?? DeviceVoiceService()),
       recorderServiceProvider.overrideWithValue(platform.recorder),
       externalServiceProvider.overrideWithValue(platform.external),
       offlineStoreProvider.overrideWithValue(platform.offline),

@@ -271,17 +271,116 @@ class QuranData {
   /// writes الليل and الذي with one lam and a shadda (ٱلَّيۡل).
   List<String>? _searchable;
 
+  List<List<String>>? _surahKeys;
+
+  /// Each surah's name as words, without the article: "آل عمران" is
+  /// ["ال", "عمران"] folded to ["عمران"] only where the article is a prefix.
+  List<List<String>> get _keys => _surahKeys ??= [
+    for (final s in surahs) [for (final w in normalizeArabic(s.name).split(' ')) _bare(w)],
+  ];
+
+  static String _bare(String word) => word.length > 3 && word.startsWith('ال') ? word.substring(2) : word;
+
+  /// The surah a sentence names, by its name or a common other name
+  /// ("ياسين", "تبارك"), wherever it stands in the sentence. The longest name
+  /// wins, so "آل عمران" is not read as a word of something else. A name of a
+  /// single letter (ق، ص، ن) only counts right after the word for surah.
+  int? surahInText(String text, {Map<String, int> aliases = const {}, String surahWord = 'سوره'}) {
+    final words = [
+      for (final w in normalizeArabic(text).split(' '))
+        if (w.isNotEmpty) _bare(w),
+    ];
+    int? best;
+    var bestLength = 0;
+    void tryName(List<String> name, int number) {
+      final length = name.join(' ').length;
+      if (length <= bestLength) return;
+      for (var i = 0; i + name.length <= words.length; i++) {
+        var same = true;
+        for (var j = 0; j < name.length && same; j++) {
+          same = words[i + j] == name[j];
+        }
+        if (!same) continue;
+        if (length == 1 && (i == 0 || words[i - 1] != surahWord)) continue;
+        best = number;
+        bestLength = length;
+        return;
+      }
+    }
+
+    for (final (i, name) in _keys.indexed) {
+      tryName(name, i + 1);
+    }
+    for (final MapEntry(:key, :value) in aliases.entries) {
+      tryName([for (final w in normalizeArabic(key).split(' ')) _bare(w)], value);
+    }
+    return best;
+  }
+
+  /// Whether the text is exactly a surah's name or one of its other names.
+  bool isSurahName(String text, {Map<String, int> aliases = const {}}) {
+    final typed = [
+      for (final w in normalizeArabic(text).split(' '))
+        if (w.isNotEmpty) _bare(w),
+    ].join(' ');
+    if (typed.isEmpty) return false;
+    if (_keys.any((k) => k.join(' ') == typed)) return true;
+    return aliases.keys.any((a) => [for (final w in normalizeArabic(a).split(' ')) _bare(w)].join(' ') == typed);
+  }
+
+  /// Surahs whose name or number starts with what was typed, for the surah
+  /// list's search box: "يس" finds Ya-Sin before any verse that has the letters.
+  List<SurahInfo> surahsNamed(String query, {Map<String, int> aliases = const {}}) {
+    final q = normalizeArabic(westernDigits(query)).replaceFirst(RegExp('^سوره '), '');
+    if (q.isEmpty) return const [];
+    final number = int.tryParse(q);
+    if (number != null) return number >= 1 && number <= 114 ? [surah(number)] : const [];
+    final typed = [for (final w in q.split(' ')) _bare(w)].join(' ');
+    final found = <int>{};
+    for (final (i, name) in _keys.indexed) {
+      final full = name.join(' ');
+      final partial = typed.length >= 3 && name.length > 1 && name.any((w) => w.startsWith(typed));
+      if (full == typed || (typed.length >= 2 && full.startsWith(typed)) || partial) found.add(i + 1);
+    }
+    for (final MapEntry(:key, :value) in aliases.entries) {
+      final alias = [for (final w in normalizeArabic(key).split(' ')) _bare(w)].join(' ');
+      if (alias == typed || (typed.length >= 3 && alias.startsWith(typed))) found.add(value);
+    }
+    final exact = [
+      for (final n in found)
+        if (_keys[n - 1].join(' ') == typed) n,
+    ];
+    return [
+      for (final n in [...exact, ...found.where((n) => !exact.contains(n))]) surah(n),
+    ];
+  }
+
+  /// A match right after a one-letter prefix (و، ف، ب) still starts the word.
+  static bool _prefixed(String text, String q) => RegExp('(^| )[وفب]${RegExp.escape(q)}').hasMatch(text);
+
   List<QuranSearchHit> search(String query, {int limit = 60}) {
     final q = skeleton(query).replaceAll('لل', 'ل');
     if (q.length < 2) return const [];
     final text = _searchable ??= [for (final f in _folded) f.replaceAll('لل', 'ل')];
-    final hits = <QuranSearchHit>[];
-    for (var i = 0; i < text.length && hits.length < limit; i++) {
-      if (text[i].contains(q)) {
-        final p = fromAbsolute(i + 1);
-        hits.add(QuranSearchHit(p, ayah(p.surah, p.ayah)));
+    // Matches at the start of a word come first, so "يس" is not buried
+    // under every verse that has "ليس" in it.
+    final whole = <int>[];
+    final starts = <int>[];
+    final inside = <int>[];
+    for (var i = 0; i < text.length && whole.length < limit; i++) {
+      final at = text[i].indexOf(q);
+      if (at < 0) continue;
+      if (' ${text[i]} '.contains(' $q ')) {
+        whole.add(i);
+      } else if (text[i].contains(' $q') || at == 0 || _prefixed(text[i], q)) {
+        starts.add(i);
+      } else {
+        inside.add(i);
       }
     }
-    return hits;
+    return [
+      for (final i in [...whole, ...starts, ...inside].take(limit))
+        QuranSearchHit(fromAbsolute(i + 1), ayah(fromAbsolute(i + 1).surah, fromAbsolute(i + 1).ayah)),
+    ];
   }
 }

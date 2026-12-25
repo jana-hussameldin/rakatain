@@ -523,8 +523,7 @@ class _TodayLine extends ConsumerWidget {
               final h = ref.read(contentProvider).hadith[line['h']]!;
               shareStory(context, text: h.text, reference: h.sources.first, quran: false);
             },
-            onListen: () => ref.read(voiceServiceProvider).speak(ref.read(contentProvider).hadith[line['h']]!.text),
-            onStop: () => ref.read(voiceServiceProvider).stop(),
+            onStop: () async {},
             child: HadithCard(line['h']! as String, size: 11.5, boxed: false),
           )
         else
@@ -562,22 +561,22 @@ class _TodayLine extends ConsumerWidget {
   }
 }
 
-/// Today's line as a card that reads itself aloud on a tap: the verse in the
-/// reader's chosen reciter, a hadith in the device voice.
+/// Today's line as a card. A verse is heard in the reader's chosen reciter;
+/// a hadith has no listen button, since no machine voice is ever used.
 class _ListenCard extends ConsumerStatefulWidget {
   const _ListenCard({
     required this.tag,
-    required this.onListen,
     required this.onStop,
     required this.onShare,
     required this.onOpen,
     required this.child,
+    this.onListen,
     this.whileListening,
   });
 
   /// Matches the audio queue's tag for verses, so the card knows it is playing.
   final String tag;
-  final Future<void> Function() onListen;
+  final Future<void> Function()? onListen;
   final Future<void> Function() onStop;
   final VoidCallback onShare;
 
@@ -604,7 +603,7 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
     }
     setState(() => _speaking = true);
     try {
-      await widget.onListen();
+      await widget.onListen?.call();
     } on Object {
       if (mounted) showNote(context, context.l.networkError);
     }
@@ -635,27 +634,29 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (loading)
-                    SizedBox(
-                      width: 12.u,
-                      height: 12.u,
-                      child: CircularProgressIndicator(strokeWidth: 1.6, color: context.tone.pineText),
-                    )
-                  else
+                  if (widget.onListen != null) ...[
+                    if (loading)
+                      SizedBox(
+                        width: 12.u,
+                        height: 12.u,
+                        child: CircularProgressIndicator(strokeWidth: 1.6, color: context.tone.pineText),
+                      )
+                    else
+                      Pressable(
+                        onTap: () => _toggle(playing),
+                        semanticLabel: playing ? context.l.homeListenStop : context.l.homeListen,
+                        child: Icon(playing ? Ic.pause : Ic.volume2, size: 13.u, color: context.tone.pineText),
+                      ),
+                    SizedBox(width: 4.u),
                     Pressable(
                       onTap: () => _toggle(playing),
-                      semanticLabel: playing ? context.l.homeListenStop : context.l.homeListen,
-                      child: Icon(playing ? Ic.pause : Ic.volume2, size: 13.u, color: context.tone.pineText),
+                      child: Text(
+                        playing ? context.l.homeListenStop : context.l.homeListen,
+                        style: TextStyle(fontSize: 10.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                      ),
                     ),
-                  SizedBox(width: 4.u),
-                  Pressable(
-                    onTap: () => _toggle(playing),
-                    child: Text(
-                      playing ? context.l.homeListenStop : context.l.homeListen,
-                      style: TextStyle(fontSize: 10.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
-                    ),
-                  ),
-                  SizedBox(width: 12.u),
+                    SizedBox(width: 12.u),
+                  ],
                   Pressable(
                     onTap: widget.onOpen,
                     child: Row(

@@ -4732,5 +4732,20 @@
   "kidTaleFinished": "خلّصت الحكاية",
   "kidReadTale": "اقرأ",
   "kidNoStarsYet": "لسه مفيش نجوم. خلّص مهمة النهاردة وخد أول نجمة!",
-  "rafiqReportAnswer": "الإجابة فيها خطأ؟ بلّغ"
+  "rafiqReportAnswer": "الإجابة فيها خطأ؟ بلّغ",
+  "rafiqPlayingSurah": "أشغّل لك سورة {name} من أولها بصوت {reciter}",
+  "@rafiqPlayingSurah": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "reciter": {
+        "type": "Object"
+      }
+    }
+  },
+  "modeListen": "اسمع سورة",
+  "modeListenSub": "اكتب اسم السورة وأشغّلها لك من أولها بصوت القارئ",
+  "modeListenHint": "مثلًا: يس أو الكهف أو تبارك",
+  "rafiqSurahNotFound": "مالقيتش سورة بالاسم ده. اكتب اسمها زي ما هو في المصحف، أو رقمها."
 }

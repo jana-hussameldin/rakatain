@@ -14,7 +14,6 @@ class PlatformSetup {
     required this.isWeb,
     this.install = const NoInstallService(),
     this.push = const NoPushService(),
-    this.voice,
     this.audioCopy,
     this.clearLaunchQuery = _keep,
   });
@@ -29,9 +28,6 @@ class PlatformSetup {
   final bool isWeb;
   final InstallService install;
   final PushService push;
-
-  /// Reads text aloud; null where the shared device voice is used.
-  final VoiceService? voice;
 
   /// The web build's way to hold the next verses in memory, so the player
   /// moves from one to the next without waiting on the network.

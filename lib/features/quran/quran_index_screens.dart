@@ -52,7 +52,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
             prefixIcon: Icon(Ic.search, size: 13.u),
           ),
         ),
-        if (_query.trim().length >= 2)
+        if (_query.trim().isNotEmpty)
           ..._results(quran)
         else ...[
           Segmented(
@@ -117,10 +117,21 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
   }
 
   List<Widget> _results(QuranData quran) {
+    // A surah's name or number is what is meant first in the surah list;
+    // verses that contain the letters come after it.
+    final aliases = {
+      for (final MapEntry(:key, :value)
+          in ((ref.read(contentProvider).rafiqLexicon['surahAliases'] as Map?) ?? const {}).entries)
+        key as String: value as int,
+    };
+    final surahs = quran.surahsNamed(_query, aliases: aliases);
     final hits = quran.search(_query);
-    if (hits.isEmpty) return [EmptyNote(context.l.searchEmpty, icon: Ic.search)];
+    if (hits.isEmpty && surahs.isEmpty) {
+      return _query.trim().length < 2 ? const [] : [EmptyNote(context.l.searchEmpty, icon: Ic.search)];
+    }
     return [
-      Muted(context.l.searchCount(hits.length)),
+      for (final s in surahs) _SurahRow(s),
+      if (hits.isNotEmpty) Muted(context.l.searchCount(hits.length)),
       for (final h in hits)
         AppCard(
           onTap: () => context.push('/mushaf?surah=${h.position.surah}&ayah=${h.position.ayah}&visit=1'),
@@ -480,7 +491,6 @@ class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
   @override
   Widget build(BuildContext context) {
     final letter = _letters[_lesson];
-    final voice = ref.read(voiceServiceProvider);
     final (s, a) = _examples[_lesson];
     return AppScreen(
       title: context.l.learnReadTitle,
@@ -513,7 +523,6 @@ class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
           children: [
             for (final mark in _marks)
               AppCard(
-                onTap: () => voice.speak('$letter$mark', slow: true),
                 child: Center(
                   child: Text(
                     '$letter$mark',

@@ -184,16 +184,15 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
   late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
     ..repeat(reverse: true);
   String? _line;
-  late final VoiceService _voice;
 
   @override
   void initState() {
     super.initState();
-    _voice = ref.read(voiceServiceProvider);
-    _speak();
+    _pickLine();
   }
 
-  Future<void> _speak() async {
+  /// The wake line is shown, never spoken: the app uses no machine voice.
+  Future<void> _pickLine() async {
     final profile = await ref.read(storeProvider).activeProfile();
     if (!mounted) return;
     final used = int.tryParse(await ref.read(storeProvider).setting('wake_seed') ?? '') ?? 0;
@@ -201,13 +200,11 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
     await ref.read(storeProvider).setSetting('wake_seed', '${used + 1}');
     if (!mounted) return;
     setState(() => _line = line);
-    await ref.read(voiceServiceProvider).speak(line);
   }
 
   @override
   void dispose() {
     _pulse.dispose();
-    unawaited(_voice.stop());
     super.dispose();
   }
 

@@ -10,6 +10,7 @@ import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/core/content/share_texts.dart';
 import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/content/reciters.dart';
 import 'package:rakatain/core/content/verse_locator.dart';
 import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/data/app_store.dart';
@@ -36,13 +37,14 @@ import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 import 'package:rakatain/features/worship/content_search.dart';
 
 /// The kinds of question offered as buttons when Rafiq opens.
-enum _Mode { verse, tafsir, topic, hadith, dua, story, open, guide, fiqh, free }
+enum _Mode { verse, tafsir, listen, topic, hadith, dua, story, open, guide, fiqh, free }
 
 ({IconData icon, String title, String sub, String hint}) _modeInfo(BuildContext context, _Mode mode) {
   final l = context.l;
   return switch (mode) {
     _Mode.verse => (icon: Ic.search, title: l.modeVerse, sub: l.modeVerseSub, hint: l.modeVerseHint),
     _Mode.tafsir => (icon: Ic.bookOpen, title: l.modeTafsir, sub: l.modeTafsirSub, hint: l.modeTafsirHint),
+    _Mode.listen => (icon: Ic.headphones, title: l.modeListen, sub: l.modeListenSub, hint: l.modeListenHint),
     _Mode.topic => (icon: Ic.bookMarked, title: l.modeTopic, sub: l.modeTopicSub, hint: l.modeTopicHint),
     _Mode.hadith => (icon: Ic.bookText, title: l.modeHadith, sub: l.modeHadithSub, hint: l.modeHadithHint),
     _Mode.dua => (icon: Ic.handHeart, title: l.modeDua, sub: l.modeDuaSub, hint: l.modeDuaHint),
@@ -404,6 +406,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         if (!_showFoundVerses(text, strict: false)) _add(_Message.reply(l.rafiqVerseNone));
       case _Mode.tafsir:
         if (!await _showTafsir(text, strict: false)) _add(_Message.reply(l.rafiqTafsirNone));
+      case _Mode.listen:
+        if (!await _playSurahNamed(text)) _add(_Message.reply(l.rafiqSurahNotFound));
       case _Mode.topic:
         await _resolve('${l.ayahStartTopic}$text');
       case _Mode.hadith:
@@ -438,6 +442,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       _add(_Message.reply(context.l.rafiqMissedPoint));
       return;
     }
+
+    // "شغلي سورة يس" plays the surah and "افتح يس" opens it, before any
+    // search reads "يس" as letters to look for in verses.
+    if (await _surahCommand(text)) return;
+    if (!mounted) return;
 
     // Open requests are asked back with a few choices instead of guessed:
     // a verse to share with no subject, a dua for nothing named yet, a fiqh
@@ -769,6 +778,49 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   }
 
   void _visit(String route) => openRoute(context, route);
+
+  /// The listen button: whatever is typed is a surah's name or number.
+  Future<bool> _playSurahNamed(String text) async {
+    final content = ref.read(contentProvider);
+    final aliases = {
+      for (final MapEntry(:key, :value) in ((content.rafiqLexicon['surahAliases'] as Map?) ?? const {}).entries)
+        key as String: value as int,
+    };
+    final found = content.quran.surahsNamed(text, aliases: aliases);
+    if (found.isEmpty) return false;
+    await _playSurah(found.first.number);
+    return true;
+  }
+
+  Future<bool> _surahCommand(String text) async {
+    final content = ref.read(contentProvider);
+    final command = rafiqSurahCommand(content.quran, content.rafiqLexicon, text);
+    if (command == null) return false;
+    if (command.act == SurahAct.play) {
+      await _playSurah(command.surah);
+      return true;
+    }
+    final info = content.quran.surah(command.surah);
+    _open(context.l.surahNamed(info.name), '/mushaf?surah=${info.number}');
+    return true;
+  }
+
+  Future<void> _playSurah(int number) async {
+    final info = ref.read(contentProvider).quran.surah(number);
+    final mushaf = '/mushaf?surah=${info.number}';
+    final reciter = reciterById(await ref.read(storeProvider).setting('reciter'));
+    if (!mounted) return;
+    _add(
+      _Message.reply(
+        context.l.rafiqPlayingSurah(info.name, reciterName(context, reciter.id)),
+        actions: [
+          _Action(context.l.playerTitle, () => _visit('/player')),
+          _Action(context.l.surahNamed(info.name), () => _visit(mushaf)),
+        ],
+      ),
+    );
+    await ref.read(quranAudioProvider).playRange(context, info.number, 1, info.count);
+  }
 
   bool _asksToGo(String text) {
     final verbs = ref.read(contentProvider).rafiqLexicon['go'];
@@ -1796,8 +1848,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// "في أي سورة ورد قوله لكي لا تأسوا على ما فاتكم", or just the words. With a
   /// question word one word is enough; bare text must be a few words long so
   /// ordinary sentences are not mistaken for verses.
-  List<VersePlace> _quotedVerses(String text, {required bool strict}) =>
-      rafiqQuotedVerses(ref.read(_verseLocatorProvider), text, strict: strict);
+  List<VersePlace> _quotedVerses(String text, {required bool strict}) {
+    final named = rafiqNamedVerses(ref.read(contentProvider).rafiqLexicon, text);
+    if (named.isNotEmpty) return named;
+    return rafiqQuotedVerses(ref.read(_verseLocatorProvider), text, strict: strict);
+  }
 
   /// Shows where the verses a message quotes are. False when none is found.
   bool _showFoundVerses(String text, {required bool strict}) {
@@ -2519,9 +2574,12 @@ class _ModeGrid extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(width: width, child: _tile(context, modes[i])),
-                    SizedBox(width: gap),
-                    if (i + 1 < modes.length) SizedBox(width: width, child: _tile(context, modes[i + 1])),
+                    if (i + 1 < modes.length) ...[
+                      SizedBox(width: width, child: _tile(context, modes[i])),
+                      SizedBox(width: gap),
+                      SizedBox(width: width, child: _tile(context, modes[i + 1])),
+                    ] else
+                      SizedBox(width: box.maxWidth, child: _tile(context, modes[i])),
                   ],
                 ),
               ),

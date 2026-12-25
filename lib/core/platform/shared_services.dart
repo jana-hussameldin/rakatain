@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:path/path.dart' as p;
@@ -270,39 +269,5 @@ class DeviceSpeechService implements SpeechService {
     // Stopping by hand closes the session with what was heard so far, even
     // when the engine sends no closing status.
     _finish();
-  }
-}
-
-/// Reads app sentences such as the wake call. Quran text is never spoken by TTS.
-class DeviceVoiceService implements VoiceService {
-  final _tts = FlutterTts();
-  String? _language;
-
-  /// Egyptian Arabic where the device has it, otherwise any Arabic voice, so
-  /// an iPhone without one does not read the text with an English voice.
-  Future<String> _arabic() async {
-    if (_language case final known?) return known;
-    for (final candidate in const ['ar-EG', 'ar-SA', 'ar']) {
-      try {
-        if (await _tts.isLanguageAvailable(candidate) == true) return _language = candidate;
-      } on Object {
-        break;
-      }
-    }
-    return _language = 'ar-SA';
-  }
-
-  @override
-  Future<void> speak(String text, {bool slow = false}) async {
-    // Finishes when the sentence has been read, so callers can show it playing.
-    await _tts.awaitSpeakCompletion(true);
-    await _tts.setLanguage(await _arabic());
-    await _tts.setSpeechRate(slow ? 0.3 : 0.45);
-    await _tts.speak(text);
-  }
-
-  @override
-  Future<void> stop() async {
-    await _tts.stop();
   }
 }

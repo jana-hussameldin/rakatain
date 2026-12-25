@@ -20,7 +20,6 @@ final alarmServiceProvider = Provider<AlarmService>((ref) => throw Unimplemented
 final notificationServiceProvider = Provider<NotificationService>((ref) => throw UnimplementedError());
 final audioServiceProvider = Provider<AudioService>((ref) => throw UnimplementedError());
 final speechServiceProvider = Provider<SpeechService>((ref) => throw UnimplementedError());
-final voiceServiceProvider = Provider<VoiceService>((ref) => throw UnimplementedError());
 final recorderServiceProvider = Provider<RecorderService>((ref) => throw UnimplementedError());
 final externalServiceProvider = Provider<ExternalService>((ref) => throw UnimplementedError());
 final offlineStoreProvider = Provider<OfflineStore>((ref) => throw UnimplementedError());

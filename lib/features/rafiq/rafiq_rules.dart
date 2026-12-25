@@ -1,4 +1,5 @@
 import 'package:rakatain/core/content/answers.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/content/verse_locator.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 
@@ -824,4 +825,66 @@ List<VersePlace> rafiqQuotedVerses(VerseLocator locator, String text, {required 
   if (strict && !asksWhere && content.length < 4) return const [];
   final guess = locator.closest(content.join(' '));
   return guess == null ? const [] : [guess];
+}
+
+enum SurahAct { play, open }
+
+/// A request to hear or to open a whole surah: "شغلي سورة يس" plays it,
+/// "افتح يس" or the name alone ("سورة الكهف", "ياسين") opens it in the
+/// mushaf. A question about the surah (its story, its tafsir, why it was
+/// revealed) is not a command and is left to the answers that know it.
+({int surah, SurahAct act})? rafiqSurahCommand(QuranData quran, Map<String, dynamic> lexicon, String text) {
+  List<String> list(String key) => [
+    for (final w in (lexicon[key] as List?) ?? const [])
+      if (normalizeArabic(w as String) case final word when word.isNotEmpty) word,
+  ];
+  var folded = normalizeArabic(text);
+  final wake = lexicon['wake'];
+  if (wake is String && folded.startsWith(normalizeArabic(wake))) folded = folded.substring(wake.length).trim();
+  if (folded.isEmpty) return null;
+  final stems = folded.split(' ').map(rafiqStem).toSet();
+  if (stems.any(rafiqSurahAbout.contains) || rafiqAsksTafsir(folded) || rafiqAsksOccasion(folded)) return null;
+  if (list('explain').any(folded.contains)) return null;
+  final aliases = {
+    for (final MapEntry(:key, :value) in ((lexicon['surahAliases'] as Map?) ?? const {}).entries)
+      key as String: value as int,
+  };
+  final surahWord = normalizeArabic((lexicon['surah'] as String?) ?? '');
+  final number = quran.surahInText(folded, aliases: aliases, surahWord: surahWord);
+  if (number == null) return null;
+  if (list('play').any(folded.contains)) return (surah: number, act: SurahAct.play);
+  if (list('go').any(folded.contains) || list('open').any(folded.contains)) return (surah: number, act: SurahAct.open);
+  // The name alone, with at most the word for surah and polite filler. A name
+  // that is also a prayer or a prophet ("الفجر", "يونس") needs the word for
+  // surah, since alone it more likely asks for the prayer or the story.
+  final words = folded.split(' ');
+  final polite = list('surahPolite').toSet();
+  final rest = [
+    for (final w in words)
+      if (!polite.contains(w) && w != surahWord) w,
+  ].join(' ');
+  if (!quran.isSurahName(rest, aliases: aliases)) return null;
+  if (quran.surahsNamed(rest, aliases: aliases).firstOrNull?.number != number) return null;
+  final saidSurah = words.contains(surahWord);
+  if (!saidSurah && list('surahNotBare').contains(rest.split(' ').map(rafiqStem).join(' '))) return null;
+  return (surah: number, act: SurahAct.open);
+}
+
+/// Verses known by a name rather than by their words: "آية الكرسي",
+/// "خواتيم البقرة". The names and places ship in the lexicon.
+List<VersePlace> rafiqNamedVerses(Map<String, dynamic> lexicon, String text) {
+  final folded = ' ${normalizeArabic(text)} ';
+  final named = (lexicon['namedVerses'] as Map?) ?? const {};
+  var best = '';
+  List<dynamic>? place;
+  for (final MapEntry(:key, :value) in named.entries) {
+    final name = normalizeArabic(key as String);
+    if (name.length > best.length && folded.contains(' $name ')) {
+      best = name;
+      place = value as List;
+    }
+  }
+  if (place == null) return const [];
+  final surah = place[0] as int;
+  return [for (var a = place[1] as int; a <= (place[2] as int); a++) (surah: surah, ayah: a)];
 }
