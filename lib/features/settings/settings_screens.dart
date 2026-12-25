@@ -397,8 +397,11 @@ class _CustomReminders extends ConsumerWidget {
 }
 
 final _displayProvider = storeQuery(
-  (s, _) async =>
-      (theme: await s.setting('theme') ?? 'light', scale: double.tryParse(await s.setting('font_scale') ?? '') ?? 1.0),
+  (s, _) async => (
+    theme: await s.setting('theme') ?? 'light',
+    scale: double.tryParse(await s.setting('font_scale') ?? '') ?? 1.0,
+    lite: await s.setting('lite') == '1',
+  ),
 );
 
 class DisplaySettingsScreen extends ConsumerWidget {
@@ -423,6 +426,9 @@ class DisplaySettingsScreen extends ConsumerWidget {
         SectionLabel(context.l.fontLabel),
         for (final (v, l) in [(1.0, context.l.fontNormal), (1.15, context.l.fontLarge), (1.3, context.l.fontHuge)])
           OptionTile(l, selected: d.scale == v, onTap: () => store.setSetting('font_scale', '$v')),
+        SectionLabel(context.l.liteLabel),
+        OptionTile(context.l.liteOn, selected: d.lite, onTap: () => store.setSetting('lite', d.lite ? null : '1')),
+        Muted(context.l.liteNote, size: 9.4),
       ],
     );
   }
@@ -530,10 +536,20 @@ class SourcesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trust = [
+      context.l.trustQuran,
+      context.l.trustHadith,
+      context.l.trustSharh,
+      context.l.trustTafsir,
+      context.l.trustStories,
+      context.l.trustKids,
+      context.l.trustRafiq,
+    ];
     final rows = [
       (context.l.srcQuranLabel, context.l.srcQuranValue),
       (context.l.srcTafsirLabel, context.l.srcTafsirValue),
       (context.l.srcHadithLabel, context.l.srcHadithValue),
+      (context.l.srcSharhLabel, context.l.srcSharhValue),
       (context.l.srcTimesLabel, context.l.srcTimesValue),
     ];
     return AppScreen(
@@ -544,7 +560,29 @@ class SourcesScreen extends StatelessWidget {
           AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Heading(a), Muted(b, size: 10)]),
           ),
-        Muted(context.l.errorsInvite, center: true),
+        SectionLabel(context.l.trustTitle),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final line in trust)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 6.u),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Ic.shieldCheck, size: 12.u, color: context.tone.pineText),
+                      SizedBox(width: 6.u),
+                      Expanded(child: Body(line, size: 10)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SourceLink(label: 'HadeethEnc.com', url: 'https://hadeethenc.com/ar'),
+        SourceLink(label: 'sunnah.com', url: 'https://sunnah.com'),
+        Muted(context.l.trustReport, center: true),
       ],
     );
   }

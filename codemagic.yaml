@@ -1,0 +1,45 @@
+# The App Store build. Codemagic signs it with the App Store Connect API key
+# and sends it to TestFlight; from there it is submitted for review.
+#
+# One-time setup in Codemagic (Teams > Integrations and the app's settings):
+#   - App Store Connect integration named "Rakatain ASC" (API key from
+#     App Store Connect > Users and Access > Integrations).
+#   - Environment group "rakatain" with SUPABASE_URL, SUPABASE_ANON_KEY and
+#     APP_STORE_APP_ID (the numeric Apple ID of the app in App Store Connect).
+workflows:
+  ios-release:
+    name: iOS release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Rakatain ASC
+    environment:
+      flutter: 3.47.7
+      xcode: latest
+      cocoapods: default
+      groups:
+        - rakatain
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.rakatain.app
+    scripts:
+      - name: Kids' verses for offline listening
+        script: python3 tool/fetch_kid_verses.py
+      - name: Packages
+        script: flutter pub get
+      - name: Signing profiles
+        script: xcode-project use-profiles
+      - name: Build the App Store file
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID" || echo 0)
+          flutter build ipa --release \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

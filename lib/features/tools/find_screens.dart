@@ -467,6 +467,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
             ),
           ),
         const HadithCard('muawwidh', size: 10.5),
+        AppButton(context.l.nightSunnahsOpen, tone: ButtonTone.soft, onTap: () => context.push('/night-message')),
         SectionLabel(context.l.sleepStopAfter),
         Wrap(
           spacing: 4.u,

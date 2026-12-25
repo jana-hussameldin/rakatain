@@ -327,6 +327,7 @@ class SunnahCard extends ConsumerWidget {
           Row(
             children: [
               Expanded(child: RefLine(citation)),
+              HadithSourceButton(citation),
               ExplainHadith(text: split ? hadith.text.substring(quote) : hadith.text, citation: citation),
               Pressable(
                 onTap: () => hadith.text.length <= storyTextLimit

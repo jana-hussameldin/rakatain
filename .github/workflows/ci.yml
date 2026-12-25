@@ -38,6 +38,8 @@ jobs:
           flutter-version: 3.47.7
           cache: true
       - run: flutter pub get
+      - name: Kids' verses for offline listening
+        run: python3 tool/fetch_kid_verses.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -121,6 +123,8 @@ jobs:
           flutter-version: 3.47.7
           cache: true
       - run: flutter pub get
+      - name: Kids' verses for offline listening
+        run: python3 tool/fetch_kid_verses.py
       - name: Build web app
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -166,3 +170,29 @@ jobs:
           publish_branch: gh-pages
           publish_dir: build/web
           force_orphan: true
+
+  # Compiles the iPhone app without signing, to catch build errors before a
+  # release build on Codemagic. macOS minutes cost ten times Linux minutes on a
+  # private repository, so it runs only when started from the Actions tab.
+  ios:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
+      - name: Kids' verses for offline listening
+        run: python3 tool/fetch_kid_verses.py
+      - name: Build for iPhone (unsigned)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: >-
+          flutter build ios --release --no-codesign
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"

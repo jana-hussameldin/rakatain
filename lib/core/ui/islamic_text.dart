@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/content/sharh.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
@@ -138,6 +139,7 @@ class HadithCard extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: RefLine(context.citation(h.sources, grade: h.grade))),
+            if (boxed) HadithSourceButton(h.sources.first),
             if (boxed && !_weak(h.grade)) ExplainHadith(text: h.text, citation: h.sources.first),
           ],
         ),
@@ -172,6 +174,67 @@ class DuaItemCard extends StatelessWidget {
 }
 
 bool _weak(String? grade) => grade != null && (grade.contains('ضعيف') || grade.contains('موضوع'));
+
+/// A plain link to where a text comes from, so a reader can check it
+/// against the original.
+class SourceLink extends ConsumerWidget {
+  const SourceLink({required this.label, required this.url, super.key});
+
+  final String label;
+  final String url;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Center(
+    child: InkWell(
+      onTap: () => ref.read(externalServiceProvider).open(url),
+      borderRadius: BorderRadius.circular(8.u),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 5.u),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Ic.bookMarked, size: 11.u, color: context.tone.pineText),
+            SizedBox(width: 4.u),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 9.5.u,
+                color: context.tone.pineText,
+                decoration: TextDecoration.underline,
+                decorationColor: context.tone.pineText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The small source button beside a hadith's reference: it opens the hadith
+/// in its book on sunnah.com.
+class HadithSourceButton extends ConsumerWidget {
+  const HadithSourceButton(this.citation, {super.key});
+
+  final String citation;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final url = hadithSourceUrl(citation);
+    if (url == null) return const SizedBox.shrink();
+    return Tooltip(
+      message: context.l.hadithSourceOpen,
+      child: InkResponse(
+        onTap: () => ref.read(externalServiceProvider).open(url),
+        radius: 18.u,
+        child: Padding(
+          padding: EdgeInsets.all(4.u),
+          child: Icon(Ic.bookMarked, size: 13.u, color: context.tone.pineText),
+        ),
+      ),
+    );
+  }
+}
 
 /// Asks Rafiq to explain a hadith: its meaning, the story behind it, what it
 /// teaches, and when to act on it.

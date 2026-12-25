@@ -96,6 +96,7 @@
 	<array>
 		<string>tel</string>
 		<string>https</string>
+		<string>mailto</string>
 	</array>
 </dict>
 </plist>

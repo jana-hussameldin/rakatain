@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -88,11 +90,48 @@ class QuranAudio {
     return saved.has(reciter.id, surah) ? _ref.read(offlineStoreProvider).resolve(url) : Future.value(url);
   }
 
+  /// The verses a children's tale ends with. They ship with the app in
+  /// Mishary Alafasy's voice, so a child hears them without a connection;
+  /// a verse that did not ship is streamed in the chosen reciter's voice.
+  Future<void> playKidVerses(BuildContext context, int surah, int from, int to, {int repeatEach = 1}) async {
+    final quran = _ref.read(contentProvider).quran;
+    final bundled = await _ref.read(kidVersesProvider.future);
+    final numbers = [for (var a = from; a <= to; a++) quran.absolute(surah, a)];
+    if (!context.mounted) return;
+    if (!numbers.every(bundled.contains)) return playRange(context, surah, from, to, repeatEach: repeatEach);
+    final name = reciterName(context, 'alafasy');
+    final items = [
+      for (final (i, n) in numbers.indexed)
+        AudioQueueItem(
+          url: kIsWeb
+              ? Uri.base.resolve('assets/assets/kid_verses/$n.mp3').toString()
+              : 'asset:///assets/kid_verses/$n.mp3',
+          title: '${quran.surah(surah).name} ${from + i}',
+          subtitle: name,
+          tag: '$surah:${from + i}',
+        ),
+    ];
+    final audio = _ref.read(audioServiceProvider);
+    unawaited(_ref.read(storeProvider).setSetting('last_audio', '$surah:$from:$to'));
+    await audio.setQueue(items, repeatEach: repeatEach);
+    await audio.play();
+  }
+
   Future<void> playAyah(BuildContext context, int s, int a, {int repeat = 1}) =>
       playRange(context, s, a, a, repeatEach: repeat);
 }
 
 final quranAudioProvider = Provider((ref) => QuranAudio(ref));
+
+/// Absolute numbers of the verses bundled for the children's tales.
+final kidVersesProvider = FutureProvider<Set<int>>((ref) async {
+  try {
+    final list = jsonDecode(await rootBundle.loadString('assets/kid_verses/index.json')) as List;
+    return list.cast<int>().toSet();
+  } on Object {
+    return const <int>{};
+  }
+});
 
 /// Today's portion: the khatma's next page when a khatma is running, otherwise
 /// the reader's own last place.
@@ -141,8 +180,25 @@ final englishProvider = FutureProvider<List<List<String>>>((ref) async {
 final assetBundleProvider = Provider<AssetBundle>((ref) => throw UnimplementedError());
 
 Future<void> reportProblem(BuildContext context, WidgetRef ref, String refText) async {
-  final note = context.l.reportReceived;
-  await ref.read(accountServiceProvider).callFunction('submit-content', {'kind': 'report', 'body': refText});
+  final received = context.l.reportReceived;
+  final failed = context.l.reportNeedsAccount;
+  Map<String, dynamic>? sent;
+  try {
+    sent = await ref.read(accountServiceProvider).callFunction('submit-content', {'kind': 'report', 'body': refText});
+  } on Object {
+    sent = null;
+  }
   await ref.read(storeProvider).logEvent('report', ref: refText);
-  if (context.mounted) showNote(context, note);
+  if (!context.mounted) return;
+  if (sent != null && sent['error'] == null) return showNote(context, received);
+  // Without an account or a connection the report goes by email instead, so
+  // it is never lost while the reader is told it was received.
+  final opened = await ref
+      .read(externalServiceProvider)
+      .open(
+        'mailto:$supportEmail?subject=${Uri.encodeComponent('Rakatain report')}&body=${Uri.encodeComponent(refText)}',
+      );
+  if (!opened && context.mounted) showNote(context, failed);
 }
+
+const supportEmail = 'janahussam3@gmail.com';

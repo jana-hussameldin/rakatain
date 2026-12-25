@@ -3,7 +3,7 @@
 // scheduled with OneSignal for that browser's subscription alone. The app
 // keeps the returned ids and sends only what changed on the next sync.
 //
-// Env: ONESIGNAL_APP_ID, ONESIGNAL_API_KEY (required), SITE_URL (optional).
+// Env: ONESIGNAL_APP_ID, ONESIGNAL_API_KEY (required), SITE_URL, NOTICES_SECRET (optional).
 
 const SITE = (process.env.SITE_URL || "https://rakatain-website.vercel.app").replace(/\/$/, "");
 const MAX_ITEMS = 80;
@@ -13,7 +13,31 @@ const HORIZON_MS = 5 * 86_400_000;
 const HOURLY_LIMIT = 60;
 const HOURLY_LIMIT_ADDRESS = 1500;
 const PARALLEL = 8;
+const crypto = require("node:crypto");
+
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// The ids handed back carry a signature tied to the subscription that made
+// them, so a caller can only cancel reminders it scheduled itself.
+const SIGNED = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([0-9a-f]{24})$/i;
+
+function sign(subscription, id) {
+  const secret = process.env.NOTICES_SECRET || process.env.ONESIGNAL_API_KEY || "";
+  return crypto.createHmac("sha256", secret).update(`${subscription}:${id}`).digest("hex").slice(0, 24);
+}
+
+// Reminders scheduled before ids were signed live at most five days; until
+// they are gone, a plain id is still taken so they can be replaced.
+const PLAIN_UNTIL = Date.parse("2027-01-06T00:00:00Z");
+
+function ownedId(subscription, value) {
+  const text = String(value || "");
+  if (ID.test(text)) return Date.now() < PLAIN_UNTIL ? text : null;
+  const match = SIGNED.exec(text);
+  if (!match) return null;
+  const expected = Buffer.from(sign(subscription, match[1]));
+  const given = Buffer.from(match[2].toLowerCase());
+  return expected.length === given.length && crypto.timingSafeEqual(expected, given) ? match[1] : null;
+}
 const ROUTE = /^\/[a-z0-9/_?=&:.-]{0,80}$/i;
 
 const usage = new Map();
@@ -40,9 +64,9 @@ async function health() {
   if (!process.env.ONESIGNAL_APP_ID || !process.env.ONESIGNAL_API_KEY) return { configured: false };
   try {
     const r = await onesignal(`/notifications?app_id=${process.env.ONESIGNAL_APP_ID}&limit=1`, { method: "GET" });
-    return { configured: true, status: r.ok ? 200 : 403, notifications: r.data.total_count ?? null, error: r.ok ? undefined : r.data.errors };
-  } catch (error) {
-    return { configured: true, status: 0, error: String(error) };
+    return { configured: true, status: r.ok ? 200 : 403 };
+  } catch {
+    return { configured: true, status: 0 };
   }
 }
 
@@ -120,7 +144,10 @@ module.exports = async function handler(req, res) {
   }
 
   const now = Date.now();
-  const remove = (Array.isArray(body.remove) ? body.remove : []).filter((id) => ID.test(String(id))).slice(0, MAX_ITEMS);
+  const remove = (Array.isArray(body.remove) ? body.remove : [])
+    .slice(0, MAX_ITEMS)
+    .map((value) => ownedId(subscription, value))
+    .filter(Boolean);
   const add = (Array.isArray(body.add) ? body.add : []).slice(0, MAX_ITEMS).map((n) => ({
     at: Number(n && n.at),
     title: clean(n && n.title, 120),
@@ -132,5 +159,5 @@ module.exports = async function handler(req, res) {
   const ids = await inBatches(add, (n) =>
     n.title && n.body && n.at > now - 60_000 && n.at < now + HORIZON_MS ? create(subscription, n) : Promise.resolve(""),
   );
-  return res.status(200).json({ ids });
+  return res.status(200).json({ ids: ids.map((id) => (id ? `${id}.${sign(subscription, id)}` : "")) });
 };

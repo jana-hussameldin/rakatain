@@ -41,7 +41,13 @@ class RakatainApp extends ConsumerWidget {
         UiScale.update(size);
         final system = media.textScaler.scale(1).clamp(1.0, 1.3);
         final app = MediaQuery(
-          data: media.copyWith(size: size, textScaler: TextScaler.linear(system * prefs.fontScale)),
+          data: media.copyWith(
+            size: size,
+            textScaler: TextScaler.linear(system * prefs.fontScale),
+            // The light mode rides on the system's reduce-motion signal, which
+            // every animation in the app already listens to.
+            disableAnimations: media.disableAnimations || prefs.lite,
+          ),
           child: ColoredBox(
             color: context.tone.background,
             child: _WarmUp(child: child!),
@@ -66,9 +72,10 @@ class RakatainApp extends ConsumerWidget {
 }
 
 class DisplayPrefs {
-  const DisplayPrefs({this.themeMode = ThemeMode.light, this.fontScale = 1});
+  const DisplayPrefs({this.themeMode = ThemeMode.light, this.fontScale = 1, this.lite = false});
   final ThemeMode themeMode;
   final double fontScale;
+  final bool lite;
 }
 
 final displayPrefsProvider = storeQuery<DisplayPrefs>((store, _) async {
@@ -81,6 +88,7 @@ final displayPrefsProvider = storeQuery<DisplayPrefs>((store, _) async {
       _ => ThemeMode.light,
     },
     fontScale: scale ?? 1,
+    lite: await store.setting('lite') == '1',
   );
 });
 

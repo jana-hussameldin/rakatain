@@ -334,7 +334,7 @@ class DeviceExternalService implements ExternalService {
   @override
   Future<bool> open(String url) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !const {'https', 'http', 'geo', 'tel'}.contains(uri.scheme)) return false;
+    if (uri == null || !const {'https', 'http', 'geo', 'tel', 'mailto'}.contains(uri.scheme)) return false;
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 

@@ -167,6 +167,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Why the last model call failed, kept only for admins.
   String? _failure;
 
+  /// The last question could not reach the model at all, so the reader is
+  /// told it needs a connection rather than that nothing was found.
+  bool _offline = false;
+
   /// The id this install is known by when nobody is signed in.
   String? _device;
 
@@ -908,6 +912,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
   /// The honest miss: nothing in the app, and nothing from the model.
   void _showMiss(String text) {
+    if (_offline) {
+      _add(_Message.reply(context.l.rafiqNeedsInternet));
+      return;
+    }
     _add(
       _Message.reply(
         context.l.rafiqNotFound,
@@ -931,6 +939,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// back to the device.
   Future<bool> _askModel(String text) async {
     _failure = null;
+    _offline = false;
     if (!await ref.read(storeProvider).flag('rafiq_ai', fallback: true) || !mounted) return false;
     final token = rafiqAccessToken();
     final device = await _deviceId();
@@ -983,6 +992,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           _finish(message, answer, painted);
         case RafiqFailure(reason: final why):
           reason = why;
+          // No status code means the request never reached the server.
+          _offline = !RegExp(r'^\d{3} ').hasMatch(why);
       }
     }
 

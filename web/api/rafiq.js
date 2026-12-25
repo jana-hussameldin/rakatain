@@ -23,6 +23,7 @@
 //   RAFIQ_ANON_DAILY     8       answers per device per day, 0 turns it off
 //   RAFIQ_GLOBAL_DAILY   20000   model calls per day for the whole deployment
 //   RAFIQ_ORIGINS        *       comma separated origins allowed by CORS
+//   RAFIQ_PROBE_KEY              required to run GET ?probe=1 (header x-rafiq-probe)
 //   CEREBRAS_MODEL, GROQ_MODEL, GROQ_FAST_MODEL, OPENROUTER_MODEL, GEMINI_MODELS,
 //   GEMINI_CHEAP_MODEL
 //
@@ -355,6 +356,17 @@ function cachePut(key, answer) {
   );
 }
 
+async function takeLane(key, limit) {
+  const rows = await rest(
+    "rpc/rafiq_take_lane",
+    { method: "POST", body: JSON.stringify({ p_key: key, p_limit: limit }) },
+    1200,
+  );
+  // Before the migration runs, or with the database away, the lane is open.
+  if (!rows || typeof rows !== "object") return { allowed: true };
+  return { allowed: rows.allowed !== false };
+}
+
 async function take(userId, limit) {
   const rows = await rest(
     "rpc/rafiq_take",
@@ -441,6 +453,17 @@ function deviceKey(req) {
   return `device:${sha256(raw).slice(0, 32)}`;
 }
 
+// Several people can share one address (a home, a campus), so the network
+// lane is a multiple of the device lane. The address is hashed, never stored.
+const ANON_PER_NETWORK = 6;
+
+function networkKey(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const raw = forwarded || String(req.headers["x-real-ip"] || "");
+  if (!raw) return null;
+  return `net:${sha256(`rafiq-net:${raw}`).slice(0, 32)}`;
+}
+
 function applyCors(req, res) {
   const allowed = list(process.env.RAFIQ_ORIGINS, ["*"]);
   const origin = String(req.headers.origin || "");
@@ -478,6 +501,12 @@ module.exports = async function handler(req, res) {
     if (String(req.query?.probe || new URL(req.url, "http://x").searchParams.get("probe") || "") !== "1") {
       return res.status(200).json(status());
     }
+    // The probe spends model requests, so only the owner may run it.
+    const key = process.env.RAFIQ_PROBE_KEY || "";
+    const given = String(req.headers["x-rafiq-probe"] || "");
+    if (!key || given.length !== key.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key))) {
+      return res.status(403).json({ error: "forbidden" });
+    }
     return res.status(200).json({ ...status(), probe: await probe() });
   }
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
@@ -503,6 +532,15 @@ module.exports = async function handler(req, res) {
   const user = await identify(req);
   const device = user ? null : deviceKey(req);
   if (!user && (!device || ANON_DAILY < 1)) return res.status(401).json({ error: "unauthorized" });
+  // A device id is made by the app, so a script could make a new one for each
+  // question. Signed-out questions are also counted per network address.
+  if (!user) {
+    const network = networkKey(req);
+    if (network) {
+      const lane = await takeLane(network, ANON_DAILY * ANON_PER_NETWORK);
+      if (!lane.allowed) return res.status(429).json({ error: "limited", reason: "network", local: true });
+    }
+  }
 
   const history = (Array.isArray(body.history) ? body.history : [])
     .slice(-HISTORY_TURNS)

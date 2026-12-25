@@ -326,6 +326,7 @@ class NightReviewScreen extends ConsumerWidget {
           ),
         ),
         if (!s.mulk) AppButton(context.l.openMulk, onTap: () => context.push('/mushaf?surah=67&visit=1')),
+        AppButton(context.l.nightSunnahsOpen, tone: ButtonTone.soft, onTap: () => context.push('/night-message')),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

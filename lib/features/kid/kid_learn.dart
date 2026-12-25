@@ -744,7 +744,7 @@ class _KidNarrationButtonState extends ConsumerState<KidNarrationButton> {
           unawaited(
             ref
                 .read(quranAudioProvider)
-                .playRange(context, verses[0], verses[1], verses[2], repeatEach: verses.length > 3 ? verses[3] : 1),
+                .playKidVerses(context, verses[0], verses[1], verses[2], repeatEach: verses.length > 3 ? verses[3] : 1),
           );
         }
       }
@@ -819,7 +819,7 @@ class KidVersesButton extends ConsumerWidget {
     tone: KidTone.leaf,
     onTap: () => ref
         .read(quranAudioProvider)
-        .playRange(context, verses[0], verses[1], verses[2], repeatEach: verses.length > 3 ? verses[3] : 1),
+        .playKidVerses(context, verses[0], verses[1], verses[2], repeatEach: verses.length > 3 ? verses[3] : 1),
   );
 }
 

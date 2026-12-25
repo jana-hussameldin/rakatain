@@ -14,3 +14,4 @@ config/*.json
 coverage/
 supabase/.env
 supabase/.temp/
+assets/kid_verses/*.mp3

@@ -9,6 +9,7 @@ import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
 final _habitProgressProvider = storeQuery<HabitProgress?>((store, _) async {
@@ -472,8 +473,107 @@ class HabitTodayScreen extends ConsumerWidget {
           ),
         if (run.reason != null) InfoCard(child: Body(context.l.yourReason(run.reason!), size: 10)),
         const HadithCard('adwam', size: 11),
+        AppButton(context.l.habitSummary, tone: ButtonTone.soft, onTap: () => context.push('/habit/summary')),
         AppButton(context.l.habitChange, tone: ButtonTone.outline, onTap: () => context.push('/habit/pick')),
         AppButton(context.l.habitStop, tone: ButtonTone.text, onTap: () => _stop(context, ref, run)),
+      ],
+    );
+  }
+}
+
+/// The habit so far: days done, excused and missed since it started, the
+/// current and longest run, and the last two weeks day by day.
+class HabitSummaryScreen extends ConsumerWidget {
+  const HabitSummaryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final run = ref.watch(activeHabitProvider).valueOrNull;
+    final progress = ref.watch(_habitProgressProvider).valueOrNull;
+    if (run == null || progress == null) {
+      return AppScreen(
+        title: context.l.habitSummary,
+        children: [
+          EmptyNote(context.l.habitNone),
+          AppButton(context.l.habitPickNext, onTap: () => context.push('/habit/pick')),
+        ],
+      );
+    }
+    final now = ref.read(storeProvider).now;
+    final today = DateTime(now.year, now.month, now.day);
+    final start = DateTime.tryParse(run.startedOn) ?? today;
+    final days = [
+      for (
+        var d = DateTime(start.year, start.month, start.day);
+        !d.isAfter(today);
+        d = DateTime(d.year, d.month, d.day + 1)
+      )
+        d,
+    ];
+    var done = 0, excused = 0, missed = 0, best = 0, current = 0;
+    for (final d in days) {
+      if (progress.isDone(d)) {
+        done++;
+        current++;
+      } else if (progress.isExcused(d)) {
+        excused++;
+      } else if (d != today) {
+        missed++;
+        current = 0;
+      }
+      if (current > best) best = current;
+    }
+    final streak = current;
+    final recent = days.length > 14 ? days.sublist(days.length - 14) : days;
+    return AppScreen(
+      title: context.l.habitSummary,
+      children: [
+        Heading(run.title, size: 14, center: true),
+        Muted(
+          context.l.habitSummaryStarted('${toArabicDigits(start.day)} ${gregorianMonth(context, start.month)}'),
+          size: 9.5,
+          center: true,
+        ),
+        AppCard(
+          child: Column(
+            children: [
+              KeyValueRow(context.l.habitSummaryDone, toArabicDigits(done)),
+              KeyValueRow(context.l.habitSummaryExcused, toArabicDigits(excused)),
+              KeyValueRow(context.l.habitSummaryMissed, toArabicDigits(missed)),
+              KeyValueRow(context.l.habitSummaryStreak, toArabicDigits(streak)),
+              KeyValueRow(context.l.habitSummaryBest, toArabicDigits(best)),
+            ],
+          ),
+        ),
+        SectionLabel(context.l.habitSummaryLast),
+        AppCard(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6.u,
+            runSpacing: 6.u,
+            children: [
+              for (final d in recent)
+                Container(
+                  width: 30.u,
+                  height: 30.u,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: progress.isDone(d)
+                        ? context.tone.pine
+                        : progress.isExcused(d)
+                        ? context.tone.amberLight
+                        : context.tone.sand,
+                  ),
+                  child: Text(
+                    toArabicDigits(d.day),
+                    style: TextStyle(fontSize: 9.u, color: progress.isDone(d) ? Colors.white : context.tone.ink),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Muted(context.l.habitSummaryNote, size: 9.4, center: true),
       ],
     );
   }

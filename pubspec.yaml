@@ -51,6 +51,7 @@ flutter:
     - assets/brand/
     - assets/characters/
     - assets/content/
+    - assets/kid_verses/
     - assets/content/tafsir/
     - assets/content/tadabbur/
     - assets/kid_art/
