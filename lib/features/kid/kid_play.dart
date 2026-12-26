@@ -25,8 +25,23 @@ final _kidProvider = FutureProvider.autoDispose<Profile?>((ref) async {
   return p != null && p.isChild ? p : null;
 });
 
-/// Short surahs a child can finish in one sitting.
-const kidSurahs = [1, 112, 113, 114, 108, 103, 110, 111, 105, 106, 107, 109, 97, 95, 94, 93];
+/// The surahs the verse game draws from: al-Fatiha and the whole of Juz Amma.
+final kidSurahs = [1, for (var s = 78; s <= 114; s++) s];
+
+/// What each game has already shown, by game, so a child meets new questions
+/// day after day before any comes back. Kept on the device.
+final _kidSeenProvider = FutureProvider<Map<String, Set<String>>>((ref) async {
+  final raw = await ref.read(storeProvider).setting('kid_seen');
+  if (raw == null) return {};
+  try {
+    return {
+      for (final e in (jsonDecode(raw) as Map<String, dynamic>).entries)
+        e.key: (e.value as List).cast<String>().toSet(),
+    };
+  } on Object {
+    return {};
+  }
+});
 
 /// Rafiq in a child's colours: sky blue for a boy, pink for a girl.
 Color kidRafiqColor(Profile? p) => (p?.isFemale ?? false) ? const Color(0xFFE48FA9) : const Color(0xFF4FA9C4);
@@ -45,6 +60,8 @@ const _games = [
   _Game('shadow', 'whale', AppColors.kidSky),
   _Game('memory', 'star', AppColors.kidSun),
   _Game('manners', 'heart', AppColors.kidPink, minAge: 5),
+  _Game('truefalse', 'scale', AppColors.kidSky, minAge: 5),
+  _Game('quiz', 'speech', AppColors.kidSun, minAge: 6),
   _Game('order', 'path', AppColors.kidCoral, minAge: 6),
 ];
 
@@ -53,6 +70,8 @@ String _gameTitle(BuildContext context, String id) => switch (id) {
   'shadow' => context.l.kidGameShadow,
   'memory' => context.l.kidGameMemory,
   'manners' => context.l.kidGameManners,
+  'truefalse' => context.l.kidGameTrueFalse,
+  'quiz' => context.l.kidGameQuiz,
   _ => context.l.kidGameOrder,
 };
 
@@ -61,6 +80,8 @@ String _gameSub(BuildContext context, String id) => switch (id) {
   'shadow' => context.l.kidGameShadowSub,
   'memory' => context.l.kidGameMemorySub,
   'manners' => context.l.kidGameMannersSub,
+  'truefalse' => context.l.kidGameTrueFalseSub,
+  'quiz' => context.l.kidGameQuizSub,
   _ => context.l.kidGameOrderSub,
 };
 
@@ -428,7 +449,10 @@ class KidGameScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Every round needs the pictures and riddles, so nothing is shown half
     // loaded: the game starts once they are in.
-    final ready = ref.watch(kidPlayProvider).hasValue && ref.watch(kidTalesProvider).hasValue;
+    final ready =
+        ref.watch(kidPlayProvider).hasValue &&
+        ref.watch(kidTalesProvider).hasValue &&
+        ref.watch(_kidSeenProvider).hasValue;
     if (!ready) {
       return const Scaffold(
         backgroundColor: AppColors.kidBackground,
@@ -440,6 +464,8 @@ class KidGameScreen extends ConsumerWidget {
       'shadow' => const _ShadowGame(),
       'memory' => const _MemoryGame(),
       'manners' => const _MannersGame(),
+      'truefalse' => const _TrueFalseGame(),
+      'quiz' => const _QuizGame(),
       _ => const _OrderGame(),
     };
   }
@@ -466,14 +492,21 @@ mixin _Rounds<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   /// A right answer: confetti, a moment to enjoy it, then the next round.
-  Future<void> win() async {
+  /// With [hold], the round waits on the child: its lesson stays on screen
+  /// until they have read it and tap [next].
+  Future<void> win({bool hold = false}) async {
     if (locked) return;
     setState(() {
       locked = true;
       party++;
     });
+    if (hold) return;
     await Future<void>.delayed(const Duration(milliseconds: 1300));
-    if (!mounted) return;
+    if (mounted) next();
+  }
+
+  void next() {
+    if (!locked) return;
     setState(() {
       round++;
       locked = false;
@@ -481,6 +514,42 @@ mixin _Rounds<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     });
     if (round == rounds) unawaited(_awardGame(ref, ref.read(_kidProvider).valueOrNull, gameId));
   }
+
+  /// [count] items for a game, those this child has not met yet first. Once
+  /// every item was shown, the game starts over from all of them.
+  List<E> freshDeck<E>(List<E> all, int count, String Function(E) id) {
+    final memory = ref.read(_kidSeenProvider).valueOrNull;
+    final seen = memory == null ? <String>{} : memory.putIfAbsent(gameId, () => <String>{});
+    var fresh = all.where((x) => !seen.contains(id(x))).toList();
+    if (fresh.length < count) {
+      seen.clear();
+      fresh = List.of(all);
+    }
+    final deck = (fresh..shuffle(random)).take(count).toList();
+    seen.addAll(deck.map(id));
+    if (memory != null) {
+      unawaited(
+        ref
+            .read(storeProvider)
+            .setSetting('kid_seen', jsonEncode({for (final e in memory.entries) e.key: e.value.toList()})),
+      );
+    }
+    return deck;
+  }
+
+  /// The lesson of a right answer, kept until the child taps on.
+  Widget lesson(String text) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      KidTile(
+        color: AppColors.kidSun,
+        child: Text(text, style: _kidStyle(13, bold: true)),
+      ),
+      SizedBox(height: 8.u),
+      KidButton(context.l.kidGameNext, icon: Ic.chevronLeft, tone: KidTone.leaf, onTap: next),
+      SizedBox(height: 12.u),
+    ],
+  );
 
   void again() => setState(() {
     round = 0;
@@ -670,12 +739,14 @@ class _ShadowGameState extends ConsumerState<_ShadowGame> with _Rounds {
   void setUp() {
     final all = ((ref.read(kidPlayProvider).valueOrNull?['riddles'] as List?) ?? const []).cast<Json>();
     if (all.length < 3) return;
-    if (round == 0) _deck = (List.of(all)..shuffle(random)).take(rounds).toList();
-    final others =
-        (List.of(all)
-              ..remove(_target)
-              ..shuffle(random))
-            .take(2);
+    if (round == 0) _deck = freshDeck(all, rounds, (r) => r['name'] as String);
+    // Each choice shows its own picture, so no two choices share one.
+    final arts = {_target['art']};
+    final others = <Json>[];
+    for (final r in List.of(all)..shuffle(random)) {
+      if (others.length == 2) break;
+      if (arts.add(r['art'])) others.add(r);
+    }
     _options = [_target, ...others]..shuffle(random);
   }
 
@@ -886,7 +957,7 @@ class _MannersGameState extends ConsumerState<_MannersGame> with _Rounds {
       unawaited(ref.read(kidPlayProvider.future).then((_) => mounted ? setState(setUp) : null));
       return;
     }
-    if (round == 0) _deck = (List.of((all['manners'] as List).cast<Json>())..shuffle(random)).take(rounds).toList();
+    if (round == 0) _deck = freshDeck((all['manners'] as List).cast<Json>(), rounds, (m) => m['q'] as String);
     _options = (List.of((_deck[round]['o'] as List).cast<String>())..shuffle(random));
   }
 
@@ -915,16 +986,152 @@ class _MannersGameState extends ConsumerState<_MannersGame> with _Rounds {
           for (final o in _options) ...[
             _Choice(
               right: o == right,
-              onRight: win,
+              onRight: () => win(hold: true),
               child: Text(o, key: ValueKey('$round$o'), style: _kidStyle(12.5)),
             ),
             SizedBox(height: 7.u),
           ],
-          if (locked)
-            KidTile(
-              color: AppColors.kidSun,
-              child: Text(card['why'] as String, style: _kidStyle(12, bold: true)),
+          if (locked) lesson(card['why'] as String),
+        ],
+      ),
+    );
+  }
+}
+
+// صح ولا غلط --------------------------------------------------------------
+
+class _TrueFalseGame extends ConsumerStatefulWidget {
+  const _TrueFalseGame();
+
+  @override
+  ConsumerState<_TrueFalseGame> createState() => _TrueFalseGameState();
+}
+
+class _TrueFalseGameState extends ConsumerState<_TrueFalseGame> with _Rounds {
+  List<Json> _deck = const [];
+
+  @override
+  int get rounds => 5;
+
+  @override
+  String get gameId => 'truefalse';
+
+  @override
+  void setUp() {
+    final all = ((ref.read(kidPlayProvider).valueOrNull?['truefalse'] as List?) ?? const []).cast<Json>();
+    if (all.isEmpty) return;
+    if (round == 0) _deck = freshDeck(all, rounds, (x) => x['s'] as String);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    if (_deck.isEmpty) return frame(l.kidGameTrueFalse, const Center(child: CircularProgressIndicator()));
+    final card = _deck[math.min(round, _deck.length - 1)];
+    final truth = card['t'] as bool;
+    return frame(
+      l.kidGameTrueFalse,
+      ListView(
+        padding: EdgeInsets.symmetric(horizontal: 14.u),
+        children: [
+          KidTile(
+            color: AppColors.kidSky,
+            child: Row(
+              children: [
+                RafiqBot(size: 50.u, kid: kidRafiqColor(profile), mood: RafiqMood.talking),
+                SizedBox(width: 8.u),
+                Expanded(child: Text(card['s'] as String, style: _kidStyle(14, bold: true))),
+              ],
             ),
+          ),
+          SizedBox(height: 12.u),
+          Row(
+            children: [
+              for (final (i, answer) in [true, false].indexed) ...[
+                if (i > 0) SizedBox(width: 10.u),
+                Expanded(
+                  child: _Choice(
+                    right: answer == truth,
+                    onRight: () => win(hold: true),
+                    child: Column(
+                      key: ValueKey('$round$answer'),
+                      children: [
+                        Icon(answer ? Ic.check : Ic.x, size: 30.u, color: AppColors.kidPlum),
+                        SizedBox(height: 4.u),
+                        Text(answer ? l.kidTrue : l.kidFalse, style: _kidStyle(15, bold: true)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: 12.u),
+          if (locked) lesson(card['why'] as String),
+        ],
+      ),
+    );
+  }
+}
+
+// سؤال وجواب ---------------------------------------------------------------
+
+class _QuizGame extends ConsumerStatefulWidget {
+  const _QuizGame();
+
+  @override
+  ConsumerState<_QuizGame> createState() => _QuizGameState();
+}
+
+class _QuizGameState extends ConsumerState<_QuizGame> with _Rounds {
+  List<Json> _deck = const [];
+  List<String> _options = const [];
+
+  @override
+  int get rounds => 5;
+
+  @override
+  String get gameId => 'quiz';
+
+  @override
+  void setUp() {
+    final all = ((ref.read(kidPlayProvider).valueOrNull?['quiz'] as List?) ?? const []).cast<Json>();
+    if (all.isEmpty) return;
+    if (round == 0) _deck = freshDeck(all, rounds, (x) => x['q'] as String);
+    _options = List.of((_deck[round]['o'] as List).cast<String>())..shuffle(random);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    if (_deck.isEmpty) return frame(l.kidGameQuiz, const Center(child: CircularProgressIndicator()));
+    final card = _deck[math.min(round, _deck.length - 1)];
+    final right = (card['o'] as List)[card['a'] as int] as String;
+    return frame(
+      l.kidGameQuiz,
+      ListView(
+        padding: EdgeInsets.symmetric(horizontal: 14.u),
+        children: [
+          KidTile(
+            color: AppColors.kidSky,
+            child: Row(
+              children: [
+                RafiqBot(size: 50.u, kid: kidRafiqColor(profile), mood: RafiqMood.talking),
+                SizedBox(width: 8.u),
+                Expanded(child: Text(card['q'] as String, style: _kidStyle(14, bold: true))),
+              ],
+            ),
+          ),
+          SizedBox(height: 10.u),
+          for (final o in _options) ...[
+            _Choice(
+              right: o == right,
+              onRight: () => win(hold: true),
+              child: Text(o, key: ValueKey('$round$o'), style: _kidStyle(13)),
+            ),
+            SizedBox(height: 7.u),
+          ],
+          if (locked) lesson(card['why'] as String),
         ],
       ),
     );
@@ -941,6 +1148,7 @@ class _OrderGame extends ConsumerStatefulWidget {
 }
 
 class _OrderGameState extends ConsumerState<_OrderGame> with _Rounds {
+  List<KidTale> _tales = const [];
   List<String> _lines = const [];
   List<int> _shown = const [];
   String _art = 'book';
@@ -960,8 +1168,11 @@ class _OrderGameState extends ConsumerState<_OrderGame> with _Rounds {
       unawaited(ref.read(kidTalesProvider.future).then((_) => mounted ? setState(setUp) : null));
       return;
     }
-    final fit = tales.values.where((t) => t.short.length >= 3 && t.short.length <= 5).toList();
-    final tale = fit[random.nextInt(fit.length)];
+    if (round == 0) {
+      final fit = tales.entries.where((e) => e.value.short.length >= 3 && e.value.short.length <= 5).toList();
+      _tales = [for (final e in freshDeck(fit, rounds, (e) => e.key)) e.value];
+    }
+    final tale = _tales[round % _tales.length];
     _lines = tale.short;
     _art = tale.art;
     _shown = [for (var i = 0; i < _lines.length; i++) i]..shuffle(random);

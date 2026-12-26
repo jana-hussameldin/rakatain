@@ -1,36 +1,36 @@
 [
  {
-  "key": "yusuf",
-  "title": "نبي الله يوسف عليه السلام",
+  "key": "adam",
+  "title": "نبي الله آدم عليه السلام",
   "refs": [
    [
-    12,
-    4,
-    101
-   ]
-  ],
-  "minutes": 25,
-  "cat": "prophets",
-  "kidLine": null
- },
- {
-  "key": "yunus",
-  "title": "نبي الله يونس عليه السلام",
-  "refs": [
-   [
-    37,
-    139,
-    148
+    2,
+    30,
+    37
    ],
    [
-    21,
-    87,
-    88
+    7,
+    19,
+    25
    ]
   ],
-  "minutes": 7,
+  "minutes": 5,
   "cat": "prophets",
-  "kidLine": "نادى ربه في الظلمات، فنجّاه الله."
+  "kidLine": "أخطأ ثم رجع إلى ربه، فتاب عليه."
+ },
+ {
+  "key": "idris",
+  "title": "نبي الله إدريس عليه السلام",
+  "refs": [
+   [
+    19,
+    56,
+    57
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null
  },
  {
   "key": "nuh",
@@ -47,21 +47,30 @@
   "kidLine": null
  },
  {
-  "key": "ayyub",
-  "title": "نبي الله أيوب عليه السلام",
+  "key": "hud",
+  "title": "نبي الله هود عليه السلام",
   "refs": [
    [
-    21,
-    83,
-    84
-   ],
-   [
-    38,
-    41,
-    44
+    11,
+    50,
+    60
    ]
   ],
-  "minutes": 5,
+  "minutes": 4,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "salih",
+  "title": "نبي الله صالح عليه السلام",
+  "refs": [
+   [
+    11,
+    61,
+    68
+   ]
+  ],
+  "minutes": 3,
   "cat": "prophets",
   "kidLine": null
  },
@@ -76,20 +85,6 @@
    ]
   ],
   "minutes": 8,
-  "cat": "prophets",
-  "kidLine": null
- },
- {
-  "key": "musa",
-  "title": "نبي الله موسى عليه السلام",
-  "refs": [
-   [
-    28,
-    3,
-    28
-   ]
-  ],
-  "minutes": 15,
   "cat": "prophets",
   "kidLine": null
  },
@@ -258,67 +253,6 @@
   "kidLine": "ناقة صالح عليه السلام. هل نستمع إليها؟"
  },
  {
-  "key": "adam",
-  "title": "نبي الله آدم عليه السلام",
-  "refs": [
-   [
-    2,
-    30,
-    37
-   ],
-   [
-    7,
-    19,
-    25
-   ]
-  ],
-  "minutes": 5,
-  "cat": "prophets",
-  "kidLine": "أخطأ ثم رجع إلى ربه، فتاب عليه."
- },
- {
-  "key": "idris",
-  "title": "نبي الله إدريس عليه السلام",
-  "refs": [
-   [
-    19,
-    56,
-    57
-   ]
-  ],
-  "minutes": 2,
-  "cat": "prophets",
-  "kidLine": null
- },
- {
-  "key": "hud",
-  "title": "نبي الله هود عليه السلام",
-  "refs": [
-   [
-    11,
-    50,
-    60
-   ]
-  ],
-  "minutes": 4,
-  "cat": "prophets",
-  "kidLine": null
- },
- {
-  "key": "salih",
-  "title": "نبي الله صالح عليه السلام",
-  "refs": [
-   [
-    11,
-    61,
-    68
-   ]
-  ],
-  "minutes": 3,
-  "cat": "prophets",
-  "kidLine": null
- },
- {
   "key": "lut",
   "title": "نبي الله لوط عليه السلام",
   "refs": [
@@ -352,6 +286,79 @@
   "kidLine": "ساعد أباه في بناء الكعبة."
  },
  {
+  "key": "ishaq",
+  "title": "نبي الله إسحاق عليه السلام",
+  "refs": [
+   [
+    37,
+    112,
+    113
+   ],
+   [
+    11,
+    69,
+    73
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "yaqub",
+  "title": "نبي الله يعقوب عليه السلام",
+  "refs": [
+   [
+    2,
+    132,
+    133
+   ],
+   [
+    12,
+    83,
+    87
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": "أوصى أبناءه أن يثبتوا على عبادة الله.",
+  "added": true
+ },
+ {
+  "key": "yusuf",
+  "title": "نبي الله يوسف عليه السلام",
+  "refs": [
+   [
+    12,
+    4,
+    101
+   ]
+  ],
+  "minutes": 25,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "ayyub",
+  "title": "نبي الله أيوب عليه السلام",
+  "refs": [
+   [
+    21,
+    83,
+    84
+   ],
+   [
+    38,
+    41,
+    44
+   ]
+  ],
+  "minutes": 5,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
   "key": "shuayb",
   "title": "نبي الله شعيب عليه السلام",
   "refs": [
@@ -364,6 +371,40 @@
   "minutes": 5,
   "cat": "prophets",
   "kidLine": "قال لقومه: لا تبخسوا الميزان."
+ },
+ {
+  "key": "musa",
+  "title": "نبي الله موسى عليه السلام",
+  "refs": [
+   [
+    28,
+    3,
+    28
+   ]
+  ],
+  "minutes": 15,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "harun",
+  "title": "نبي الله هارون عليه السلام",
+  "refs": [
+   [
+    20,
+    29,
+    36
+   ],
+   [
+    20,
+    90,
+    94
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": "كان سندًا لأخيه موسى.",
+  "added": true
  },
  {
   "key": "dawud",
@@ -392,6 +433,60 @@
   "minutes": 9,
   "cat": "prophets",
   "kidLine": "كان يفهم كلام النمل والطير."
+ },
+ {
+  "key": "ilyas",
+  "title": "نبي الله إلياس عليه السلام",
+  "refs": [
+   [
+    37,
+    123,
+    132
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "alyasa",
+  "title": "إليسع وذو الكفل عليهما السلام",
+  "refs": [
+   [
+    38,
+    48,
+    48
+   ],
+   [
+    21,
+    85,
+    86
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "yunus",
+  "title": "نبي الله يونس عليه السلام",
+  "refs": [
+   [
+    37,
+    139,
+    148
+   ],
+   [
+    21,
+    87,
+    88
+   ]
+  ],
+  "minutes": 7,
+  "cat": "prophets",
+  "kidLine": "نادى ربه في الظلمات، فنجّاه الله."
  },
  {
   "key": "zakariya",
@@ -458,101 +553,6 @@
   "minutes": 2,
   "cat": "prophets",
   "kidLine": "رحمة للعالمين."
- },
- {
-  "key": "ishaq",
-  "title": "نبي الله إسحاق عليه السلام",
-  "refs": [
-   [
-    37,
-    112,
-    113
-   ],
-   [
-    11,
-    69,
-    73
-   ]
-  ],
-  "minutes": 2,
-  "cat": "prophets",
-  "kidLine": null,
-  "added": true
- },
- {
-  "key": "yaqub",
-  "title": "نبي الله يعقوب عليه السلام",
-  "refs": [
-   [
-    2,
-    132,
-    133
-   ],
-   [
-    12,
-    83,
-    87
-   ]
-  ],
-  "minutes": 2,
-  "cat": "prophets",
-  "kidLine": "أوصى أبناءه أن يثبتوا على عبادة الله.",
-  "added": true
- },
- {
-  "key": "harun",
-  "title": "نبي الله هارون عليه السلام",
-  "refs": [
-   [
-    20,
-    29,
-    36
-   ],
-   [
-    20,
-    90,
-    94
-   ]
-  ],
-  "minutes": 2,
-  "cat": "prophets",
-  "kidLine": "كان سندًا لأخيه موسى.",
-  "added": true
- },
- {
-  "key": "ilyas",
-  "title": "نبي الله إلياس عليه السلام",
-  "refs": [
-   [
-    37,
-    123,
-    132
-   ]
-  ],
-  "minutes": 2,
-  "cat": "prophets",
-  "kidLine": null,
-  "added": true
- },
- {
-  "key": "alyasa",
-  "title": "إليسع وذو الكفل عليهما السلام",
-  "refs": [
-   [
-    38,
-    48,
-    48
-   ],
-   [
-    21,
-    85,
-    86
-   ]
-  ],
-  "minutes": 2,
-  "cat": "prophets",
-  "kidLine": null,
-  "added": true
  },
  {
   "key": "kahf",

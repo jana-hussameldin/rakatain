@@ -4482,6 +4482,14 @@
     }
   },
   "kidTabPlay": "العب واتعلم",
+  "kidVersesFromSurah": "من سورة {surah}",
+  "@kidVersesFromSurah": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      }
+    }
+  },
   "kidTaleAskTitle": "مش فاهم حاجة في القصة؟ اسأل رفيق",
   "kidTaleWordsHint": "دوس على أي كلمة صعبة وأنا أقولك معناها:",
   "kidTaleAskHint": "اكتب سؤالك عن القصة",
@@ -4502,6 +4510,13 @@
   "kidGameMannersSub": "اختار التصرف الحلو",
   "kidGameOrder": "رتّب القصة",
   "kidGameOrderSub": "رتّب أحداث قصة النبي",
+  "kidGameTrueFalse": "صح ولا غلط؟",
+  "kidGameTrueFalseSub": "اقرا الجملة وقول صح ولا غلط",
+  "kidGameQuiz": "سؤال وجواب",
+  "kidGameQuizSub": "أسئلة عن ديننا والأنبياء",
+  "kidTrue": "صح",
+  "kidFalse": "غلط",
+  "kidGameNext": "اللي بعده",
   "kidGameStar": "خدت نجمة النهارده على اللعبة دي",
   "kidPlayAgain": "العب تاني",
   "kidListenAyah": "اسمع الآية",

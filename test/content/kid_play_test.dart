@@ -63,4 +63,24 @@ void main() {
       }
     }
   });
+
+  test('quiz and true-or-false cards each have a right answer, a lesson and no repeats', () {
+    final quiz = (play['quiz'] as List).cast<Map<String, dynamic>>();
+    for (final q in quiz) {
+      final options = (q['o'] as List).cast<String>();
+      expect(options.length, 3, reason: q['q'] as String);
+      expect(options.toSet().length, 3, reason: q['q'] as String);
+      expect(q['a'], inInclusiveRange(0, 2));
+      expect((q['why'] as String).isNotEmpty, isTrue);
+    }
+    final claims = (play['truefalse'] as List).cast<Map<String, dynamic>>();
+    for (final c in claims) {
+      expect(c['t'], isA<bool>());
+      expect((c['why'] as String).isNotEmpty, isTrue);
+    }
+    expect(quiz.map((q) => q['q']).toSet().length, quiz.length);
+    expect(claims.map((c) => c['s']).toSet().length, claims.length);
+    final manners = (play['manners'] as List).cast<Map<String, dynamic>>();
+    expect(manners.map((m) => m['q']).toSet().length, manners.length);
+  });
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show AssetManifest;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -543,6 +544,7 @@ class KidTaleExtras extends ConsumerWidget {
         ],
         if (tale.verses case final verses? when verses.length >= 3) ...[
           KidVersesButton(verses: verses, dua: tale.dua),
+          KidVersesFollow(surah: verses[0], from: verses[1], to: verses[2]),
           SizedBox(height: 12.u),
         ],
         KidTaleBook(art: tale.art, lines: tale.tell, follow: tale.audio ?? taleKey),
@@ -930,10 +932,23 @@ class _KidTaleBookState extends ConsumerState<KidTaleBook> {
   }
 }
 
-/// The recordings bundled with the app, by name.
+/// The recordings bundled with the app, by name. Read from the asset manifest,
+/// so a recording that ships is always offered; the index is the fallback.
 final kidNarratedProvider = FutureProvider<Set<String>>((ref) async {
+  final bundle = ref.read(assetBundleProvider);
+  const prefix = 'assets/kid_audio/';
   try {
-    final raw = await ref.read(assetBundleProvider).loadString('assets/kid_audio/index.json');
+    final manifest = await AssetManifest.loadFromAssetBundle(bundle);
+    final names = {
+      for (final path in manifest.listAssets())
+        if (path.startsWith(prefix) && path.endsWith('.mp3')) path.substring(prefix.length, path.length - 4),
+    };
+    if (names.isNotEmpty) return names;
+  } on Object {
+    // Falls through to the index.
+  }
+  try {
+    final raw = await bundle.loadString('${prefix}index.json');
     return (jsonDecode(raw) as List).cast<String>().toSet();
   } on Object {
     return const {};
@@ -1060,6 +1075,89 @@ class KidVersesButton extends ConsumerWidget {
         .read(quranAudioProvider)
         .playKidVerses(context, verses[0], verses[1], verses[2], repeatEach: verses.length > 3 ? verses[3] : 1),
   );
+}
+
+/// The tale's verses written out as the sheikh recites them: the surah's name,
+/// then each verse appearing when its recitation starts, the one being read
+/// marked. What was recited stays on the page after the recitation ends.
+class KidVersesFollow extends ConsumerStatefulWidget {
+  const KidVersesFollow({required this.surah, required this.from, required this.to, super.key});
+
+  final int surah;
+  final int from;
+  final int to;
+
+  @override
+  ConsumerState<KidVersesFollow> createState() => _KidVersesFollowState();
+}
+
+class _KidVersesFollowState extends ConsumerState<KidVersesFollow> {
+  /// The last verse reached so far, or null before the recitation starts.
+  int? _reached;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = ref.watch(playingAyahProvider).valueOrNull;
+    final current = now != null && now.surah == widget.surah && now.ayah >= widget.from && now.ayah <= widget.to
+        ? now.ayah
+        : null;
+    if (current != null && (_reached == null || current > _reached! || current == widget.from)) {
+      // A new start from the first verse clears the page and writes it again.
+      _reached = current;
+    }
+    final reached = _reached;
+    if (reached == null) return const SizedBox.shrink();
+    final quran = ref.watch(contentProvider).quran;
+    return Padding(
+      padding: EdgeInsets.only(top: 10.u),
+      child: _Card(
+        child: AnimatedSize(
+          duration: Motion.medium,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Ic.bookOpen, size: 14.u, color: AppColors.kidLeafShade),
+                  SizedBox(width: 6.u),
+                  Flexible(
+                    child: _Text(
+                      context.l.kidVersesFromSurah(quran.surah(widget.surah).name),
+                      size: 12.5,
+                      bold: true,
+                      center: true,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 6.u),
+              for (var a = widget.from; a <= reached; a++)
+                TweenAnimationBuilder<double>(
+                  key: ValueKey(a),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: Motion.medium,
+                  builder: (context, t, child) => Opacity(
+                    opacity: t,
+                    child: Transform.translate(offset: Offset(0, (1 - t) * 8.u), child: child),
+                  ),
+                  child: Container(
+                    margin: EdgeInsets.only(bottom: 6.u),
+                    padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 4.u),
+                    decoration: BoxDecoration(
+                      color: a == current ? AppColors.kidSun.withValues(alpha: 0.3) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12.u),
+                    ),
+                    child: QuranText(quran.range(widget.surah, a, a), size: 16),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// For the parent: where each part of the tale comes from, verse by verse.

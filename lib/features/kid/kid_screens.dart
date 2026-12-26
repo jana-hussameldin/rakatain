@@ -742,8 +742,9 @@ class _MissionTab extends ConsumerWidget {
   }
 }
 
-/// The short surahs a child usually learns first, in the order taught.
-const _kidSurahs = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102];
+/// The surahs a child learns, in the order taught: al-Fatiha, then the last
+/// three parts of the Quran from the shortest surah back to al-Mujadila.
+final _kidSurahs = [1, for (var s = 114; s >= 58; s--) s];
 
 /// Verses the child has said three times, as "surah:ayah".
 Set<String> _doneAyahs(List<DbRow> log) => {
