@@ -121,7 +121,7 @@ class RafiqFailure extends RafiqEvent {
 /// device instead.
 const _firstByte = Duration(seconds: 9);
 const _idle = Duration(seconds: 10);
-const _total = Duration(seconds: 20);
+const _total = Duration(seconds: 15);
 
 /// Asks Rafiq, yielding the answer as it is written. The stream always ends
 /// with either [RafiqDone] or [RafiqFailure]; a caller that gets neither has

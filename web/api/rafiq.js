@@ -31,6 +31,8 @@
 //   RAFIQ_GLOBAL_DAILY   20000   model calls per day for the whole deployment
 //   RAFIQ_ORIGINS        *       comma separated origins allowed by CORS
 //   RAFIQ_PROBE_KEY              required to run GET ?probe=1 (header x-rafiq-probe)
+//   RAFIQ_TRUSTED_SEARCH         1 to answer religious questions from a search of the trusted
+//                                sites (needs Gemini billing); otherwise they are referred
 //   CEREBRAS_MODEL, GROQ_MODEL, GROQ_FAST_MODEL, OPENROUTER_MODEL, GEMINI_MODELS,
 //   GEMINI_CHEAP_MODEL
 //
@@ -64,6 +66,7 @@ const TOKENS_DEEP = 2600;
 
 const USER_DAILY = integer(process.env.RAFIQ_USER_DAILY, 30);
 const GLOBAL_DAILY = integer(process.env.RAFIQ_GLOBAL_DAILY, 20000);
+const TRUSTED_SEARCH = process.env.RAFIQ_TRUSTED_SEARCH === "1";
 // A signed-out reader gets a small lane of their own, keyed to the device id the
 // app makes once and keeps. Set this to 0 to turn the signed-out lane off.
 const ANON_DAILY = count(process.env.RAFIQ_ANON_DAILY, 8);
@@ -763,6 +766,12 @@ module.exports = async function handler(req, res) {
   // A religious question is searched on the trusted sites and checked
   // against them before anything reaches the reader.
   const religious = !tale && isReligious(text);
+  // Search grounding is a paid Gemini feature. Until it is turned on, a
+  // religious question is referred at once: no model, no quota, no wait.
+  if (religious && !TRUSTED_SEARCH) {
+    await logMiss(text, false);
+    return deliver(res, { answer: referral(), wantsStream, routes: map.routes, streamed: false, cached: false });
+  }
   const tier = !tale && (religious || SEEKS_EVIDENCE.test(text)) ? "deep" : "cheap";
   const key = personal ? null : cacheKey(text, tier, tale ? `kid:${tale.hash}` : map.hash);
 

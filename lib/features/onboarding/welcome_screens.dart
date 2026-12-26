@@ -56,6 +56,18 @@ class WelcomeScreen extends ConsumerWidget {
                 tone: ButtonTone.text,
                 onTap: () => context.push('/signup/email?existing=1'),
               ),
+              // No account, no email: the reader starts at once, and everything
+              // they do is kept on this phone under their own name.
+              AppButton(
+                context.l.continueOnDevice,
+                tone: ButtonTone.text,
+                onTap: () async {
+                  final store = ref.read(storeProvider);
+                  await store.setSetting('signup_mode', 'quick');
+                  await store.setSetting('next_intake_at', store.now.add(const Duration(hours: 48)).toIso8601String());
+                  if (context.mounted) context.push('/audience');
+                },
+              ),
             ],
           ),
         ),
@@ -192,14 +204,16 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
 
   String get _phoneDigits => _phone.text.replaceAll(RegExp(r'[\s-]'), '');
 
-  bool get _ready => _name.text.trim().isNotEmpty && _validPhone.hasMatch(_phoneDigits);
+  /// The phone is optional: someone who starts without an account is not
+  /// asked for anything beyond a name.
+  bool get _ready => _name.text.trim().isNotEmpty && (_phoneDigits.isEmpty || _validPhone.hasMatch(_phoneDigits));
 
   Future<void> _next() async {
     final store = ref.read(storeProvider);
     final name = _name.text.trim();
     if (!_ready) return;
     await store.saveAdult(name: name, gender: _gender);
-    await store.setSetting('phone', _phoneDigits);
+    if (_phoneDigits.isNotEmpty) await store.setSetting('phone', _phoneDigits);
     unawaited(ref.read(accountServiceProvider).saveContact(name: name, phone: _phoneDigits));
     final quick = await store.setting('signup_mode') == 'quick';
     if (!mounted) return;

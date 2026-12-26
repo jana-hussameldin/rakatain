@@ -888,3 +888,20 @@ List<VersePlace> rafiqNamedVerses(Map<String, dynamic> lexicon, String text) {
   final surah = place[0] as int;
   return [for (var a = place[1] as int; a <= (place[2] as int); a++) (surah: surah, ayah: a)];
 }
+
+/// A question about the religion itself: a ruling, a hadith, a verse, an act of
+/// worship. Such a question is answered only from the app's reviewed content
+/// or referred to the scholars; it is never written by a model.
+bool rafiqReligious(Map<String, dynamic> lexicon, String text) {
+  final folded = normalizeArabic(text);
+  final phrases = (lexicon['religiousPhrases'] as List? ?? const []).cast<String>();
+  if (phrases.any(folded.contains)) return true;
+  final stems = (lexicon['religious'] as List? ?? const []).cast<String>();
+  for (final raw in folded.split(' ')) {
+    final word = raw.replaceFirst(_religiousPrefix, '');
+    if (stems.any((stem) => word == stem || raw == stem || (stem.length >= 4 && word.startsWith(stem)))) return true;
+  }
+  return false;
+}
+
+final _religiousPrefix = RegExp('^[\u0648\u0641\u0628\u0644\u0643]?(\u0627\u0644)?');

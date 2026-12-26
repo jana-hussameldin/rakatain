@@ -757,6 +757,31 @@ class AppStore {
 
   /// Drops everything that belongs to the previous account before another one
   /// starts syncing on this device. Device-only tables stay untouched.
+  /// Moves everything recorded under the adult profile [guestId] to the other
+  /// adult profile on the device, then removes [guestId]. Used when a reader
+  /// who started without an account signs in to one that already has its own
+  /// profile: one name, with the history of both. A prayer logged on both is
+  /// kept as the account recorded it.
+  Future<void> foldAdultInto(String guestId) async {
+    final adults = (await profiles()).where((p) => !p.isChild).toList();
+    final target = adults.where((p) => p.id != guestId).firstOrNull;
+    if (target == null || !adults.any((p) => p.id == guestId)) return;
+
+    for (final table in const ['intake_answers', 'habit_runs']) {
+      for (final row in await _db.query(table, where: 'profile_id = ?', args: [guestId])) {
+        await _write(table, {...row, 'profile_id': target.id}, notify: false);
+      }
+    }
+    for (final row in await _db.query('prayer_logs', where: 'profile_id = ?', args: [guestId])) {
+      final id = '${target.id}:${row['date']}:${row['prayer']}';
+      final taken = await _db.query('prayer_logs', where: 'id = ?', args: [id], limit: 1);
+      if (taken.isEmpty) await _write('prayer_logs', {...row, 'id': id, 'profile_id': target.id}, notify: false);
+      await _remove('prayer_logs', row['id']! as String);
+    }
+    await _remove('profiles', guestId);
+    if (await setting('active_profile') == guestId) await setSetting('active_profile', target.id);
+  }
+
   Future<void> resetSyncedData() async {
     for (final table in syncedTables) {
       await _db.delete(table);

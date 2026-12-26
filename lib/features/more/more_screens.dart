@@ -69,11 +69,6 @@ class MoreScreen extends ConsumerWidget {
         (context.l.learnReadTitle, () => go('/learn-read')),
         (context.l.newMuslimTitle, () => go('/new-muslim')),
       ]),
-      _Group(Ic.usersRound, context.l.moreFamily, [
-        (context.l.circlesTitle, () => go('/circles')),
-        (context.l.kinTitle, () => go('/kin')),
-        (context.l.parentDashboard, () => go('/parents/gate')),
-      ]),
       _Group(Ic.handHeart, context.l.moreGood, [
         (context.l.zakatTitle, () => go('/zakat')),
         (context.l.piggyTitle, () => context.openWithIntro(ref, 'give', '/piggy')),

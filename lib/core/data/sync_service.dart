@@ -15,6 +15,7 @@ class SyncService {
   Future<void>? _current;
 
   static const _owner = 'sync_owner';
+  static const _guest = 'sync_guest_adult';
   static const _page = 500;
 
   void start() {
@@ -33,20 +34,38 @@ class SyncService {
       await _claimDevice();
       await _push();
       await _pull();
+      await _foldGuest();
+      await _push();
     } on Object {
       // No connection or server trouble: the outbox keeps the changes for later.
     }
   }
 
   /// A different account signing in must never receive the previous owner's
-  /// rows. Data written before any sign-in is adopted by the first account.
+  /// rows. What the reader did before signing in at all is kept: a new account
+  /// adopts it, and an account that already has its own profile takes it in
+  /// under that profile (see [_foldGuest]).
   Future<void> _claimDevice() async {
     final user = _account.userId;
     if (user == null) throw StateError('Signed in without a user id');
     final owner = await _store.setting(_owner);
     if (owner == user) return;
-    if (owner != null) await _store.resetSyncedData();
+    if (owner != null) {
+      await _store.resetSyncedData();
+    } else if (await _store.adultProfile() case final guest?) {
+      await _store.setSetting(_guest, guest.id);
+    }
     await _store.setSetting(_owner, user);
+  }
+
+  /// Once the account's rows are in, the profile made without an account is
+  /// folded into the account's own, so the reader sees one name with
+  /// everything they did on both.
+  Future<void> _foldGuest() async {
+    final guest = await _store.setting(_guest);
+    if (guest == null) return;
+    await _store.foldAdultInto(guest);
+    await _store.setSetting(_guest, null);
   }
 
   /// A row the server refuses (a table not created there yet, say) stays in

@@ -134,4 +134,36 @@ void main() {
       expect(await store.privateDuas('answered'), hasLength(1));
     });
   });
+
+  group('signing in after using the app without an account', () {
+    test("the device's profile is folded into the account's own", () async {
+      final guest = await store.saveAdult(name: 'Guest');
+      await store.logPrayer(guest.id, today, 0, PrayerState.onTime);
+      await store.logPrayer(guest.id, today, 1, PrayerState.late);
+      await store.applyRemote('profiles', {'id': 'acct', 'kind': 'adult', 'name': 'Jana', 'updated_at': 1});
+      await store.applyRemote('prayer_logs', {
+        'id': 'acct:${dateKey(today)}:0',
+        'profile_id': 'acct',
+        'date': dateKey(today),
+        'prayer': 0,
+        'state': PrayerState.excused.name,
+        'updated_at': 1,
+      });
+
+      await store.foldAdultInto(guest.id);
+
+      final adults = (await store.profiles()).where((p) => !p.isChild).toList();
+      expect(adults.map((p) => p.name).toList(), ['Jana']);
+      final logs = await store.prayerLogs(today, today);
+      expect(logs['${dateKey(today)}:0'], PrayerState.excused);
+      expect(logs['${dateKey(today)}:1'], PrayerState.late);
+      expect(db.count('prayer_logs'), 2);
+    });
+
+    test('with no profile on the account, the device profile is kept as it is', () async {
+      final guest = await store.saveAdult(name: 'Guest');
+      await store.foldAdultInto(guest.id);
+      expect((await store.profiles()).single.name, 'Guest');
+    });
+  });
 }

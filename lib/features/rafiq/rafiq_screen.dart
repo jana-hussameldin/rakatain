@@ -10,6 +10,7 @@ import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/core/content/share_texts.dart';
 import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/content/knowledge.dart';
 import 'package:rakatain/core/content/reciters.dart';
 import 'package:rakatain/core/content/verse_locator.dart';
 import 'package:rakatain/core/content/search.dart';
@@ -61,6 +62,8 @@ class _Action {
   final String label;
   final FutureOr<void> Function() run;
 }
+
+enum _Miss { offline, limit, other }
 
 class _Message {
   _Message.mine(this.text) : mine = true, actions = const [], extra = null;
@@ -123,6 +126,30 @@ Widget? _versesCard(List<String> refs) {
   if (cards.isEmpty) return null;
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);
 }
+
+/// Every lesson in the app as passages Rafiq can answer from, offline.
+final appKnowledgeProvider = FutureProvider((ref) async {
+  final content = ref.watch(contentProvider);
+  final bundle = ref.read(assetBundleProvider);
+  final understand = jsonDecode(await bundle.loadString('assets/content/understand.json')) as Json;
+  final sahaba = jsonDecode(await bundle.loadString('assets/content/sahaba.json')) as List;
+  final topics = jsonDecode(await bundle.loadString('assets/content/topics.json')) as Json;
+  final lexicon = content.rafiqLexicon;
+  List<String> words(Object? list) => (list as List? ?? const []).cast<String>();
+  return AppKnowledge.fromContent(
+    fiqh: content.fiqh,
+    seerah: content.seerah,
+    tajweed: content.tajweed,
+    quiz: content.quiz,
+    understand: (understand['sections'] as List).cast<Json>(),
+    sahaba: sahaba.cast<Json>(),
+    ignore: [...words(topics['filler']), ...words(lexicon['knowledgeIgnore'])],
+    alias: (lexicon['knowledgeAlias'] as Map? ?? const {}).cast<String, String>(),
+    how: words(lexicon['knowledgeHow']),
+    howHeads: words(lexicon['knowledgeHowHeads']),
+    quizSkip: words(lexicon['knowledgeQuizSkip']),
+  );
+});
 
 /// Answers from the reviewed topics, the mushaf and sound hadith only.
 final localAnswererProvider = FutureProvider((ref) async {
@@ -213,9 +240,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Why the last model call failed, kept only for admins.
   String? _failure;
 
-  /// The last question could not reach the model at all, so the reader is
-  /// told it needs a connection rather than that nothing was found.
-  bool _offline = false;
+  /// What kept the model from answering the last question.
+  _Miss _miss = _Miss.other;
 
   /// The id this install is known by when nobody is signed in.
   String? _device;
@@ -588,8 +614,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     // content cannot: it is asked with evidence search, and the scholars are
     // offered when it cannot answer.
     if (intent.type == RafiqIntentType.needsHuman) {
-      if (await _askModel(text)) return;
-      if (mounted) _referToScholars();
+      if (await _knowledgeAnswer(text)) return;
+      if (mounted) _referToScholars(text);
       return;
     }
 
@@ -652,6 +678,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (await _topicAnswer(text)) return;
     if (!mounted) return;
 
+    // A lesson of the app that covers the question: fiqh, seerah, tajweed,
+    // the companions, the meaning of the prayer, the quiz answers.
+    if (await _knowledgeAnswer(text)) return;
+    if (!mounted) return;
+
     // The curated subjects and the mushaf's own words, when they are sure of
     // themselves; a question of "why" or "is it allowed" is not settled by a
     // word search, so it goes on to the model.
@@ -677,7 +708,6 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       return _showLocal(local, text);
     }
     if (!asksWhy && _showSearch(text)) return;
-    if (_seeksRuling(text)) return _referToScholars();
     _showMiss(text);
   }
 
@@ -700,17 +730,59 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return words is List && words.cast<String>().any(normalizeArabic(text).contains);
   }
 
-  /// When no model answers a question about a ruling, the reader is pointed
-  /// to the scholars rather than left with a guess.
-  void _referToScholars() {
+  bool _religious(String text) => rafiqReligious(ref.read(contentProvider).rafiqLexicon, text);
+
+  /// A passage from one of the app's lessons, shown as it was reviewed, with
+  /// its source and the lesson it came from. A question of a ruling also gets
+  /// the scholars, since a lesson states the rule and not the reader's case.
+  Future<bool> _knowledgeAnswer(String text) async {
+    final AppKnowledge knowledge;
+    try {
+      knowledge = await ref.read(appKnowledgeProvider.future);
+    } on Object {
+      return false;
+    }
+    if (!mounted) return false;
+    final hit = knowledge.best(text);
+    if (hit == null) return false;
+    final l = context.l;
+    final ruling = _seeksRuling(text);
+    _add(
+      _Message.reply(
+        [
+          l.rafiqFromLesson(hit.section == null ? hit.title : '${hit.title}: ${hit.section}'),
+          hit.text,
+          if (hit.source case final source?) l.rafiqSourceLine(source),
+          if (ruling) l.rafiqLessonRuling,
+        ].join('\n\n'),
+        actions: [
+          _Action(l.open, () => context.push(hit.route)),
+          if (ruling) ...[
+            _Action(l.callIfta, () => ref.read(externalServiceProvider).call('107')),
+            _Action(l.callAzhar, () => ref.read(externalServiceProvider).call('19906')),
+          ],
+        ],
+      ),
+    );
+    return true;
+  }
+
+  /// A religious question the app cannot answer ends here, whatever the
+  /// network or the daily limit: the scholars who answer for free and the
+  /// sites where the reader can look.
+  void _referToScholars(String text) {
+    unawaited(_reportMiss(text));
     final admin = _failure;
+    final open = ref.read(externalServiceProvider).open;
     _add(
       _Message.reply(
         context.l.rafiqAskScholars,
         extra: admin == null ? null : Muted(context.l.rafiqDiagnostic(admin), size: 8.4),
         actions: [
-          _Action(context.l.callAzhar, () => ref.read(externalServiceProvider).call('19906')),
           _Action(context.l.callIfta, () => ref.read(externalServiceProvider).call('107')),
+          _Action(context.l.callAzhar, () => ref.read(externalServiceProvider).call('19906')),
+          _Action(context.l.rafiqOpenIftaSite, () => open('https://www.dar-alifta.org')),
+          _Action(context.l.rafiqOpenDorar, () => open('https://dorar.net/hadith')),
           _Action(context.l.askTitle, () => context.push('/ask')),
         ],
       ),
@@ -1062,27 +1134,42 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   }
 
   /// The honest miss: nothing in the app, and nothing from the model.
+  /// A question Rafiq could not answer. A religious one goes to the scholars;
+  /// any other is told why, by what stopped it, with a way to try again.
   void _showMiss(String text) {
-    if (_offline) {
-      _add(_Message.reply(context.l.rafiqNeedsInternet));
-      return;
-    }
+    if (_religious(text)) return _referToScholars(text);
+    final l = context.l;
+    final admin = _failure;
     _add(
       _Message.reply(
-        context.l.rafiqNotFound,
-        extra: _failure == null ? null : Muted(context.l.rafiqDiagnostic(_failure!), size: 8.4),
-        actions: [
-          // Outside sources are the reader's call: it opens their browser,
-          // and the reply says plainly the results were not reviewed here.
-          _Action(
-            context.l.rafiqSearchWeb,
-            () => ref
-                .read(externalServiceProvider)
-                .open('https://www.google.com/search?q=${Uri.encodeQueryComponent(text)}'),
-          ),
-        ],
+        switch (_miss) {
+          _Miss.offline => l.rafiqNeedsInternet,
+          _Miss.limit => l.rafiqLimitToday,
+          _Miss.other => l.rafiqNotSure,
+        },
+        extra: admin == null ? null : Muted(l.rafiqDiagnostic(admin), size: 8.4),
+        actions: [if (_miss != _Miss.limit) _Action(l.retry, () => _askMore(text))],
       ),
     );
+  }
+
+  /// A religious question the app could not answer is still sent, in the
+  /// background, so it joins the list of questions to add reviewed answers
+  /// for. The server refers it without asking any model.
+  Future<void> _reportMiss(String text) async {
+    try {
+      final device = await _deviceId();
+      await askRafiq(
+        text: scrubPersonalData(text),
+        history: const [],
+        map: const [],
+        me: '',
+        device: device,
+        token: rafiqAccessToken(),
+      ).drain<void>();
+    } on Object {
+      // A list of misses is a convenience; the reader already has the referral.
+    }
   }
 
   /// Asks the model with identifiers removed, writing the answer into the chat
@@ -1090,7 +1177,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// back to the device.
   Future<bool> _askModel(String text) async {
     _failure = null;
-    _offline = false;
+    _miss = _Miss.other;
+    // A question about the religion is never written by a model: it is
+    // answered from the app's reviewed content or referred to the scholars.
+    if (_religious(text)) return false;
     if (!await ref.read(storeProvider).flag('rafiq_ai', fallback: true) || !mounted) return false;
     final token = rafiqAccessToken();
     final device = await _deviceId();
@@ -1144,7 +1234,11 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         case RafiqFailure(reason: final why):
           reason = why;
           // No status code means the request never reached the server.
-          _offline = !RegExp(r'^\d{3} ').hasMatch(why);
+          _miss = why.startsWith('429')
+              ? _Miss.limit
+              : RegExp(r'^\d{3} ').hasMatch(why) || why.contains('Timeout')
+              ? _Miss.other
+              : _Miss.offline;
       }
     }
 
@@ -1159,6 +1253,12 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (written && message.text.trim().length >= 40) return true;
     if (mounted) setState(() => _messages.remove(message));
     return false;
+  }
+
+  /// A button that asks for more: the model when it may answer, the scholars
+  /// when it may not or does not.
+  Future<void> _askMore(String text) async {
+    if (!await _askModel(text) && mounted) _showMiss(text);
   }
 
   Future<String> _deviceId() async => _device ??= await rafiqDeviceId(ref.read(storeProvider));
@@ -1293,7 +1393,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         actions: [
           for (final a in (entry['actions'] as List).cast<Json>())
             _Action(a['label'] as String, () => context.push(a['route'] as String)),
-          _Action(context.l.rafiqAskMore, () => _askModel(text)),
+          _Action(context.l.rafiqAskMore, () => _askMore(text)),
         ],
       ),
     );
@@ -1851,7 +1951,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                   .share(surahTouchShare(context.l, ref.read(contentProvider).quran, surah, touch)),
             ),
           _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=$surah&visit=1')),
-          if (occasion == null && asksOccasion) _Action(context.l.rafiqSearchOccasion, () => _askModel(text)),
+          if (occasion == null && asksOccasion) _Action(context.l.rafiqSearchOccasion, () => _askMore(text)),
         ],
       ),
     );
@@ -2112,7 +2212,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         actions: [
           for (final b in books.take(3))
             _Action(context.l.rafiqOpenBook(b.title, b.collection), () => context.push(b.route)),
-          _Action(context.l.rafiqAskMore, () => _askModel(word)),
+          _Action(context.l.rafiqAskMore, () => _askMore(word)),
         ],
       ),
     );
@@ -2202,7 +2302,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           onSituation: (_) => context.push('/duas'),
         ),
         actions: [
-          _Action(context.l.rafiqAskMore, () => _askModel(text)),
+          _Action(context.l.rafiqAskMore, () => _askMore(text)),
           _Action(context.l.anotherDua, () => context.push('/duas')),
         ],
       ),
@@ -2241,7 +2341,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=${first.$1}&ayah=${first.$2}&visit=1')),
           if (first != null) _Action(context.l.rafiqExplainVerse, () => context.push('/ayah/${first.$1}/${first.$2}')),
           // The rules answered; the reader can still ask the model for more.
-          _Action(context.l.rafiqAskMore, () => _askModel(text)),
+          _Action(context.l.rafiqAskMore, () => _askMore(text)),
         ],
       ),
     );
