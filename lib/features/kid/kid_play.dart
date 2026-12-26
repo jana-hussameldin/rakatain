@@ -960,9 +960,9 @@ class _OrderGameState extends ConsumerState<_OrderGame> with _Rounds {
       unawaited(ref.read(kidTalesProvider.future).then((_) => mounted ? setState(setUp) : null));
       return;
     }
-    final fit = tales.values.where((t) => t.tell.length >= 3 && t.tell.length <= 5).toList();
+    final fit = tales.values.where((t) => t.short.length >= 3 && t.short.length <= 5).toList();
     final tale = fit[random.nextInt(fit.length)];
-    _lines = tale.tell;
+    _lines = tale.short;
     _art = tale.art;
     _shown = [for (var i = 0; i < _lines.length; i++) i]..shuffle(random);
     _next = 0;

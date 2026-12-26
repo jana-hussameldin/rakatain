@@ -1087,10 +1087,17 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
 
   @override
   Widget build(BuildContext context) {
-    const cats = ['animals', 'prophets', 'women', 'heroes'];
-    final stories = ref.watch(contentProvider).stories.where((s) => s['cat'] == cats[_cat]).toList();
+    const cats = ['animals', 'prophets', 'women', 'heroes', 'quran'];
     if (_cat == 3) return _heroes(context);
     final tales = ref.watch(kidTalesRawProvider).valueOrNull ?? const <String, Json>{};
+    // Stories from the shelf that have a told version, then tales told only
+    // for children, such as the women companions.
+    final stories = <Json>[
+      for (final s in ref.watch(contentProvider).stories)
+        if (s['cat'] == cats[_cat] && tales.containsKey(s['key'])) s,
+      for (final MapEntry(:key, :value) in tales.entries)
+        if (value['cat'] == cats[_cat]) {'key': key, 'title': value['title']},
+    ];
     final narrated = ref.watch(kidNarratedProvider).valueOrNull ?? const <String>{};
     bool heard(Json story) => narrated.contains(tales[story['key']]?['audio'] ?? story['key']);
     if (_open != null) {
@@ -1118,7 +1125,13 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
       children: [
         _KidTitle(context.l.kidTabTales),
         Segmented(
-          items: [context.l.catAnimals, context.l.catProphets, context.l.catWomen, context.l.kidCatHeroes],
+          items: [
+            context.l.catAnimals,
+            context.l.catProphets,
+            context.l.catWomen,
+            context.l.kidCatHeroes,
+            context.l.catQuranStories,
+          ],
           selected: _cat,
           onChanged: (v) => setState(() => _cat = v),
         ),
@@ -1214,7 +1227,7 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
       children: [
         _KidTitle(l.kidTabTales),
         Segmented(
-          items: [l.catAnimals, l.catProphets, l.catWomen, l.kidCatHeroes],
+          items: [l.catAnimals, l.catProphets, l.catWomen, l.kidCatHeroes, l.catQuranStories],
           selected: _cat,
           onChanged: (v) => setState(() => _cat = v),
         ),

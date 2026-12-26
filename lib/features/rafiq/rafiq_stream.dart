@@ -133,6 +133,10 @@ Stream<RafiqEvent> askRafiq({
   required String me,
   required String device,
   String? token,
+
+  /// A tale a child just heard, for a question about it: title, lines and
+  /// sources. The answer then stays inside the tale.
+  Map<String, Object?>? tale,
 }) async* {
   final client = http.Client();
   Timer? watchdog;
@@ -144,7 +148,7 @@ Stream<RafiqEvent> askRafiq({
         'x-rafiq-device': device,
         if (token != null && token.isNotEmpty) 'authorization': 'Bearer $token',
       })
-      ..body = jsonEncode({'text': text, 'history': history, 'map': map, 'me': me});
+      ..body = jsonEncode({'text': text, 'history': history, 'map': map, 'me': me, 'tale': ?tale});
 
     final http.StreamedResponse response;
     try {

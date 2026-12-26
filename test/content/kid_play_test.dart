@@ -48,4 +48,19 @@ void main() {
       expect(quran.isValid(v[0], v[1]) && quran.isValid(v[0], v[2]) && v[1] <= v[2], isTrue, reason: key);
     }
   });
+
+  test('every tale explains its hard words, each one found in the telling', () {
+    final tales = jsonDecode(File('assets/content/kid_tales.json').readAsStringSync()) as Map<String, dynamic>;
+    String plain(String s) => s.replaceAll(RegExp('[\u064B-\u0652\u0670]'), '');
+    for (final MapEntry(:key, :value) in tales.entries) {
+      final t = value as Map<String, dynamic>;
+      final words = ((t['words'] as List?) ?? const []).cast<Map<String, dynamic>>();
+      expect(words, isNotEmpty, reason: key);
+      final body = plain([t['title'], ...(t['tell'] as List), t['lesson']].join(' '));
+      for (final w in words) {
+        expect(body.contains(plain(w['w'] as String)), isTrue, reason: '$key ${w['w']}');
+        expect((w['m'] as String).isNotEmpty, isTrue, reason: '$key ${w['w']}');
+      }
+    }
+  });
 }

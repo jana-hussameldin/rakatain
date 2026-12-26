@@ -11,6 +11,7 @@ import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/kid/kid_screens.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/rafiq/rafiq_stream.dart';
 
 /// A multiple-choice question. The first option in the file is the right one;
 /// [shuffled] mixes them so the answer is not always on top.
@@ -62,12 +63,18 @@ class KidValue {
   String get heroAvatar => hero == 'layla' ? 'girl_light_brown_plum' : 'boy_medium_black_teal';
 }
 
-/// The told version of a tale for children, read aloud by the device voice.
+/// The told version of a tale for children, read aloud by its recorded narrator.
 /// Verses themselves are only ever played from a reciter.
 class KidTale {
   KidTale.fromJson(Map<String, dynamic> j)
     : art = j['art'] as String,
+      title = j['title'] as String? ?? '',
       tell = (j['tell'] as List).cast<String>(),
+      words = [
+        for (final w in ((j['words'] as List?) ?? const []).cast<Map<String, dynamic>>())
+          (w['w'] as String, w['m'] as String),
+      ],
+      short = ((j['short'] ?? j['tell']) as List).cast<String>(),
       lesson = j['lesson'] as String,
       quiz = KidQuiz.fromJson(j['quiz'] as Map<String, dynamic>),
       verses = (j['verses'] as List?)?.cast<int>(),
@@ -76,7 +83,16 @@ class KidTale {
       dua = (j['end'] as String? ?? '').contains('دُعَاءَ');
 
   final String art;
+  final String title;
   final List<String> tell;
+
+  /// Words in the telling a child may not know, each with a simple meaning
+  /// written for children.
+  final List<(String, String)> words;
+
+  /// A few lines of the tale for the put-in-order game; the full telling is
+  /// too long to arrange.
+  final List<String> short;
   final String lesson;
   final KidQuiz quiz;
 
@@ -540,6 +556,8 @@ class KidTaleExtras extends ConsumerWidget {
             ],
           ),
         ),
+        SizedBox(height: 12.u),
+        KidTaleAsk(tale: tale),
         if (tale.sources.isNotEmpty) ...[
           SizedBox(height: 12.u),
           Center(child: KidSourcesButton(sources: tale.sources)),
@@ -556,6 +574,227 @@ class KidTaleExtras extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Help with a tale the child did not fully understand: the hard words with
+/// meanings written for children, and a question for Rafiq answered from the
+/// tale itself.
+class KidTaleAsk extends ConsumerStatefulWidget {
+  const KidTaleAsk({required this.tale, super.key});
+
+  final KidTale tale;
+
+  @override
+  ConsumerState<KidTaleAsk> createState() => _KidTaleAskState();
+}
+
+class _KidTaleAskState extends ConsumerState<KidTaleAsk> {
+  final _question = TextEditingController();
+  final _history = <Map<String, Object?>>[];
+  int? _word;
+  String _asked = '';
+  String _answer = '';
+  List<(int, int)> _verses = const [];
+  bool _waiting = false;
+  String? _note;
+  int _run = 0;
+
+  @override
+  void dispose() {
+    _question.dispose();
+    super.dispose();
+  }
+
+  Future<void> _ask() async {
+    final text = _question.text.trim();
+    if (text.isEmpty || _waiting) return;
+    final l = context.l;
+    final run = ++_run;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _word = null;
+      _asked = text;
+      _answer = '';
+      _verses = const [];
+      _note = null;
+      _waiting = true;
+    });
+    final store = ref.read(storeProvider);
+    if (!await store.flag('rafiq_ai', fallback: true)) {
+      if (mounted && run == _run) {
+        setState(() {
+          _waiting = false;
+          _note = l.kidTaleAskOff;
+        });
+      }
+      return;
+    }
+    final device = await rafiqDeviceId(store);
+    if (!mounted || run != _run) return;
+    final tale = widget.tale;
+    var painted = '';
+    var done = false;
+    await for (final event in askRafiq(
+      text: text,
+      history: List.of(_history),
+      map: const [],
+      me: '',
+      device: device,
+      token: rafiqAccessToken(),
+      tale: {'title': tale.title, 'lines': tale.tell, 'sources': tale.sources},
+    )) {
+      if (!mounted || run != _run) return;
+      switch (event) {
+        case RafiqDelta(text: final chunk):
+          painted += chunk;
+          setState(() {
+            _waiting = false;
+            _answer = withoutMarkers(painted).trim();
+          });
+        case RafiqReset():
+          painted = '';
+          setState(() => _answer = '');
+        case RafiqDone(:final answer):
+          done = true;
+          setState(() {
+            _waiting = false;
+            _answer = answer.reply.isEmpty ? withoutMarkers(painted).trim() : answer.reply;
+            _verses = answer.verses.take(1).toList();
+          });
+        case RafiqFailure():
+          break;
+      }
+    }
+    if (!mounted || run != _run) return;
+    if (done && _answer.isNotEmpty) {
+      _history
+        ..add({'mine': true, 'text': text})
+        ..add({'mine': false, 'text': _answer});
+      if (_history.length > 8) _history.removeRange(0, _history.length - 8);
+      _question.clear();
+    }
+    setState(() {
+      _waiting = false;
+      if (!done || _answer.isEmpty) {
+        _answer = '';
+        _note = l.kidTaleAskBusy;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final words = widget.tale.words;
+    final word = _word;
+    final quran = ref.watch(contentProvider).quran;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              RafiqBot(size: 40.u, kid: AppColors.kidSky, mood: _waiting ? RafiqMood.talking : RafiqMood.greeting),
+              SizedBox(width: 8.u),
+              Expanded(child: _Text(l.kidTaleAskTitle, size: 12.5, bold: true)),
+            ],
+          ),
+          if (words.isNotEmpty) ...[
+            SizedBox(height: 8.u),
+            _Text(l.kidTaleWordsHint, size: 10.5),
+            SizedBox(height: 6.u),
+            Wrap(
+              spacing: 6.u,
+              runSpacing: 6.u,
+              children: [
+                for (final (i, (w, _)) in words.indexed)
+                  Pressable(
+                    onTap: () => setState(() => _word = _word == i ? null : i),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.u, vertical: 6.u),
+                      decoration: BoxDecoration(
+                        color: word == i ? AppColors.kidSun : AppColors.kidSky.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(14.u),
+                      ),
+                      child: _Text(w, size: 11, bold: true),
+                    ),
+                  ),
+              ],
+            ),
+            if (word != null && word < words.length) ...[
+              SizedBox(height: 8.u),
+              Container(
+                padding: EdgeInsets.all(10.u),
+                decoration: BoxDecoration(
+                  color: AppColors.kidSun.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(14.u),
+                ),
+                child: _Text('${words[word].$1}: ${words[word].$2}', size: 11.5),
+              ),
+            ],
+          ],
+          SizedBox(height: 10.u),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _question,
+                  maxLength: 200,
+                  minLines: 1,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _ask(),
+                  style: TextStyle(fontFamily: AppFonts.kid, fontSize: 12.u, color: AppColors.kidPlum),
+                  decoration: InputDecoration(
+                    hintText: l.kidTaleAskHint,
+                    counterText: '',
+                    isDense: true,
+                    filled: true,
+                    fillColor: AppColors.kidBackground,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12.u, vertical: 10.u),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14.u),
+                      borderSide: const BorderSide(color: AppColors.kidBorder, width: 2),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14.u),
+                      borderSide: const BorderSide(color: AppColors.kidBorder, width: 2),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 6.u),
+              Pressable(
+                onTap: _waiting ? null : _ask,
+                semanticLabel: l.kidTaleAskSend,
+                child: Container(
+                  width: 40.u,
+                  height: 40.u,
+                  decoration: const BoxDecoration(color: AppColors.kidSun, shape: BoxShape.circle),
+                  child: Icon(Ic.send, size: 17.u, color: AppColors.kidPlum),
+                ),
+              ),
+            ],
+          ),
+          if (_asked.isNotEmpty && (_waiting || _answer.isNotEmpty || _note != null)) ...[
+            SizedBox(height: 10.u),
+            _Text(_asked, size: 10.5),
+            SizedBox(height: 4.u),
+            if (_waiting) _Text(l.kidTaleAskThinking, size: 11.5, bold: true),
+            if (_answer.isNotEmpty) _Text(_answer, size: 12, bold: true),
+            for (final (s, a) in _verses) ...[
+              SizedBox(height: 6.u),
+              QuranText(quran.ayah(s, a), size: 15),
+              _Text(context.ayahLabel(s, a), size: 9, center: true),
+            ],
+          ],
+          if (_note case final note?) ...[SizedBox(height: 6.u), _Text(note, size: 11)],
+          SizedBox(height: 6.u),
+          _Text(l.kidTaleAskNote, size: 9),
+        ],
+      ),
     );
   }
 }
