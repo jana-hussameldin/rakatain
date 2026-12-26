@@ -153,9 +153,10 @@
     })();
   </script>
   <script>
-    // Compass for the qibla screen. iPhone reports a true heading after the
-    // reader allows motion access from a tap; Android Chrome reports an
-    // absolute orientation that is turned into a heading here.
+    // Compass for the qibla screen. iPhone reports a magnetic heading after
+    // the reader allows motion access from a tap; Android Chrome reports an
+    // absolute (magnetic) orientation that is turned into a heading here. The
+    // app adds the local magnetic declination to both.
     window.rakatainCompass = (function () {
       var running = false;
       function send(heading, accuracy) {

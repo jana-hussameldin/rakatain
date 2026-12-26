@@ -8,6 +8,13 @@
 //   4. ask one free-tier provider and stream its tokens back on this response
 //   5. one retry on a different provider, then 503 and the app answers itself
 //
+// A religious question (isReligious) is asked only of Gemini with Google
+// Search, told to read only the TRUSTED sites, and its answer is shown only
+// when one of those sites is among the pages the search read. Otherwise the
+// reader is sent to Dar al-Ifta (107) and the Azhar fatwa centre (19906), and
+// the question is logged as unanswered for the content to be added after
+// review.
+//
 // Every lane is a free plan. Cerebras, Groq and OpenRouter carry the everyday
 // questions; Gemini (also free) is the escalation for ruling and evidence
 // questions, where its search grounding earns the extra latency, and the last
@@ -33,7 +40,7 @@
 
 const crypto = require("node:crypto");
 
-const CACHE_VERSION = "rafiq-2";
+const CACHE_VERSION = "rafiq-3";
 const MAX_TEXT = 800;
 const HISTORY_TURNS = 8;
 const MAX_ACTIONS = 2;
@@ -88,6 +95,7 @@ RELIGIOUS KNOWLEDGE
 - Never write Quran text yourself. When a verse is relevant, add a line "AYAH: surah:ayah" (for example "AYAH: 2:183"); the app shows the exact verse from its verified mushaf. At most three.
 - Quote a hadith only when you are confident of its collection and number, and say them (for example "رواه البخاري 6018"). Never use a weak or fabricated hadith as evidence; if asked about one, say plainly that it is weak or fabricated.
 - Never invent sources, numbers or quotes. If unsure, say so honestly.
+- Accuracy comes before helpfulness. If you are not certain a religious fact is correct and cannot name its source, do not state it: say plainly that you could not confirm it, and point to Dar al-Ifta (107) or the Azhar centre (19906). A wrong religious answer is worse than no answer.
 - Do not issue personal fatwas. For personal cases (divorce, inheritance shares, oaths, vows, debts, disputes, medical exemptions) give the general principle and refer the user to the Al-Azhar Global Centre for Electronic Fatwa (hotline 19906) or Dar al-Ifta al-Misriyya (107 inside Egypt).
 
 ANYTHING ELSE
@@ -95,7 +103,12 @@ ANYTHING ELSE
 - Answer everyday questions as a Muslim friend would, with a light Islamic touch where it fits naturally. For example, asked for a girl's name, suggest مريم first because she is named in the Quran (AYAH: 19:16), then other names with good meanings and their roots in the Quran or Sunnah; asked about travel, mention the travel dua.
 - If the user seems distressed, answer with compassion first. For any hint of self-harm, urge them to reach someone they trust or emergency services right away.
 - Never claim to be human. When asked who or what you are, or when the user treats your words as a fatwa, say plainly that you are Rafiq, an AI assistant inside Rakatain whose job is to lead them to the information and its source (the Quran, authentic hadith with its reference, recognised tafsir), not to issue rulings or give a tafsir of your own (meanings come only from recognised tafsir, named); for a personal ruling, point them to Dar al-Ifta (107 inside Egypt) or the Azhar fatwa centre (19906), both reachable from the app.
-- Name the source of every religious fact you give: surah and ayah for the Quran, book and number for a hadith.`;
+- Name the source of every religious fact you give: surah and ayah for the Quran, book and number for a hadith.
+
+TRUSTED SOURCES ONLY
+- For any religious question (a ruling, a hadith, a verse's meaning, a story of a prophet or companion, a dua, worship), first search the web and use only these sites: dar-alifta.org (Dar al-Ifta al-Misriyya), azhar.eg (Al-Azhar), dorar.net (hadith and their gradings), sunnah.com, quran.com, tafsir.app, quran.ksu.edu.sa, islamweb.net. Put a site filter in each search, for example: "حكم قصر الصلاة site:dar-alifta.org".
+- Answer only with what those pages say. Quote a hadith only when dorar.net or sunnah.com shows it, and give its grading as shown there.
+- If those sites do not answer the question, write exactly NO_TRUSTED_ANSWER and nothing else. Never fill the gap from memory.`;
 
 // A child asking about a tale they have just heard. The story arrives with the
 // question, so the answer stays inside it; nothing about the reader is sent.
@@ -137,6 +150,147 @@ function kidPrompt(tale) {
 // Gemini's search grounding when Gemini is the one answering.
 const SEEKS_EVIDENCE = /(حكم|يجوز|حلال|حرام|فتو|دليل|مكروه|واجب|سنة|بدعة|هل يصح|ما رأي|رأي الشرع|الإسلام في)/;
 
+// A religious question is answered only from these sites, found through
+// search, and only when one of them backs the answer. Otherwise the reader is
+// sent to Dar al-Ifta and the Azhar fatwa centre.
+const TRUSTED = [
+  "dar-alifta.org", // Dar al-Ifta al-Misriyya
+  "azhar.eg", // Al-Azhar and its fatwa centre
+  "dorar.net", // hadith with the graders' verdicts
+  "sunnah.com",
+  "quran.com",
+  "tafsir.app",
+  "quran.ksu.edu.sa",
+  "islamweb.net",
+];
+
+// Word stems, folded the way normalise() folds, that make a question
+// religious. A short stem must be the whole word; a longer one may begin it.
+const RELIGIOUS_STEMS = [
+  "حكم",
+  "يجوز",
+  "حلال",
+  "حرام",
+  "فتوي",
+  "فتوه",
+  "دليل",
+  "مكروه",
+  "واجب",
+  "سنه",
+  "بدعه",
+  "حديث",
+  "احاديث",
+  "رسول",
+  "نبي",
+  "النبي",
+  "ايات",
+  "سوره",
+  "تفسير",
+  "معني",
+  "قران",
+  "صلاه",
+  "صلوات",
+  "صيام",
+  "صوم",
+  "زكاه",
+  "حج",
+  "عمره",
+  "وضو",
+  "غسل",
+  "تيمم",
+  "طهاره",
+  "نجاسه",
+  "نجس",
+  "حيض",
+  "نفاس",
+  "جنابه",
+  "دعا",
+  "ادعيه",
+  "اذكار",
+  "ذكر",
+  "صحابه",
+  "صحابي",
+  "انبيا",
+  "جنه",
+  "قبر",
+  "توبه",
+  "ذنب",
+  "ذنوب",
+  "معصيه",
+  "ثواب",
+  "اجر",
+  "طلاق",
+  "نكاح",
+  "ميراث",
+  "ربا",
+  "عقيده",
+  "ايمان",
+  "شرك",
+  "كفر",
+  "رمضان",
+  "اضحيه",
+  "تهجد",
+  "وتر",
+  "سجود",
+  "ركوع",
+  "ركعه",
+  "ركعات",
+  "استخاره",
+  "صدقه",
+  "حجاب",
+  "سيدنا",
+];
+// "ايه" alone is everyday Egyptian for "what", so a verse is only meant with
+// the article or a number.
+const RELIGIOUS_PHRASES = ["اسم الله", "اسما الله", "قيام الليل", "صلي الله عليه", "رضي الله", "الايه", "ايه رقم"];
+
+function isReligious(text) {
+  const folded = normalise(text);
+  if (RELIGIOUS_PHRASES.some((p) => folded.includes(p))) return true;
+  return folded.split(" ").some((raw) => {
+    const word = raw.replace(/^(و|ف|ب|ل|ك)?(ال)?/, "");
+    return RELIGIOUS_STEMS.some((stem) => word === stem || raw === stem || (stem.length >= 4 && word.startsWith(stem)));
+  });
+}
+
+function trustedSource(source) {
+  let host = "";
+  try {
+    host = new URL(source.url).hostname.toLowerCase();
+  } catch {
+    host = "";
+  }
+  // Search results arrive through Google's redirect link, named by the site.
+  if (!host || host.endsWith("vertexaisearch.cloud.google.com") || host.endsWith("google.com")) {
+    host = String(source.title || "")
+      .toLowerCase()
+      .trim();
+  }
+  host = host.replace(/^www\./, "");
+  return TRUSTED.some((site) => host === site || host.endsWith(`.${site}`));
+}
+
+const NO_TRUSTED = "NO_TRUSTED_ANSWER";
+
+// What the reader gets when the trusted sites hold no answer: the bodies that
+// answer such questions, and the sites to look in.
+function referral() {
+  return {
+    text: [
+      "ملقيتش إجابة مؤكدة لسؤالك في المصادر الموثوقة، ومش هقولك معلومة دينية من غير مصدر.",
+      "اسأل دار الإفتاء المصرية على 107 من داخل مصر، أو مركز الأزهر العالمي للفتوى الإلكترونية على 19906.",
+      "وتقدر تدوّر بنفسك في المواقع دي:",
+      "ACTION: /ask",
+    ].join("\n"),
+    sources: [
+      { title: "دار الإفتاء المصرية", url: "https://www.dar-alifta.org" },
+      { title: "مركز الأزهر العالمي للفتوى الإلكترونية", url: "https://www.azhar.eg/fatwacenter" },
+      { title: "الدرر السنية: الموسوعة الحديثية", url: "https://dorar.net/hadith" },
+    ],
+    model: "referral",
+  };
+}
+
 // A question about the reader's own day needs the snapshot and cannot be shared
 // in a cache. Everything else is answered from the same prompt for everybody.
 const PERSONAL =
@@ -161,7 +315,10 @@ const PROVIDERS = {
     url: "https://api.cerebras.ai/v1/chat/completions",
     keyEnv: "CEREBRAS_API_KEY",
     tokenParam: "max_completion_tokens",
-    models: { cheap: process.env.CEREBRAS_MODEL || "llama-3.3-70b", deep: process.env.CEREBRAS_MODEL || "llama-3.3-70b" },
+    models: {
+      cheap: process.env.CEREBRAS_MODEL || "llama-3.3-70b",
+      deep: process.env.CEREBRAS_MODEL || "llama-3.3-70b",
+    },
   },
   openrouter: {
     id: "openrouter",
@@ -180,7 +337,13 @@ const PROVIDERS = {
     // GEMINI_MODELS, when set, is tried first and in its own order.
     models: {
       pinned: list(process.env.GEMINI_MODELS, []),
-      fallback: ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest"],
+      fallback: [
+        "gemini-3.8-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-latest",
+      ],
     },
   },
 };
@@ -270,7 +433,12 @@ function parse(raw, routes) {
       if (surah >= 1 && surah <= 114 && verse >= 1 && verses.length < MAX_VERSES) verses.push([surah, verse]);
     } else if (path) {
       const route = path[1];
-      if (ROUTE.test(route) && routes.has(route.split("?")[0]) && actions.length < MAX_ACTIONS && !actions.includes(route)) {
+      if (
+        ROUTE.test(route) &&
+        routes.has(route.split("?")[0]) &&
+        actions.length < MAX_ACTIONS &&
+        !actions.includes(route)
+      ) {
         actions.push(route);
       }
     } else if (/^\s*(?:ACTION|ROUTE|AYAH|CHOICES)\s*:/i.test(line)) {
@@ -315,7 +483,9 @@ function readMap(raw) {
   const entries = (Array.isArray(raw) ? raw : [])
     .filter((e) => e && ROUTE.test(e.route) && typeof e.title === "string")
     .slice(0, MAX_MAP);
-  const text = entries.map((e) => `${e.route} = ${clean(e.title, 40)}${e.about ? ` — ${clean(e.about, 140)}` : ""}`).join("\n");
+  const text = entries
+    .map((e) => `${e.route} = ${clean(e.title, 40)}${e.about ? ` — ${clean(e.about, 140)}` : ""}`)
+    .join("\n");
   return {
     text,
     routes: new Set(entries.map((e) => e.route.split("?")[0])),
@@ -494,7 +664,9 @@ function deviceKey(req) {
 const ANON_PER_NETWORK = 6;
 
 function networkKey(req) {
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const forwarded = String(req.headers["x-forwarded-for"] || "")
+    .split(",")[0]
+    .trim();
   const raw = forwarded || String(req.headers["x-real-ip"] || "");
   if (!raw) return null;
   return `net:${sha256(`rafiq-net:${raw}`).slice(0, 32)}`;
@@ -588,7 +760,10 @@ module.exports = async function handler(req, res) {
   const map = tale ? readMap([]) : readMap(body.map);
   const me = tale ? "" : clean(typeof body.me === "string" ? body.me : "", 1600);
   const personal = Boolean(me) && PERSONAL.test(normalise(text));
-  const tier = !tale && SEEKS_EVIDENCE.test(text) ? "deep" : "cheap";
+  // A religious question is searched on the trusted sites and checked
+  // against them before anything reaches the reader.
+  const religious = !tale && isReligious(text);
+  const tier = !tale && (religious || SEEKS_EVIDENCE.test(text)) ? "deep" : "cheap";
   const key = personal ? null : cacheKey(text, tier, tale ? `kid:${tale.hash}` : map.hash);
 
   // The same general question, asked before by anyone, is answered from the
@@ -620,7 +795,9 @@ module.exports = async function handler(req, res) {
   }
 
   let streamed = false;
+  // A religious answer is held back until its sources are checked.
   const onDelta = (chunk) => {
+    if (religious) return;
     streamed = true;
     if (wantsStream) event(res, "delta", { text: chunk });
   };
@@ -630,8 +807,32 @@ module.exports = async function handler(req, res) {
   };
 
   const system = tale ? kidPrompt(tale) : prompt({ mapText: map.text, me: personal ? me : "" });
-  const result = await ask({ system, history, text, tier, deadline, onDelta, onReset, signal: controller.signal });
+  const result = await ask({
+    system,
+    history,
+    text,
+    tier,
+    deadline,
+    onDelta,
+    onReset,
+    signal: controller.signal,
+    trustedOnly: religious,
+  });
   if (typeof res.off === "function") res.off("close", stop);
+
+  // A religious answer stands only on a trusted site that the search actually
+  // read; anything else, or no answer at all, sends the reader to the bodies
+  // that answer such questions. That reply is not cached, so the question is
+  // searched again next time.
+  if (religious) {
+    const trusted = result.answer ? (result.answer.sources || []).filter(trustedSource) : [];
+    const body = result.answer ? String(result.answer.text || "") : "";
+    if (!trusted.length || body.includes(NO_TRUSTED)) {
+      await logMiss(text, false);
+      return deliver(res, { answer: referral(), wantsStream, routes: map.routes, streamed: false, cached: false });
+    }
+    result.answer.sources = trusted;
+  }
 
   if (!result.answer) {
     // A child's words are never stored.
@@ -714,7 +915,9 @@ async function geminiCatalog() {
   } catch (error) {
     console.warn(`rafiq: model list unavailable: ${String(error).slice(0, 120)}`);
     // Asked again in five minutes; until then the last list, or the fixed one.
-    const known = catalog.models.length ? catalog.models : rankGemini([...provider.models.pinned, ...provider.models.fallback]);
+    const known = catalog.models.length
+      ? catalog.models
+      : rankGemini([...provider.models.pinned, ...provider.models.fallback]);
     catalog = { at: Date.now() - CATALOG_MS + 5 * 60_000, models: known };
   }
   return catalog.models;
@@ -740,9 +943,18 @@ function rankGemini(names) {
 const MAX_ATTEMPTS = 8;
 const MAX_PER_LANE = { gemini: 5 };
 
-async function ask({ system, history, text, tier, deadline, onDelta, onReset, signal }) {
+async function ask({ system, history, text, tier, deadline, onDelta, onReset, signal, trustedOnly = false }) {
   const attempts = [];
-  for (const name of ORDER[tier] || ORDER.cheap) {
+  // A religious question goes only to the models that can search, with the
+  // search on: an answer from memory could not be checked against a source.
+  if (trustedOnly) {
+    if (process.env[PROVIDERS.gemini.keyEnv]) {
+      for (const model of (await geminiCatalog()).slice(0, 3)) {
+        attempts.push({ name: "gemini", provider: PROVIDERS.gemini, model, search: true });
+      }
+    }
+  }
+  for (const name of trustedOnly ? [] : ORDER[tier] || ORDER.cheap) {
     const provider = PROVIDERS[name];
     if (!provider || !process.env[provider.keyEnv]) continue;
     if (provider.id !== "gemini") {
@@ -847,14 +1059,23 @@ function untilPacificMidnight() {
 function restLane(name, error) {
   const status = Number(error && error.status ? error.status : 0);
   // A day's quota used up is not back in a minute.
-  if (status === 429 && /per ?day|PerDay|daily|tokens per day|TPD|RPD/i.test(String((error && (error.detail || error.message)) || ""))) {
+  if (
+    status === 429 &&
+    /per ?day|PerDay|daily|tokens per day|TPD|RPD/i.test(String((error && (error.detail || error.message)) || ""))
+  ) {
     resting.set(name, Date.now() + untilPacificMidnight());
     return;
   }
   // 404: the model name is gone, so a day. A bad key or quota: minutes, so a
   // fixed key or a new day of quota is picked up soon.
   const ms =
-    status === 404 ? REST_GONE_MS : status === 401 || status === 403 ? 10 * 60_000 : status === 429 || status >= 500 ? 60_000 : 0;
+    status === 404
+      ? REST_GONE_MS
+      : status === 401 || status === 403
+        ? 10 * 60_000
+        : status === 429 || status >= 500
+          ? 60_000
+          : 0;
   if (ms) resting.set(name, Date.now() + ms);
 }
 
@@ -1052,7 +1273,10 @@ async function streamGemini(model, opts) {
     const candidate = json.candidates && json.candidates[0];
     if (!candidate) return;
     // Thought summaries are not part of the answer.
-    const chunk = (candidate.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    const chunk = (candidate.content?.parts || [])
+      .filter((p) => !p.thought)
+      .map((p) => p.text || "")
+      .join("");
     if (chunk) {
       out += chunk;
       opts.onDelta(chunk);
@@ -1125,7 +1349,12 @@ async function probeOne(provider, tier, model) {
 
 function status() {
   return {
-    ok: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.CEREBRAS_API_KEY || process.env.OPENROUTER_API_KEY),
+    ok: Boolean(
+      process.env.GEMINI_API_KEY ||
+      process.env.GROQ_API_KEY ||
+      process.env.CEREBRAS_API_KEY ||
+      process.env.OPENROUTER_API_KEY,
+    ),
     lanes: Object.values(PROVIDERS)
       .filter((p) => process.env[p.keyEnv])
       .map((p) => p.id),

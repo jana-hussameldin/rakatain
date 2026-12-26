@@ -114,7 +114,24 @@ class _TajweedLessonScreenState extends ConsumerState<TajweedLessonScreen> {
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Heading(context.l.theRule), Body(lesson['rule'] as String, size: 10.2)],
+            children: [
+              Heading(context.l.theRule),
+              Body(lesson['rule'] as String, size: 10.2),
+              for (final point in (lesson['points'] as List? ?? const []).cast<String>())
+                Padding(
+                  padding: EdgeInsets.only(top: 4.u),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(top: 5.u, end: 5.u),
+                        child: Icon(Ic.circle, size: 5.u, color: context.tone.pine),
+                      ),
+                      Expanded(child: Body(point, size: 10)),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
         AyahCard(surah: lesson['s'] as int, ayah: lesson['a'] as int, size: 15),
@@ -176,7 +193,10 @@ class FiqhLessonScreen extends ConsumerWidget {
     return AppScreen(
       title: l['lesson'] as String,
       rafiq: false,
-      footer: AppButton(context.l.testTitle, onTap: () => context.push('/test/quiz')),
+      footer: AppButton(
+        context.l.testTitle,
+        onTap: () => context.push('/test/quiz?topic=${Uri.encodeComponent(context.l.quizTopicFiqh)}'),
+      ),
       children: [
         AyahCard(
           surah: l['s'] as int,
@@ -198,6 +218,32 @@ class FiqhLessonScreen extends ConsumerWidget {
             ],
           ),
         ),
+        // The lesson in full: each part with its steps and its evidence.
+        for (final part in (l['parts'] as List? ?? const []).cast<Json>())
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(part['h'] as String),
+                for (final item in (part['items'] as List).cast<String>())
+                  Padding(
+                    padding: EdgeInsets.only(top: 3.u),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: EdgeInsetsDirectional.only(top: 5.u, end: 5.u),
+                          child: Icon(Ic.circle, size: 5.u, color: context.tone.pine),
+                        ),
+                        Expanded(child: Body(item, size: 10)),
+                      ],
+                    ),
+                  ),
+                SizedBox(height: 4.u),
+                Muted(part['src'] as String, size: 8.5),
+              ],
+            ),
+          ),
         InfoCard(color: context.tone.amberLight, child: Body(l['note'] as String, size: 9.8)),
       ],
     );

@@ -199,6 +199,7 @@ final appRoutes = <AppRoute>[
   ),
   AppRoute('/stories/:id', (s) => StoryScreen(id: s.p('id'))),
   AppRoute('/seerah', (s) => const SeerahScreen()),
+  AppRoute('/seerah/:i', (s) => SeerahEventScreen(index: s.pi('i'))),
   AppRoute('/sunnah', (s) => const SunnahScreen()),
   AppRoute('/sunnah/:c', (s) => SunnahCollectionScreen(collection: s.p('c'))),
   AppRoute('/sunnah/:c/:b', (s) => SunnahBookScreen(collection: s.p('c'), book: s.pi('b'))),

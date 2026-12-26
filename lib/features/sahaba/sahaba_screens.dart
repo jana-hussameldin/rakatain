@@ -10,7 +10,6 @@ import 'package:rakatain/core/content/share_texts.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart' show dateKey;
 import 'package:rakatain/core/ui/ui.dart';
-import 'package:rakatain/features/kid/kid_learn.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
 /// The companions' stories: each a few stations, every one resting on a sound
@@ -335,8 +334,6 @@ class CompanionStoryScreen extends ConsumerWidget {
             ),
           ),
         ),
-        if (ref.watch(kidNarratedProvider).valueOrNull?.contains(id) ?? false)
-          KidNarrationButton(recording: id, kid: false),
         if (c['about'] case final String about)
           AppCard(
             child: Column(

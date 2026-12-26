@@ -215,7 +215,7 @@ class AppScreen extends StatelessWidget {
                       : body,
                 ),
                 if (footer != null)
-                  Padding(padding: EdgeInsets.fromLTRB(rafiq ? 48.u : 11.u, 2.u, 11.u, 8.u), child: footer),
+                  Padding(padding: EdgeInsets.fromLTRB(rafiq ? 54.u : 11.u, 2.u, 11.u, 8.u), child: footer),
               ],
             ),
             if (rafiq)
@@ -571,8 +571,8 @@ void showNote(BuildContext context, String message) {
     );
 }
 
-/// Shown while a page gathers what it needs. A page is never blank: a soft
-/// gold ring turns over a line of Quran or hadith until the content arrives.
+/// Shown while a page gathers what it needs. A page is never blank: the app's
+/// mark breathes over a line of Quran or hadith until the content arrives.
 class LoadingScreen extends StatefulWidget {
   const LoadingScreen({super.key});
 
@@ -625,15 +625,13 @@ class _LoadingScreenState extends State<LoadingScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox.square(
-                    dimension: 26.u,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.goldLight,
-                      strokeCap: StrokeCap.round,
+                  Breathing(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(13.u),
+                      child: Image.asset('assets/brand/logo.png', width: 60.u, height: 60.u),
                     ),
                   ),
-                  SizedBox(height: 14.u),
+                  SizedBox(height: 10.u),
                   const VerseLoader(),
                   if (_slow) ...[
                     SizedBox(height: 14.u),

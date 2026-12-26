@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -87,9 +88,21 @@ final shownFactsProvider = FutureProvider.family<List<DayFact>, DayFactKind>((re
   final (since, _) = await ref.watch(_factsStartProvider.future);
   if (all.isEmpty) return const [];
   final now = DateTime.now();
-  final days = DateTime(now.year, now.month, now.day).difference(since).inDays.clamp(0, all.length - 1);
+  // Each fact the reader opens counts as read, so the card moves on to a new
+  // one at once instead of waiting for tomorrow.
+  final read = (await ref.read(storeProvider).jsonSetting('day_facts'))['read_${kind.name}'] as int? ?? 0;
+  final days = (DateTime(now.year, now.month, now.day).difference(since).inDays + read).clamp(0, all.length - 1);
   return [for (var d = days; d >= 0; d--) all[d % all.length]];
 });
+
+/// Marks today's fact of [kind] as read, so its card shows the next one.
+Future<void> markFactRead(WidgetRef ref, DayFactKind kind) async {
+  final store = ref.read(storeProvider);
+  final saved = await store.jsonSetting('day_facts');
+  final key = 'read_${kind.name}';
+  await store.setJsonSetting('day_facts', {...saved, key: (saved[key] as int? ?? 0) + 1});
+  ref.invalidate(shownFactsProvider(kind));
+}
 
 /// Today's fact for one part of the app, with the ones before it a tap away.
 class DayFactCard extends ConsumerWidget {
@@ -104,7 +117,10 @@ class DayFactCard extends ConsumerWidget {
     final l = context.l;
     final f = shown.first;
     return AppCard(
-      onTap: () => context.push(f.route),
+      onTap: () {
+        unawaited(context.push(f.route));
+        unawaited(markFactRead(ref, kind));
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

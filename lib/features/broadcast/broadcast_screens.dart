@@ -87,10 +87,7 @@ class _BroadcastCard extends ConsumerWidget {
 }
 
 String dayLabel(BuildContext context, DateTime at) {
-  final days = DateTime.now().difference(at.toLocal()).inDays;
-  if (days <= 0) return context.l.today;
-  if (days == 1) return context.l.yesterday;
-  return context.l.daysAgo(days);
+  return context.daysAgoText(DateTime.now().difference(at.toLocal()).inDays);
 }
 
 class MessagesScreen extends ConsumerWidget {

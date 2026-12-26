@@ -43,7 +43,6 @@ class AskScreen extends ConsumerWidget {
             ],
           ),
         ),
-        AppButton(context.l.reviewedAnswers, tone: ButtonTone.soft, onTap: () => context.push('/ask/bank')),
         AppButton(context.l.askSearchTitle, tone: ButtonTone.soft, onTap: () => context.push('/ask/sheikh')),
         InfoCard(color: context.tone.amberLight, child: Body(context.l.notFatwaNote, size: 9.8)),
       ],

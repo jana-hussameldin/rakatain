@@ -178,7 +178,7 @@
     19
    ]
   ],
-  "minutes": 3,
+  "minutes": 2,
   "cat": "animals",
   "kidLine": "خافت على صاحباتها، فتبسّم سليمان عليه السلام. هل نستمع إليها؟"
  },
@@ -192,7 +192,7 @@
     28
    ]
   ],
-  "minutes": 5,
+  "minutes": 3,
   "cat": "animals",
   "kidLine": "جاء بخبر من بعيد إلى سليمان عليه السلام. هل نستمع إليها؟"
  },
@@ -206,7 +206,7 @@
     148
    ]
   ],
-  "minutes": 5,
+  "minutes": 3,
   "cat": "animals",
   "kidLine": "أنقذ الله يونس عليه السلام من بطنه. هل نستمع إليها؟"
  },
@@ -220,7 +220,7 @@
     22
    ]
   ],
-  "minutes": 4,
+  "minutes": 3,
   "cat": "animals",
   "kidLine": "كان مع الفتية في الكهف. هل نستمع إليها؟"
  },
@@ -234,7 +234,7 @@
     31
    ]
   ],
-  "minutes": 2,
+  "minutes": 3,
   "cat": "animals",
   "kidLine": "علّم ابن آدم ماذا يفعل. هل نستمع إليها؟"
  },
@@ -281,7 +281,7 @@
     129
    ]
   ],
-  "minutes": 3,
+  "minutes": 4,
   "cat": "prophets",
   "kidLine": "ساعد أباه في بناء الكعبة."
  },
@@ -320,7 +320,7 @@
     87
    ]
   ],
-  "minutes": 2,
+  "minutes": 4,
   "cat": "prophets",
   "kidLine": "أوصى أبناءه أن يثبتوا على عبادة الله.",
   "added": true
@@ -335,7 +335,7 @@
     101
    ]
   ],
-  "minutes": 25,
+  "minutes": 9,
   "cat": "prophets",
   "kidLine": null
  },
@@ -354,7 +354,7 @@
     44
    ]
   ],
-  "minutes": 5,
+  "minutes": 3,
   "cat": "prophets",
   "kidLine": null
  },
@@ -368,7 +368,7 @@
     95
    ]
   ],
-  "minutes": 5,
+  "minutes": 3,
   "cat": "prophets",
   "kidLine": "قال لقومه: لا تبخسوا الميزان."
  },
@@ -382,7 +382,7 @@
     28
    ]
   ],
-  "minutes": 15,
+  "minutes": 13,
   "cat": "prophets",
   "kidLine": null
  },
@@ -401,7 +401,7 @@
     94
    ]
   ],
-  "minutes": 2,
+  "minutes": 3,
   "cat": "prophets",
   "kidLine": "كان سندًا لأخيه موسى.",
   "added": true
@@ -430,7 +430,7 @@
     44
    ]
   ],
-  "minutes": 9,
+  "minutes": 5,
   "cat": "prophets",
   "kidLine": "كان يفهم كلام النمل والطير."
  },
@@ -498,7 +498,7 @@
     11
    ]
   ],
-  "minutes": 2,
+  "minutes": 3,
   "cat": "prophets",
   "kidLine": "دعا ربه نداءً خفيًّا، فاستجاب له."
  },
@@ -526,7 +526,7 @@
     51
    ]
   ],
-  "minutes": 3,
+  "minutes": 5,
   "cat": "prophets",
   "kidLine": null
  },
@@ -550,7 +550,7 @@
     4
    ]
   ],
-  "minutes": 2,
+  "minutes": 4,
   "cat": "prophets",
   "kidLine": "رحمة للعالمين."
  },
@@ -564,7 +564,7 @@
     26
    ]
   ],
-  "minutes": 5,
+  "minutes": 4,
   "cat": "quran",
   "kidLine": "شباب آمنوا بربهم فحماهم في الكهف سنين طويلة. هل نستمع إليها؟",
   "added": true
@@ -579,7 +579,7 @@
     82
    ]
   ],
-  "minutes": 5,
+  "minutes": 4,
   "cat": "quran",
   "kidLine": "ذهب موسى عليه السلام يتعلم من عبد صالح. هل نستمع إليها؟",
   "added": true
@@ -639,7 +639,7 @@
     251
    ]
   ],
-  "minutes": 4,
+  "minutes": 3,
   "cat": "quran",
   "kidLine": null,
   "added": true
@@ -654,7 +654,7 @@
     19
    ]
   ],
-  "minutes": 3,
+  "minutes": 4,
   "cat": "quran",
   "kidLine": "أب يوصي ابنه بكلام جميل. هل نستمع إليها؟",
   "added": true
@@ -669,7 +669,7 @@
     31
    ]
   ],
-  "minutes": 2,
+  "minutes": 3,
   "cat": "quran",
   "kidLine": null,
   "added": true
@@ -684,7 +684,7 @@
     9
    ]
   ],
-  "minutes": 2,
+  "minutes": 3,
   "cat": "quran",
   "kidLine": null,
   "added": true
@@ -699,7 +699,7 @@
     33
    ]
   ],
-  "minutes": 2,
+  "minutes": 3,
   "cat": "quran",
   "kidLine": "قوم بخلوا على المساكين فهلك زرعهم. هل نستمع إليها؟",
   "added": true

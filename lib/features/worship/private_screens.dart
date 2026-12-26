@@ -87,7 +87,7 @@ class _MyDuasScreenState extends ConsumerState<MyDuasScreen> {
                     children: [
                       Body(d['body']! as String, size: 10.5),
                       Muted(
-                        context.l.sinceDays(
+                        context.daysAgoText(
                           now.difference(DateTime.fromMillisecondsSinceEpoch(d['created_at']! as int)).inDays,
                         ),
                       ),

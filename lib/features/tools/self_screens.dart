@@ -519,7 +519,9 @@ final travelProvider = FutureProvider<bool>((ref) async {
   return distanceKm(GeoPoint(h['lat'] as double, h['lng'] as double), place.point) > travelKm;
 });
 
-const travelKm = 83.0;
+/// The travel distance for shortening prayers in Dar al-Ifta's current
+/// reckoning: forty-eight miles, about 80.64 km (fatwa 8831, December 2025).
+const travelKm = 80.64;
 
 double distanceKm(GeoPoint a, GeoPoint b) {
   const r = 6371.0;
@@ -545,8 +547,13 @@ class TravelScreen extends ConsumerWidget {
         const HadithCard('safar', size: 11),
         SectionLabel(context.l.travelBack),
         const HadithCard('ayibun', size: 11),
+        const _QasrCheck(),
         AppCard(
-          onTap: () => context.push('/fiqh'),
+          onTap: () {
+            final lessons = ref.read(contentProvider).fiqh;
+            final i = lessons.indexWhere((l) => l['key'] == 'qasr');
+            context.push(i < 0 ? '/fiqh' : '/fiqh/$i');
+          },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [Heading(context.l.travelQasr), Muted(context.l.travelQasrSub, size: 9.4)],
@@ -566,6 +573,74 @@ class TravelScreen extends ConsumerWidget {
             },
           ),
       ],
+    );
+  }
+}
+
+/// Tells a traveller from the distance and the planned stay whether to
+/// shorten the four-unit prayers, by the reckoning [travelKm] follows.
+class _QasrCheck extends StatefulWidget {
+  const _QasrCheck();
+
+  @override
+  State<_QasrCheck> createState() => _QasrCheckState();
+}
+
+class _QasrCheckState extends State<_QasrCheck> {
+  final _km = TextEditingController();
+  final _days = TextEditingController();
+
+  @override
+  void dispose() {
+    _km.dispose();
+    _days.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final km = double.tryParse(westernDigits(_km.text.trim()));
+    final days = int.tryParse(westernDigits(_days.text.trim()));
+    final far = km != null && km >= travelKm;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(l.qasrCheckTitle),
+          SizedBox(height: 4.u),
+          TextField(
+            controller: _km,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(hintText: l.qasrCheckKm),
+          ),
+          SizedBox(height: 5.u),
+          TextField(
+            controller: _days,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(hintText: l.qasrCheckDays),
+          ),
+          if (km != null) ...[
+            SizedBox(height: 6.u),
+            InfoCard(
+              color: far ? context.tone.sage : context.tone.amberLight,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Heading(far ? l.qasrYes : l.qasrNo, size: 11),
+                  SizedBox(height: 2.u),
+                  Body(far ? l.qasrYesSub : l.qasrNoSub, size: 9.8),
+                  if (far && days != null && days > 3) ...[SizedBox(height: 4.u), Body(l.qasrLongStay, size: 9.8)],
+                ],
+              ),
+            ),
+          ],
+          SizedBox(height: 4.u),
+          Muted(l.qasrCheckNote, size: 8.6),
+        ],
+      ),
     );
   }
 }

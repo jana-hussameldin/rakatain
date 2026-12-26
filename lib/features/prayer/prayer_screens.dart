@@ -8,6 +8,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/domain/declination.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/nearby_mosques.dart';
@@ -217,6 +218,9 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
     final schedule = ref.watch(scheduleProvider);
     final place = ref.watch(placeProvider).valueOrNull;
     final bearing = schedule.qiblaBearing();
+    // Phone compasses point to magnetic north; the qibla bearing is from true
+    // north, so every reading is turned by the local magnetic declination.
+    final declination = magneticDeclination(schedule.location.latitude, schedule.location.longitude, DateTime.now());
     return AppScreen(
       title: context.l.qiblaTitle,
       trailing: BarIcon(
@@ -230,7 +234,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
           stream: _readings,
           builder: (context, snapshot) {
             final reading = snapshot.data;
-            final heading = reading?.heading;
+            final heading = reading == null ? null : (reading.heading + declination + 360) % 360;
             final dial = heading == null ? null : _follow(heading);
             final weak = reading?.accuracy != null && reading!.accuracy! > 25;
             final delta = heading == null ? null : ((bearing - heading + 540) % 360) - 180;

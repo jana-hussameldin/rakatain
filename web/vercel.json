@@ -58,6 +58,15 @@
           "value": "public, max-age=3600, stale-while-revalidate=604800"
         }
       ]
+    },
+    {
+      "source": "/assets/(.*\\.(?:json|bin))",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "functions": {

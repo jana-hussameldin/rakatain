@@ -460,7 +460,14 @@ class _SurahTouch extends ConsumerWidget {
   }
 }
 
-/// Letters and their short vowels, with real words from the mushaf.
+/// The reading course: every letter by shape family, how a letter changes in a
+/// word, the hamza, each mark, the long vowels and the marks of the mushaf,
+/// each lesson ending on a verse where it can be seen.
+final _learnReadProvider = FutureProvider<List<Json>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/learn_read.json');
+  return ((jsonDecode(raw) as Map<String, dynamic>)['lessons'] as List).cast<Json>();
+});
+
 class LearnToReadScreen extends ConsumerStatefulWidget {
   const LearnToReadScreen({super.key});
 
@@ -469,9 +476,6 @@ class LearnToReadScreen extends ConsumerStatefulWidget {
 }
 
 class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
-  static const _letters = ['\u0628', '\u062A', '\u0646', '\u0645', '\u0644', '\u0631', '\u0633', '\u0643'];
-  static const _marks = ['\u064E', '\u0650', '\u064F', '\u0652'];
-  static const _examples = [(1, 1), (112, 1), (114, 1), (1, 4), (1, 2), (1, 1), (114, 1), (1, 5)];
   int _lesson = 0;
 
   @override
@@ -479,7 +483,7 @@ class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
     super.initState();
     ref.read(storeProvider).setting('read_lesson').then((v) {
       final saved = int.tryParse(v ?? '');
-      if (saved != null && mounted) setState(() => _lesson = saved.clamp(0, _letters.length - 1));
+      if (saved != null && mounted) setState(() => _lesson = saved);
     });
   }
 
@@ -490,29 +494,49 @@ class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final letter = _letters[_lesson];
-    final (s, a) = _examples[_lesson];
+    final lessons = ref.watch(_learnReadProvider).valueOrNull;
+    if (lessons == null || lessons.isEmpty) return const LoadingScreen();
+    final at = _lesson.clamp(0, lessons.length - 1);
+    final lesson = lessons[at];
+    final cells = (lesson['cells'] as List).cast<String>();
+    final words = (lesson['words'] as List? ?? const []).cast<String>();
     return AppScreen(
       title: context.l.learnReadTitle,
-      footer: AppButton(
-        _lesson < _letters.length - 1 ? context.l.nextLesson : context.l.finish,
-        onTap: () {
-          if (_lesson < _letters.length - 1) {
-            _go(_lesson + 1);
-          } else {
-            context.pop();
-          }
-        },
+      footer: Row(
+        children: [
+          if (at > 0) ...[
+            Expanded(
+              child: AppButton(context.l.previousLesson, tone: ButtonTone.soft, onTap: () => _go(at - 1)),
+            ),
+            SizedBox(width: 6.u),
+          ],
+          Expanded(
+            flex: 2,
+            child: AppButton(
+              at < lessons.length - 1 ? context.l.nextLesson : context.l.finish,
+              onTap: () {
+                if (at < lessons.length - 1) {
+                  _go(at + 1);
+                } else {
+                  context.pop();
+                }
+              },
+            ),
+          ),
+        ],
       ),
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Flexible(child: Pill(context.l.lessonOf(_lesson + 1, _letters.length))),
+            Flexible(child: Pill(context.l.lessonOf(at + 1, lessons.length))),
             SizedBox(width: 6.u),
-            Flexible(child: Muted(context.l.lessonSub, size: 9)),
+            Flexible(child: Muted(context.l.readForAll, size: 9)),
           ],
         ),
+        ProgressBar((at + 1) / lessons.length),
+        Heading(lesson['title'] as String, size: 13),
+        Body(lesson['intro'] as String, size: 10.5),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -521,21 +545,40 @@ class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
           crossAxisSpacing: 6.u,
           childAspectRatio: 1.6,
           children: [
-            for (final mark in _marks)
+            for (final cell in cells)
               AppCard(
                 child: Center(
-                  child: Text(
-                    '$letter$mark',
-                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 30.u, color: context.tone.pine),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: QuranText(cell, size: 26, color: context.tone.pine),
                   ),
                 ),
               ),
           ],
         ),
+        if (words.isNotEmpty) ...[
+          Heading(context.l.learnReadWords),
+          Wrap(
+            spacing: 6.u,
+            runSpacing: 6.u,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final w in words)
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10.u, vertical: 4.u),
+                  decoration: BoxDecoration(
+                    color: surfaceOf(context),
+                    borderRadius: BorderRadius.circular(10.u),
+                    border: Border.all(color: context.tone.line),
+                  ),
+                  child: QuranText(w, size: 16),
+                ),
+            ],
+          ),
+        ],
         Heading(context.l.nowInMushaf),
-        AyahCard(surah: s, ayah: a, size: 14),
+        AyahCard(surah: lesson['s'] as int, ayah: lesson['a'] as int, size: 14),
         Muted(context.l.seeLetter, center: true),
-        Muted(context.l.readForAll, center: true),
       ],
     );
   }

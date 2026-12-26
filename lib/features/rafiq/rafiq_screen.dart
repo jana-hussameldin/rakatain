@@ -270,7 +270,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               extra: _versesCard(_versesMark.firstMatch(row['body']! as String)?.group(1)?.split(',') ?? const []),
               actions: [
                 if (row['ask'] case final String ask when row['rich'] == 1)
-                  _Action(context.l.rafiqShowAgain, () => _send(ask)),
+                  _Action(context.l.rafiqShowAgain, () => _ask(ask)),
               ],
             )
             ..id = row['id']! as String
@@ -376,21 +376,25 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// The reader's question is answered on the device first: the fixed commands,
   /// the curated subjects, the app map and the content search all answer here.
   /// The model is the last resort, and only for what the rules could not settle.
-  Future<void> _send(String raw) async {
+  Future<void> _send(String raw, {bool chip = false}) async {
     final text = raw.trim();
     if (text.isEmpty) return;
     _asking = text;
     try {
-      await _answer(text);
+      await _answer(text, chip: chip);
     } finally {
       if (mounted) _persist();
     }
   }
 
-  Future<void> _answer(String text) async {
+  /// A suggestion tapped under a reply is a whole question already, so it is
+  /// answered as written, not as a search in whichever mode is selected.
+  Future<void> _ask(String question) => _send(question, chip: true);
+
+  Future<void> _answer(String text, {bool chip = false}) async {
     _input.clear();
     _add(_Message.mine(text));
-    if (_mode case final mode? when mode != _Mode.free) {
+    if (_mode case final mode? when mode != _Mode.free && !chip) {
       await _answerInMode(mode, text);
       return;
     }
@@ -454,6 +458,16 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (await _shareAnswer(text)) return;
     if (!mounted) return;
 
+    // "معنى اسم الله المتين" asks for one of the divine names, even though a
+    // verse also holds the word: the name's own page answers it.
+    final divine = ref.read(contentProvider).rafiqLexicon['divineName'];
+    if (divine is String &&
+        normalizeArabic(text).contains(normalizeArabic(divine)) &&
+        await _nameAnswer(const RafiqIntent(RafiqIntentType.unknown), text)) {
+      return;
+    }
+    if (!mounted) return;
+
     // A verse quoted in the question is found before anything reads its words
     // as a subject: "قم الليل إلا قليلا" is Al-Muzzammil 2, not a talk about
     // night prayer.
@@ -470,7 +484,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             _Action(l.ayahChoiceWhere, () => _prefill(l.ayahStartWhere)),
             _Action(l.ayahChoiceCount, () => _prefill(l.ayahStartCount)),
             _Action(l.ayahChoiceTafsir, () => _prefill(l.ayahStartTafsir)),
-            _Action(l.ayahChoiceShare, () => _send(l.ayahChoiceShare)),
+            _Action(l.ayahChoiceShare, () => _ask(l.ayahChoiceShare)),
           ],
         ),
       );
@@ -541,7 +555,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               l.duaForParents,
               l.duaForDead,
             ])
-              _Action(c, () => _send(l.duaFor(c))),
+              _Action(c, () => _ask(l.duaFor(c))),
           ],
         ),
       );
@@ -1172,7 +1186,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                     child: AyahCard(surah: surah, ayah: ayah, size: 12),
                   ),
                 if (sources.isNotEmpty) ...[
-                  Muted(context.l.rafiqSources, size: 8.6),
+                  // A referral lists where to look, not what the answer rests on.
+                  Muted(answer.model == 'referral' ? context.l.rafiqLookHere : context.l.rafiqSources, size: 8.6),
                   SizedBox(height: 3.u),
                   Wrap(
                     spacing: 4.u,
@@ -1191,7 +1206,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               ],
             );
       message.actions = [
-        for (final choice in answer.choices) _Action(choice, () => _send(choice)),
+        for (final choice in answer.choices) _Action(choice, () => _ask(choice)),
         for (final route in answer.routes)
           if (guide?.entries.where((e) => e.route == route).firstOrNull case final entry?)
             _Action(entry.title, () => _visit(entry.route)),
@@ -1311,7 +1326,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             if (step['route'] case final String route when seen.add(route))
               _Action(step['label'] as String, () => context.push(route))
             else if (step['ask'] case final String ask when seen.add(ask))
-              _Action(step['label'] as String, () => _send(ask)),
+              _Action(step['label'] as String, () => _ask(ask)),
         ],
       ),
     );
@@ -1444,7 +1459,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     return [
       for (final (i, s) in starts.indexed) ...[
         (s, () => _prefill(s)),
-        if (i.isOdd && i ~/ 2 < whole.length) (whole[i ~/ 2], () => _send(whole[i ~/ 2])),
+        if (i.isOdd && i ~/ 2 < whole.length) (whole[i ~/ 2], () => _ask(whole[i ~/ 2])),
       ],
     ];
   }
@@ -1459,7 +1474,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       if (words.every(folded.contains)) hits.add(p);
       if (hits.length >= 8) break;
     }
-    return [for (final h in hits) (h, () => _send(h))];
+    return [for (final h in hits) (h, () => _ask(h))];
   }
 
   /// Puts the start of a question in the box for the reader to finish.
@@ -1486,7 +1501,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         for (final c in stories)
           if (groups.contains(c['group'] ?? 'sahaba')) c,
       ], 5))
-        _Action(short(c), () => _send(l.sugStory(short(c)))),
+        _Action(short(c), () => _ask(l.sugStory(short(c)))),
       if (shelf != null) _Action(l.bareAll, () => context.push('/sahaba?group=$shelf')),
     ];
     switch (bare) {
@@ -1495,10 +1510,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           _Message.reply(
             l.bareStoryAsk,
             actions: [
-              _Action(l.bareKindProphets, () => _send(l.bareKindProphets)),
-              _Action(l.bareKindCompanions, () => _send(l.bareKindCompanions)),
-              _Action(l.bareKindBattles, () => _send(l.bareKindBattles)),
-              _Action(l.bareKindWomen, () => _send(l.bareKindWomen)),
+              _Action(l.bareKindProphets, () => _ask(l.bareKindProphets)),
+              _Action(l.bareKindCompanions, () => _ask(l.bareKindCompanions)),
+              _Action(l.bareKindBattles, () => _ask(l.bareKindBattles)),
+              _Action(l.bareKindWomen, () => _ask(l.bareKindWomen)),
               ...storyPicks({'quran', 'figures'}, null).take(2),
               _Action(l.bareAll, () => context.push('/stories')),
             ],
@@ -1519,7 +1534,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             l.bareSurahAsk,
             actions: [
               for (final n in some([18, 36, 67, 55, 12, 19, 1, 112, 56, 32, 76, 2, 3, 24, 49, 31, 71, 110, 93, 94], 5))
-                _Action(quran.surah(n).name, () => _send(l.sugSurah(quran.surah(n).name))),
+                _Action(quran.surah(n).name, () => _ask(l.sugSurah(quran.surah(n).name))),
               _Action(l.ayahChoiceWhere, () => _prefill(l.ayahStartWhere)),
             ],
           ),
@@ -1538,7 +1553,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                   '/explain/hadith?src=${Uri.encodeComponent(h.sources.join('، '))}&text=${Uri.encodeComponent(h.text)}',
                 );
               }),
-              _Action(l.bareAnother, () => _send(text)),
+              _Action(l.bareAnother, () => _ask(text)),
               _Action(l.bareHadithTopic, () => _prefill(l.bareHadithTopicStart)),
             ],
           ),
@@ -1556,7 +1571,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 for (final e in howto)
                   if ((e['title'] as String).contains('صل')) e,
               ], 3))
-                _Action(e['title'] as String, () => _send(l.sugHowto(e['title'] as String))),
+                _Action(e['title'] as String, () => _ask(l.sugHowto(e['title'] as String))),
               _Action(l.fiqhPrayer, () => _prefill(l.fiqhAbout(l.fiqhPrayer))),
             ],
           ),
@@ -1581,8 +1596,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           _Message.reply(
             l.bareNameAsk,
             actions: [
-              for (final n in some(names, 5))
-                _Action(n['name'] as String, () => _send(l.sugName2(n['name'] as String))),
+              for (final n in some(names, 5)) _Action(n['name'] as String, () => _ask(l.sugName2(n['name'] as String))),
               _Action(l.bareAll, () => context.push('/names')),
             ],
           ),
@@ -1625,7 +1639,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           l.rafiqAskShareTopic,
           actions: [
             for (final t in picks)
-              if (subjects.any((s) => s['title'] == t)) _Action(t, () => _send(l.shareVerseAbout(t))),
+              if (subjects.any((s) => s['title'] == t)) _Action(t, () => _ask(l.shareVerseAbout(t))),
           ],
         ),
       );
@@ -1664,7 +1678,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             ],
           ],
         ),
-        actions: [_Action(l.shareMore, () => _send(l.shareVerseAbout(subject!['title'] as String)))],
+        actions: [_Action(l.shareMore, () => _ask(l.shareVerseAbout(subject!['title'] as String)))],
       ),
     );
     return true;
@@ -1755,7 +1769,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           ),
           actions: [
             _Action(context.l.rafiqStoryRead, () => context.push('/stories/$key')),
-            _Action(context.l.rafiqStoryWhere, () => _send('${context.l.rafiqStoryWhere} ${value['name']}')),
+            _Action(context.l.rafiqStoryWhere, () => _ask('${context.l.rafiqStoryWhere} ${value['name']}')),
           ],
         ),
       );
@@ -2293,18 +2307,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       for (final m in _messages)
                         Padding(
                           padding: EdgeInsets.only(bottom: m.mine ? 10.u : 16.u),
-                          child: Reveal(
-                            child: _MessageView(
-                              m,
-                              onReport: m.mine
-                                  ? null
-                                  : () => reportProblem(
-                                      context,
-                                      ref,
-                                      'rafiq: ${m.ask ?? ''} => ${m.text.length > 300 ? m.text.substring(0, 300) : m.text}',
-                                    ),
-                            ),
-                          ),
+                          child: Reveal(child: _MessageView(m)),
                         ),
                       if (_thinking)
                         Row(
@@ -2617,11 +2620,8 @@ class _ModeGrid extends StatelessWidget {
 }
 
 class _MessageView extends StatelessWidget {
-  const _MessageView(this.message, {this.onReport});
+  const _MessageView(this.message);
   final _Message message;
-
-  /// Flags a reply as wrong or harmful; every answer can be reported.
-  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -2643,17 +2643,6 @@ class _MessageView extends StatelessWidget {
               children: [
                 for (final a in message.actions) Pill(a.label, selected: true, size: 10, onTap: () => a.run()),
               ],
-            ),
-          ),
-        if (!message.mine && onReport != null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Pressable(
-              onTap: onReport!,
-              child: Padding(
-                padding: EdgeInsets.only(top: 4.u),
-                child: Muted(context.l.rafiqReportAnswer, size: 8.4),
-              ),
             ),
           ),
       ],

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,11 +71,8 @@ class MoreScreen extends ConsumerWidget {
       ]),
       _Group(Ic.usersRound, context.l.moreFamily, [
         (context.l.circlesTitle, () => go('/circles')),
-        (context.l.memorialTitle, () => go('/memorial')),
-        (context.l.familyKhatma, () => go('/family-khatma')),
-        (context.l.whoTitle, () => go('/who')),
-        (context.l.parentDashboard, () => go('/parents/gate')),
         (context.l.kinTitle, () => go('/kin')),
+        (context.l.parentDashboard, () => go('/parents/gate')),
       ]),
       _Group(Ic.handHeart, context.l.moreGood, [
         (context.l.zakatTitle, () => go('/zakat')),
@@ -89,9 +87,7 @@ class MoreScreen extends ConsumerWidget {
       ]),
       _Group(Ic.messagesSquare, context.l.moreCommunity, [
         (context.l.askTitle, () => go('/ask')),
-        (context.l.questionBank, () => go('/ask/bank')),
         (context.l.pleaseMakeDua, () => go('/pray-for-me')),
-        (context.l.addInfo, () => go('/add-info')),
         (context.l.youthQuestions, () => go('/youth')),
       ]),
       _Group(Ic.user, context.l.moreYou, [
@@ -433,14 +429,7 @@ class SeerahScreen extends ConsumerWidget {
     return AppScreen(
       title: context.l.seerahTitle,
       footer: at < events.length
-          ? AppButton(
-              context.l.continueNamed(events[at]['title'] as String),
-              onTap: () async {
-                final e = events[at];
-                await ref.read(storeProvider).setSetting('seerah_at', '${at + 1}');
-                if (context.mounted) context.push('/mushaf?surah=${e['s']}&ayah=${e['a']}&visit=1');
-              },
-            )
+          ? AppButton(context.l.continueNamed(events[at]['title'] as String), onTap: () => context.push('/seerah/$at'))
           : null,
       children: [
         Row(
@@ -460,9 +449,78 @@ class SeerahScreen extends ConsumerWidget {
               if (e['text'] != null) e['text'] as String,
               context.ayahLabel(e['s'] as int, e['a'] as int, e['b'] as int),
             ].join('\n'),
-            onTap: () => context.push('/mushaf?surah=${e['s']}&ayah=${e['a']}&visit=1'),
+            onTap: () => context.push('/seerah/$i'),
           ),
         Muted(context.l.seerahNote, center: true),
+      ],
+    );
+  }
+}
+
+/// One event of the seerah told in full, in order, with its sources and the
+/// verses that speak of it.
+class SeerahEventScreen extends ConsumerWidget {
+  const SeerahEventScreen({required this.index, super.key});
+
+  final int index;
+
+  Future<void> _reached(WidgetRef ref, int next) async {
+    final store = ref.read(storeProvider);
+    final at = int.tryParse(await store.setting('seerah_at') ?? '') ?? 0;
+    if (next > at) await store.setSetting('seerah_at', '$next');
+    ref.invalidate(_seerahProgressProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final events = ref.watch(contentProvider).seerah;
+    final i = index.clamp(0, events.length - 1);
+    final e = events[i];
+    final last = i == events.length - 1;
+    return AppScreen(
+      title: e['title'] as String,
+      footer: AppButton(
+        last ? l.finish : l.continueNamed(events[i + 1]['title'] as String),
+        onTap: () async {
+          await _reached(ref, i + 1);
+          if (!context.mounted) return;
+          last ? context.pop() : context.pushReplacement('/seerah/${i + 1}');
+        },
+      ),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(child: Pill(e['sub'] as String)),
+            SizedBox(width: 6.u),
+            Muted(l.lessonOf(i + 1, events.length), size: 9),
+          ],
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (n, p) in (e['details'] as List? ?? [e['text']]).cast<String>().indexed) ...[
+                if (n > 0) SizedBox(height: 7.u),
+                Body(p, size: 10.8),
+              ],
+            ],
+          ),
+        ),
+        AyahCard(surah: e['s'] as int, ayah: e['a'] as int, to: e['b'] == e['a'] ? null : e['b'] as int, size: 12.5),
+        if (e['srcs'] case final List srcs)
+          InfoCard(
+            color: context.tone.sage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(l.sourcesLabel, size: 10),
+                SizedBox(height: 2.u),
+                Body(srcs.cast<String>().join('، '), size: 9.6),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -482,13 +540,15 @@ class _DailyFiqhScreenState extends ConsumerState<DailyFiqhScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref
-        .watch(contentProvider)
-        .quiz
-        .where((q) => q['topic'] == ref.read(contentProvider).quiz.first['topic'])
-        .toList();
-    final seed = DateTime.now().difference(DateTime(2026)).inDays;
-    final q = all[(seed + _i) % all.length];
+    // Every fiqh and prayer question in the bank, in a fixed shuffled order:
+    // three new ones each day, and none comes back until all have been asked.
+    final topics = {context.l.quizTopicFiqh, context.l.quizTopicPrayer};
+    final all = [
+      for (final q in ref.watch(contentProvider).quiz)
+        if (topics.contains(q['topic'])) q,
+    ]..shuffle(Random(7));
+    final day = DateTime.now().difference(DateTime(2026)).inDays;
+    final q = all[(day * 3 + _i) % all.length];
     final options = (q['options'] as List).cast<String>();
     return AppScreen(
       title: context.l.dailyFiqhTitle,
@@ -1235,7 +1295,7 @@ class KinScreen extends ConsumerWidget {
                       Muted(
                         k['last_at'] == null
                             ? context.l.kinNever
-                            : context.l.kinSince((now - (k['last_at']! as int)) ~/ 86400000),
+                            : context.daysAgoText((now - (k['last_at']! as int)) ~/ 86400000),
                       ),
                     ],
                   ),
@@ -1382,11 +1442,15 @@ class RamadanScreen extends ConsumerWidget {
         AppCard(
           child: Column(
             children: [
-              Muted(context.l.iftarIn),
-              Text(
-                iftarIn.isNegative ? '—' : '${iftarIn.inHours}:${(iftarIn.inMinutes % 60).toString().padLeft(2, '0')}',
-                style: TextStyle(fontSize: 32.u, fontWeight: FontWeight.w700, color: AppColors.nightInk),
-              ),
+              if (iftarIn.isNegative)
+                Heading(context.l.iftarPassed, size: 13)
+              else ...[
+                Muted(context.l.iftarIn),
+                Text(
+                  '${iftarIn.inHours}:${(iftarIn.inMinutes % 60).toString().padLeft(2, '0')}',
+                  style: TextStyle(fontSize: 32.u, fontWeight: FontWeight.w700, color: AppColors.nightInk),
+                ),
+              ],
               Muted(context.l.suhoorIftarShort(clock(day.fajr), clock(day.maghrib))),
             ],
           ),
