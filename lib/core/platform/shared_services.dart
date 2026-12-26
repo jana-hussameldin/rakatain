@@ -26,7 +26,7 @@ class DeviceAudioService implements AudioService {
     );
   }
 
-  /// Where the platform can, an in-memory copy of a verse's recording.
+  /// Where the platform can, a local copy of a verse's recording.
   final Future<String?> Function(String url)? localCopy;
 
   final _player = AudioPlayer();
@@ -81,9 +81,9 @@ class DeviceAudioService implements AudioService {
     }
   }
 
-  /// On the web every verse is its own download, which left a pause between
-  /// verses. The coming verses are fetched in order while one plays and swapped
-  /// in as in-memory copies, so the next one starts the moment the last ends.
+  /// Every verse is its own download, which left a pause between verses. The
+  /// coming verses are fetched in order while one plays and swapped in as local
+  /// copies, so the next one starts the moment the last ends.
   Future<void> _holdAhead(int queueId, List<(String, MediaItem)> entries) async {
     final copy = localCopy!;
     for (var i = 0; i < entries.length; i++) {

@@ -64,5 +64,11 @@
     "api/*.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/verse-audio/:path*",
+      "destination": "https://cdn.islamic.network/quran/audio/:path*"
+    }
+  ]
 }

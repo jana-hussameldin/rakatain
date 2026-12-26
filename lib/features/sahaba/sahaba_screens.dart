@@ -442,6 +442,27 @@ class _ChapterStep extends ConsumerWidget {
                     Heading(s['t'] as String, size: 11.5),
                     SizedBox(height: 5.u),
                     Body(s['text'] as String, size: 10.5),
+                    if (s['note'] case final String note) ...[
+                      SizedBox(height: 6.u),
+                      Container(
+                        padding: EdgeInsets.all(8.u),
+                        decoration: BoxDecoration(
+                          color: context.tone.amber.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10.u),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.storyNote,
+                              style: TextStyle(fontSize: 8.5.u, fontWeight: FontWeight.w700, color: context.tone.amber),
+                            ),
+                            SizedBox(height: 2.u),
+                            Body(note, size: 9.5),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (s['ayah'] case [final int surah, final int from, final int to]) ...[
                       SizedBox(height: 7.u),
                       Pressable(

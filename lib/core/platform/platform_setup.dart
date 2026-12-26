@@ -29,8 +29,9 @@ class PlatformSetup {
   final InstallService install;
   final PushService push;
 
-  /// The web build's way to hold the next verses in memory, so the player
-  /// moves from one to the next without waiting on the network.
+  /// How the next verses are held ahead of the player, in memory on the web
+  /// and as temporary files on a device, so it moves from one verse to the
+  /// next without waiting on the network.
   final Future<String?> Function(String url)? audioCopy;
 
   /// Drops a one-time sign-in code from the page address once it is used, so

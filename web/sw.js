@@ -34,6 +34,8 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // Verse recordings fetched ahead through the site are not part of the app.
+  if (url.origin === self.location.origin && url.pathname.startsWith('/verse-audio/')) return;
   if (url.origin === self.location.origin) {
     event.respondWith(fromNetworkThenApp(request));
   } else if (url.hostname === 'cdn.islamic.network') {

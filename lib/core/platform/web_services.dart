@@ -534,6 +534,24 @@ extension type _Heading(JSObject _) implements JSObject {
 
 final _audioCopies = <String, String>{};
 
+const _verseHost = 'https://cdn.islamic.network/quran/audio/';
+
+/// The recording from its host, or, where the browser refuses to read it
+/// across origins, through the site's own address for the same file.
+Future<http.Response?> _fetchVerse(String url) async {
+  Future<http.Response?> get(Uri address) async {
+    final response = await http.get(address).timeout(const Duration(seconds: 25));
+    return response.statusCode == 200 && response.bodyBytes.isNotEmpty ? response : null;
+  }
+
+  try {
+    return await get(Uri.parse(url));
+  } on Object {
+    if (!url.startsWith(_verseHost)) return null;
+    return get(Uri.base.resolve('/verse-audio/${url.substring(_verseHost.length)}'));
+  }
+}
+
 /// Fetches a verse recording once and keeps it as an in-memory address, so
 /// the player starts it at once instead of opening a new download between
 /// verses. Null when the recording cannot be fetched; the player then keeps
@@ -541,8 +559,8 @@ final _audioCopies = <String, String>{};
 Future<String?> webAudioCopy(String url) async {
   if (_audioCopies[url] case final known?) return known;
   try {
-    final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 25));
-    if (response.statusCode != 200 || response.bodyBytes.isEmpty) return null;
+    final response = await _fetchVerse(url);
+    if (response == null) return null;
     final blob = web.Blob([response.bodyBytes.toJS].toJS, web.BlobPropertyBag(type: 'audio/mpeg'));
     final local = web.URL.createObjectURL(blob);
     // A long session keeps the latest few hundred verses; older copies are
