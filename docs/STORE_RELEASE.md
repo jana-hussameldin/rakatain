@@ -12,8 +12,8 @@ go into the store consoles as they are.
       and optionally `NOTICES_SECRET`. Set `RAFIQ_ORIGINS` to the site address
       instead of `*`.
 - [ ] Privacy policy is live at `https://rakatain-website.vercel.app/privacy.html`
-      (updated 25 December 2026: all AI providers listed, kids data stays on the
-      phone).
+      (updated 26 December 2026: all AI providers listed; kids data stays on the
+      phone except a typed question about a story, sent with the story text only).
 - [ ] Support email: `janahussam3@gmail.com` (also used by "يوجد خطأ هنا؟" when
       the reader has no account).
 - [ ] Screenshots from a real phone: home, mushaf, prayer times, Rafiq with a
@@ -66,9 +66,12 @@ go into the store consoles as they are.
 
    > Rakatain is a Quran and daily worship companion. Rafiq is an AI assistant
    > that answers only with cited verses and hadith and refers rulings to
-   > official fatwa centres; it never gives fatwas. The kids section has no AI
-   > chat: its questions have pre-written, reviewed answers, and verses are
-   > recited by a human reciter. No account is needed to review the app.
+   > official fatwa centres; it never gives fatwas. In the kids section, Rafiq's
+   > general questions have pre-written, reviewed answers, and verses are
+   > recited by a human reciter. Under each story a child may type a question
+   > about it; the answer is generated from that story's text only, nothing
+   > identifying the child is sent, and a parent can turn it off in settings.
+   > No account is needed to review the app.
 
 ## 4. Listing texts (paste)
 
@@ -89,7 +92,8 @@ go into the store consoles as they are.
 - الأذكار وحصن المسلم، كل ذكر بمصدره.
 - الأحاديث بكتابها ورقمها ودرجتها، وزر يفتح الحديث في مصدره، وشرح من موسوعة الأحاديث النبوية يعمل دون إنترنت.
 - ختمة وخطة حفظ ومراجعة، وعادات صغيرة تبنيها يومًا بيوم.
-- قسم للأطفال: قصص الأنبياء والصحابة بمصادرها، وألعاب، والآيات والأدعية بصوت شيخ قارئ.
+- قسم للأطفال: قصص الأنبياء والصحابة بمصادرها وبصوت راوٍ، ورحلة حفظ لآخر ثلاثة أجزاء من القرآن، وألعاب تعليمية متجددة، والآيات والأدعية بصوت شيخ قارئ.
+- قصص الصحابة والسيرة للكبار، كل فصل بمصدره وتوضيح لكلماته.
 - رفيق: مساعد بالذكاء الاصطناعي يوصلك للمعلومة ومصدرها، وليس مفتيًا، ويحيلك في الفتوى لدار الإفتاء والأزهر.
 
 بلا إعلانات، وبياناتك على هاتفك إلا إذا اخترت الحساب للمزامنة.

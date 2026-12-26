@@ -112,10 +112,18 @@ class ReciterScreen extends ConsumerStatefulWidget {
 }
 
 class _ReciterScreenState extends ConsumerState<ReciterScreen> {
+  final _search = TextEditingController();
+  String _query = '';
   int _moshaf = 0;
   int? _loadedFor;
   Set<int> _saved = {};
   final Map<int, double> _progress = {};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _loadSaved(RecitationLibrary library, Moshaf moshaf) async {
     final saved = await library.downloaded(moshaf);
@@ -190,6 +198,16 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
       _loadSaved(library, moshaf);
     }
     final surahs = moshaf.surahs.toList()..sort();
+    // A surah's name, another name it is known by, or its number.
+    final aliases = {
+      for (final MapEntry(:key, :value)
+          in ((ref.read(contentProvider).rafiqLexicon['surahAliases'] as Map?) ?? const {}).entries)
+        key as String: value as int,
+    };
+    final named = _query.trim().isEmpty
+        ? null
+        : {for (final s in quran.surahsNamed(_query, aliases: aliases)) s.number};
+    final shown = named == null ? surahs : surahs.where(named.contains).toList();
     final bio = _bioOf(ref.watch(_biosProvider).valueOrNull, reciter.name);
     return AppScreen(
       title: reciter.name,
@@ -214,7 +232,16 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
             ],
           ),
         Muted(context.l.moshafCount(toArabicDigits(surahs.length)), size: 9.4),
-        for (final s in surahs)
+        TextField(
+          controller: _search,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            hintText: context.l.searchSurah,
+            prefixIcon: Icon(Ic.search, size: 13.u),
+          ),
+        ),
+        if (shown.isEmpty) EmptyNote(context.l.searchEmpty, icon: Ic.search),
+        for (final s in shown)
           AppCard(
             padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 6.u),
             child: Row(
