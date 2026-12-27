@@ -101,6 +101,47 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     await ref.read(quranAudioProvider).playRange(context, surah, ayah, ayah, repeatEach: 3);
   }
 
+  /// A live station: its name, play and pause, and the sleep timer. There is
+  /// no verse to show and no position to seek to.
+  Widget _radio(BuildContext context, AudioService audio, AudioStatus status) => AppScreen(
+    title: context.l.radioTitle,
+    rafiq: false,
+    children: [
+      Center(child: Pill(context.l.radioLive, selected: true)),
+      SizedBox(height: 10.u),
+      Center(child: Heading(status.artist ?? '', size: 13)),
+      SizedBox(height: 10.u),
+      if (status.error) InfoCard(color: context.tone.clayLight, child: Body(context.l.audioError, size: 10)),
+      Center(
+        child: Pressable(
+          onTap: status.playing ? audio.pause : audio.play,
+          semanticLabel: status.playing ? context.l.pause : context.l.play,
+          child: Container(
+            width: 50.u,
+            height: 50.u,
+            decoration: BoxDecoration(color: context.tone.pine, shape: BoxShape.circle),
+            child: status.loading
+                ? Padding(
+                    padding: EdgeInsets.all(15.u),
+                    child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : Icon(status.playing ? Ic.pause : Ic.play, color: Colors.white, size: 21.u),
+          ),
+        ),
+      ),
+      SizedBox(height: 4.u),
+      _Control(
+        icon: Ic.timer,
+        label: _sleep == null ? context.l.sleepTimer : context.l.sleepN(_sleep!),
+        onTap: () {
+          final next = const {null: 15, 15: 30, 30: 60, 60: null}[_sleep];
+          setState(() => _sleep = next);
+          audio.sleepAfter(next == null ? null : Duration(minutes: next));
+        },
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final audio = ref.watch(audioServiceProvider);
@@ -111,6 +152,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       stream: audio.status,
       builder: (context, snap) {
         final status = snap.data ?? const AudioStatus();
+        if (status.tag?.startsWith('radio:') ?? false) return _radio(context, audio, status);
         final now = _NowPlaying.parse(status.tag);
         final surah = now?.surah ?? last?[0] ?? 1;
         final from = last?[1] ?? 1;

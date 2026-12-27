@@ -60,6 +60,22 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
     return AppScreen(
       title: context.l.recitationsTitle,
       children: [
+        AppCard(
+          onTap: () => context.push('/radio'),
+          child: Row(
+            children: [
+              FeatureArt(Ic.headphones, size: 12),
+              SizedBox(width: 6.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Heading(context.l.radioTitle, size: 10.5), Muted(context.l.radioSub, size: 8.8)],
+                ),
+              ),
+              Pill(context.l.radioLive, selected: true, size: 8.4),
+            ],
+          ),
+        ),
         TextField(
           controller: _search,
           onChanged: (v) => setState(() => _query = v),

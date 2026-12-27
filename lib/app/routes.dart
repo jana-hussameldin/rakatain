@@ -17,6 +17,7 @@ import 'package:rakatain/features/kid/kid_play.dart';
 import 'package:rakatain/features/kid/kid_screens.dart';
 import 'package:rakatain/features/library/people_screens.dart';
 import 'package:rakatain/features/library/sunnah_screens.dart';
+import 'package:rakatain/features/library/radio_screen.dart';
 import 'package:rakatain/features/library/recitation_screens.dart';
 import 'package:rakatain/features/library/verse_screens.dart';
 import 'package:rakatain/features/learn/day_facts.dart';
@@ -206,6 +207,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/daily-fiqh', (s) => const DailyFiqhScreen()),
   AppRoute('/new-muslim', (s) => const NewMuslimScreen()),
   AppRoute('/listen', (s) => const ListenScreen()),
+  AppRoute('/radio', (s) => const QuranRadioScreen()),
   AppRoute('/recitations', (s) => const RecitationsScreen()),
   AppRoute('/recitations/:id', (s) => ReciterScreen(id: s.pi('id'))),
   AppRoute('/verse', (s) => const VerseForYouScreen()),
