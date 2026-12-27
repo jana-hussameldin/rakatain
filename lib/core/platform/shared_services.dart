@@ -35,26 +35,49 @@ class DeviceAudioService implements AudioService {
   bool _error = false;
   Timer? _sleep;
 
+  /// The latest status, handed to every new listener first so a screen opened
+  /// mid-playback shows what is playing from its first frame.
+  AudioStatus? _last;
+
+  /// The item just asked for, reported until the player has switched to it,
+  /// so no screen shows the previous recording while the new one loads.
+  MediaItem? _pending;
+
   void _emit() {
     final state = _player.playerState;
     final media = _player.sequenceState.currentSource?.tag;
     final item = media is MediaItem ? media : null;
-    _status.add(
-      AudioStatus(
-        playing: state.playing && state.processingState != ProcessingState.completed,
-        loading: state.processingState == ProcessingState.loading || state.processingState == ProcessingState.buffering,
-        index: _player.currentIndex,
-        position: _player.position,
-        duration: _player.duration,
-        error: _error,
-        tag: item?.id.split('#').first,
-        artist: item?.artist,
-      ),
-    );
+    final pending = _pending;
+    if (pending != null && item?.id == pending.id) _pending = null;
+    final status = pending != null && item?.id != pending.id
+        ? AudioStatus(loading: !_error, error: _error, tag: pending.id.split('#').first, artist: pending.artist)
+        : AudioStatus(
+            playing: state.playing && state.processingState != ProcessingState.completed,
+            loading:
+                state.processingState == ProcessingState.loading || state.processingState == ProcessingState.buffering,
+            index: _player.currentIndex,
+            position: _player.position,
+            duration: _player.duration,
+            error: _error,
+            tag: item?.id.split('#').first,
+            artist: item?.artist,
+          );
+    _last = status;
+    _status.add(status);
+  }
+
+  void _expect(MediaItem item) {
+    _pending = item;
+    _emit();
   }
 
   @override
-  Stream<AudioStatus> get status => _status.stream;
+  Stream<AudioStatus> get status => Stream<AudioStatus>.multi((listener) {
+    final last = _last;
+    if (last != null) listener.add(last);
+    final sub = _status.stream.listen(listener.add, onError: listener.addError, onDone: listener.close);
+    listener.onCancel = sub.cancel;
+  });
 
   @override
   Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1}) async {
@@ -67,6 +90,7 @@ class DeviceAudioService implements AudioService {
           (item.url, MediaItem(id: '${item.tag ?? item.url}#$i', title: item.title, artist: item.subtitle)),
     ];
     final sources = <AudioSource>[for (final (url, tag) in entries) AudioSource.uri(Uri.parse(url), tag: tag)];
+    _expect(entries[start.clamp(0, entries.length - 1)].$2);
     try {
       // The whole queue goes to the player, which moves from one verse to the
       // next on the same audio element. Safari only fetches media after a
@@ -119,6 +143,7 @@ class DeviceAudioService implements AudioService {
     final source = kIsWeb
         ? AudioSource.uri(Uri.base.resolve('assets/$asset'), tag: tag)
         : AudioSource.asset(asset, tag: tag);
+    _expect(tag);
     try {
       await _player.setAudioSource(source, preload: !kIsWeb);
     } on PlayerInterruptedException {
@@ -136,6 +161,7 @@ class DeviceAudioService implements AudioService {
   Future<void> playFile(String path) async {
     final tag = MediaItem(id: path, title: p.basename(path));
     final source = kIsWeb ? AudioSource.uri(Uri.parse(path), tag: tag) : AudioSource.file(path, tag: tag);
+    _expect(tag);
     await _player.setAudioSource(source);
     await _player.play();
   }
