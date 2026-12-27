@@ -13,6 +13,9 @@ const HORIZON_MS = 5 * 86_400_000;
 const HOURLY_LIMIT = 60;
 const HOURLY_LIMIT_ADDRESS = 1500;
 const PARALLEL = 8;
+// Past this, what is left is handed back unsent and the app retries it, well
+// before the function itself would be cut off mid-way.
+const BUDGET_MS = 18_000;
 const crypto = require("node:crypto");
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -90,6 +93,9 @@ function create(subscription, notice) {
       contents: { en: notice.body, ar: notice.body },
       url: `${SITE}/#${notice.route}`,
       send_after: `${new Date(notice.at).toISOString().slice(0, 19).replace("T", " ")} GMT+0000`,
+      // The app keeps one key per reminder across retries and tabs, so a
+      // repeated request returns the first notification instead of a second.
+      ...(notice.key ? { idempotency_key: notice.key } : {}),
     }),
   })
     .then((r) => {
@@ -153,11 +159,14 @@ module.exports = async function handler(req, res) {
     title: clean(n && n.title, 120),
     body: clean(n && n.body, 600),
     route: ROUTE.test(String(n && n.route)) ? String(n.route) : "/home",
+    key: ID.test(String(n && n.key)) ? String(n.key).toLowerCase() : "",
   }));
 
   await inBatches(remove, cancel);
   const ids = await inBatches(add, (n) =>
-    n.title && n.body && n.at > now - 60_000 && n.at < now + HORIZON_MS ? create(subscription, n) : Promise.resolve(""),
+    n.title && n.body && n.at > now - 60_000 && n.at < now + HORIZON_MS && Date.now() - now < BUDGET_MS
+      ? create(subscription, n)
+      : Promise.resolve(""),
   );
   return res.status(200).json({ ids: ids.map((id) => (id ? `${id}.${sign(subscription, id)}` : "")) });
 };

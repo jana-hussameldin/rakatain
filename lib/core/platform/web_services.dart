@@ -99,6 +99,7 @@ class WebAlarmService implements AlarmService {
 /// what changed since the last sync is sent; without a subscription nothing is.
 class WebNotificationService implements NotificationService {
   static const _storeKey = 'rakatain.notices';
+  static const _keysKey = 'rakatain.notices.keys';
   static const _settle = Duration(seconds: 2);
 
   final _wanted = <int, LocalNotice>{};
@@ -175,6 +176,37 @@ class WebNotificationService implements NotificationService {
     }
   }
 
+  /// The push service's duplicate guard: one key per reminder, kept in the
+  /// browser and reused on every retry and by every open tab, so a request
+  /// that timed out after the service had already scheduled it, or the same
+  /// plan sent from two tabs, never schedules the reminder twice.
+  Map<String, dynamic> _keys() {
+    try {
+      final raw = web.window.localStorage.getItem(_keysKey);
+      return raw == null ? {} : jsonDecode(raw) as Map<String, dynamic>;
+    } on Object {
+      return {};
+    }
+  }
+
+  void _saveKeys(Map<String, dynamic> keys) {
+    try {
+      web.window.localStorage.setItem(_keysKey, jsonEncode(keys));
+    } on Object {
+      // Private browsing: retries in this page still share the keys in memory.
+    }
+  }
+
+  static final _random = math.Random.secure();
+
+  static String _uuid() {
+    final b = [for (var i = 0; i < 16; i++) _random.nextInt(256)];
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final h = [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+  }
+
   static String _keyOf(LocalNotice n) => '${n.at.millisecondsSinceEpoch}|${n.title}|${n.body}|${n.payload}';
 
   Future<void> _sync() async {
@@ -209,13 +241,28 @@ class WebNotificationService implements NotificationService {
     }
     if (remove.isEmpty && add.isEmpty) return _save(sent);
 
+    // A reminder that was taken back gets a new key if it is planned again;
+    // one still waiting keeps its key until its time has passed.
+    final keys = _keys()..removeWhere((_, v) => ((v as Map)['at'] as int) < now);
+    for (final id in {...dropped, for (final n in add) n.id}) {
+      final prefix = '$id|';
+      keys.removeWhere((k, _) => k.startsWith(prefix) && !add.any((n) => k == '$prefix${_keyOf(n)}'));
+    }
+    String keyFor(LocalNotice n) =>
+        ((keys['${n.id}|${_keyOf(n)}'] ??= {'u': _uuid(), 'at': n.at.millisecondsSinceEpoch}) as Map)['u'] as String;
+    for (final n in add) {
+      keyFor(n);
+    }
+    _saveKeys(keys);
+
     // The service takes a limited number of changes per call, so a full plan
     // (prayers, companion, wird, habit) goes in several calls rather than
     // having its tail silently cut off. Soonest first, so a cut never costs the
     // next adhan.
     add.sort((a, b) => a.at.compareTo(b.at));
-    const batch = 60;
+    const batch = 20;
     var done = 0;
+    final unsent = <LocalNotice>[];
     try {
       for (var i = 0; i < math.max(add.length, remove.length); i += batch) {
         final part = add.skip(i).take(batch).toList();
@@ -235,6 +282,7 @@ class WebNotificationService implements NotificationService {
                       'title': n.title,
                       'body': n.body,
                       'route': n.payload ?? '/home',
+                      'key': keyFor(n),
                     },
                 ],
               }),
@@ -245,12 +293,16 @@ class WebNotificationService implements NotificationService {
         for (final (j, n) in part.indexed) {
           if (j < ids.length && ids[j].isNotEmpty) {
             sent['${n.id}'] = {'k': _keyOf(n), 'o': ids[j], 'at': n.at.millisecondsSinceEpoch};
+          } else if (n.at.millisecondsSinceEpoch > DateTime.now().millisecondsSinceEpoch) {
+            unsent.add(n);
           }
         }
         done = i + batch;
         _save(sent);
       }
       _retries = 0;
+      // The service ran out of time for some: they go again, under the same keys.
+      if (unsent.isNotEmpty) _keep(unsent, const {});
     } on Object {
       // Offline, limited or the service is down: try what was not sent again.
       _keep(add.skip(done), dropped);

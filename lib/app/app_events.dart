@@ -202,8 +202,10 @@ class AppEvents {
   }
 
   /// A dua sent to everyone shows once as a notification on the next launch;
-  /// the home card keeps it visible until it is dismissed.
+  /// the home card keeps it visible until it is dismissed. A browser already
+  /// had it pushed when it was sent, so the web build does not notify again.
   Future<void> _announceBroadcast(AppStore store, AppLocalizations l) async {
+    if (_container.read(isWebProvider)) return;
     try {
       final newest = (await _container.read(broadcastsProvider.future)).firstOrNull;
       if (newest == null || await store.setting('broadcast_notified') == newest.id) return;
