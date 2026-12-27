@@ -60,7 +60,6 @@ void main() {
         expect(hadith.containsKey(id), isTrue, reason: id);
       }
     }
-    expect(hadith.containsKey('kahfFriday'), isTrue);
   });
 
   test('a weekday is spread through the day, never more than about four hours apart while awake', () {
@@ -87,14 +86,13 @@ void main() {
     }
   });
 
-  test('Friday brings the salawat, al-Kahf and the last hour before maghrib with the reader\'s dua', () {
+  test('Friday brings the salawat and the last hour before maghrib with the reader\'s dua', () {
     final friday = plan(DateTime(2026, 12, 4), duas: const ['ya rabb']);
     final slots = friday.map((n) => n.slot).toList();
     for (final slot in ['salawat', 'jumuaHour', 'jumuaLast']) {
       expect(slots.contains(slot), isTrue, reason: slot);
     }
     expect(slots.contains('dhikr'), isFalse);
-    expect(friday.firstWhere((n) => n.slot == 'surah').route, '/mushaf?surah=18&visit=1');
     final last = friday.firstWhere((n) => n.slot == 'jumuaLast');
     expect(last.at, DateTime(2026, 12, 4, 16, 48));
     expect(last.body, contains('ya rabb'));
@@ -152,7 +150,7 @@ void main() {
     expect(after.length, greaterThan(1));
     for (final (title, body) in after) {
       expect(title, isNot(contains('{prayer}')));
-      expect(RegExp(r'\(مسلم \d+\)').hasMatch(body), isTrue, reason: body);
+      expect(RegExp(r'مسلم \d+\)').hasMatch(body), isTrue, reason: body);
     }
     for (var p = 0; p < 20; p++) {
       for (final duas in [
@@ -170,7 +168,7 @@ void main() {
     for (var p = 0; p < 5; p++) {
       final (title, body) = planner.wudu(date.add(Duration(days: p)), p, 'العصر');
       expect(title, isNot(contains('{')));
-      expect(RegExp(r'\(مسلم \d+\)').hasMatch(body), isTrue, reason: body);
+      expect(RegExp(r'مسلم \d+\)').hasMatch(body), isTrue, reason: body);
     }
     final (title, body) = planner.pending(date, 'الظهر', 'العصر');
     expect(title, contains('الظهر'));

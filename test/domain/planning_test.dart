@@ -52,11 +52,10 @@ void main() {
       expect(r.dueGrams, 0.0);
     });
 
-    test('purity is weighed against the nisab', () {
-      final r = goldZakat(grams: 100, karat: 21);
-      expect(r.pureGrams, 87.5);
+    test('every karat counts toward the same 85 grams', () {
+      final r = goldZakat(grams: 86, karat: 18);
       expect(r.reachesNisab, isTrue);
-      expect(r.dueGrams, closeTo(2.5, 1e-9));
+      expect(r.dueGrams, closeTo(2.15, 1e-9));
       expect(r.dueValue, isNull);
     });
   });
@@ -82,12 +81,12 @@ void main() {
   });
 
   test('cash zakat follows the gold nisab', () {
-    final below = cashZakat(savings: 100000, pricePerGram24k: 4000);
+    final below = cashZakat(savings: 100000, pricePerGram21k: 4000);
     expect(below.reachesNisab, isFalse);
     expect(below.due, 0);
-    final above = cashZakat(savings: 400000, pricePerGram24k: 4000);
+    final above = cashZakat(savings: 400000, pricePerGram21k: 4000);
     expect(above.reachesNisab, isTrue);
     expect(above.due, 10000);
-    expect(cashZakat(savings: 1000, pricePerGram24k: 0).reachesNisab, isFalse);
+    expect(cashZakat(savings: 1000, pricePerGram21k: 0).reachesNisab, isFalse);
   });
 }

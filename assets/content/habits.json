@@ -4,14 +4,10 @@
   "title": "سورة الملك كل ليلة قبل النوم",
   "cat": "quran",
   "unit": "once",
-  "hadith": "mulkQabr",
+  "hadith": "mulk2",
   "small": "استمع إليها بدل قراءتها",
   "route": "/mushaf?surah=67&visit=1",
   "reminder": 1350,
-  "also": [
-   "mulk1",
-   "mulk2"
-  ],
   "featured": true
  },
  {
@@ -347,7 +343,6 @@
   "title": "غض البصر على الهاتف وفي الطريق",
   "cat": "good",
   "unit": "once",
-  "hadith": "ghadd",
   "small": "ساعة دون تصفح"
  },
  {

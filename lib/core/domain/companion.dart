@@ -149,13 +149,7 @@ class CompanionPlanner {
     }
 
     final noon = times.dhuhr.add(const Duration(minutes: 45));
-    if (friday) {
-      final virtue = hadith('kahfFriday');
-      final line = (_slots['surah']['kahf'] as String)
-          .replaceAll('{virtue}', virtue?.text ?? '')
-          .replaceAll('{src}', virtue?.source ?? '');
-      add('surah', noon, line, '/mushaf?surah=$kahf&visit=1');
-    } else {
+    {
       final surah = _surahs[n % _surahs.length];
       final line = body(
         'surah',

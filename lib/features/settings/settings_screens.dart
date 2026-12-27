@@ -630,7 +630,7 @@ class AccountScreen extends ConsumerWidget {
         if (account.status == AccountStatus.offline) InfoCard(child: Body(context.l.offlineMode, size: 10)),
         KeyValueRow(context.l.emailLabel, email ?? context.l.noneWord),
         if (account.status == AccountStatus.signedOut)
-          EmailPasswordForm(
+          EmailCodeForm(
             initialEmail: email,
             onVerified: (verifiedEmail) async {
               final store = ref.read(storeProvider);

@@ -70,15 +70,15 @@ class ZakatResult {
   final bool reachesNisab;
 }
 
-/// Gold zakat estimate. The threshold defaults to 85g of 24k, a value the
-/// religious reviewer confirms; special cases such as worn jewellery are not
-/// decided here and the screen refers them to a qualified authority.
-ZakatResult goldZakat({required double grams, required int karat, double? pricePerGram, double nisabGrams24k = 85}) {
-  final pure = grams * karat / 24;
-  final reaches = pure >= nisabGrams24k;
+/// Gold zakat estimate, following Dar al-Ifta al-Misriyya: the nisab is 85
+/// grams of gold whatever the karat (fatwa 8426), and a quarter of a tenth is
+/// due on the whole weight. Special cases such as worn jewellery are not
+/// decided here; the screen refers them to the scholars.
+ZakatResult goldZakat({required double grams, required int karat, double? pricePerGram, double nisabGrams = 85}) {
+  final reaches = grams >= nisabGrams;
   final due = reaches ? grams * 0.025 : 0.0;
   return ZakatResult(
-    pureGrams: pure,
+    pureGrams: grams * karat / 24,
     dueGrams: due,
     dueValue: pricePerGram == null ? null : due * pricePerGram,
     reachesNisab: reaches,
@@ -86,14 +86,15 @@ ZakatResult goldZakat({required double grams, required int karat, double? priceP
 }
 
 /// Zakat on saved money: a quarter of a tenth once the savings reach the value
-/// of the gold nisab (85 grams of pure gold) and a lunar year has passed.
+/// of 85 grams of 21-karat gold, as Dar al-Ifta al-Misriyya rules, and a lunar
+/// year has passed.
 ({bool reachesNisab, double nisabValue, double due}) cashZakat({
   required double savings,
-  required double pricePerGram24k,
-  double nisabGrams24k = 85,
+  required double pricePerGram21k,
+  double nisabGrams = 85,
 }) {
-  final nisab = nisabGrams24k * pricePerGram24k;
-  final reaches = pricePerGram24k > 0 && savings >= nisab;
+  final nisab = nisabGrams * pricePerGram21k;
+  final reaches = pricePerGram21k > 0 && savings >= nisab;
   return (reachesNisab: reaches, nisabValue: nisab, due: reaches ? savings * 0.025 : 0);
 }
 

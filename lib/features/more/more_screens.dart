@@ -442,7 +442,7 @@ class SeerahScreen extends ConsumerWidget {
             selected: i < at,
             sub: [
               if (e['text'] != null) e['text'] as String,
-              context.ayahLabel(e['s'] as int, e['a'] as int, e['b'] as int),
+              if (e['s'] != null) context.ayahLabel(e['s'] as int, e['a'] as int, e['b'] as int),
             ].join('\n'),
             onTap: () => context.push('/seerah/$i'),
           ),
@@ -503,7 +503,8 @@ class SeerahEventScreen extends ConsumerWidget {
             ],
           ),
         ),
-        AyahCard(surah: e['s'] as int, ayah: e['a'] as int, to: e['b'] == e['a'] ? null : e['b'] as int, size: 12.5),
+        if (e['s'] != null)
+          AyahCard(surah: e['s'] as int, ayah: e['a'] as int, to: e['b'] == e['a'] ? null : e['b'] as int, size: 12.5),
         if (e['srcs'] case final List srcs)
           InfoCard(
             color: context.tone.sage,
@@ -893,7 +894,7 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
   Widget _cash(BuildContext context) {
     final savings = double.tryParse(_savings.text) ?? 0;
     final price = double.tryParse(_price.text) ?? 0;
-    final result = cashZakat(savings: savings, pricePerGram24k: price);
+    final result = cashZakat(savings: savings, pricePerGram21k: price);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -908,7 +909,7 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
           controller: _price,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(hintText: context.l.gramPrice24),
+          decoration: InputDecoration(hintText: context.l.gramPrice21),
         ),
         SizedBox(height: 6.u),
         OptionTile(
@@ -1478,7 +1479,6 @@ class RamadanScreen extends ConsumerWidget {
             ),
           ],
         ),
-        if (now.weekday == DateTime.friday) InfoCard(child: Body(context.l.fridayKahf, size: 10)),
         AppButton(context.l.afterRamadan, tone: ButtonTone.text, onTap: () => context.push('/after-ramadan')),
       ],
     );

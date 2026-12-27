@@ -40,7 +40,7 @@ final circlesProvider = FutureProvider<List<Circle>?>((ref) async {
   return [for (final c in (res['circles'] as List? ?? const []).cast<Map<String, dynamic>>()) Circle.fromJson(c)];
 });
 
-const challengeKeys = ['kahf', 'mulk', 'duha', 'fajr', 'adhkar', 'sadaqa', 'qiyam', 'silatRahim'];
+const challengeKeys = ['mulk', 'duha', 'fajr', 'adhkar', 'sadaqa', 'qiyam', 'silatRahim'];
 
 String challengeLabel(BuildContext context, String key) => switch (key) {
   'kahf' => context.l.chKahf,

@@ -271,7 +271,6 @@ class _BarakahScreenState extends ConsumerState<BarakahScreen> {
           SizedBox(height: 6.u),
           Muted(l.focusAfterBody, size: 9.5, center: true),
           SizedBox(height: 6.u),
-          const HadithCard('tatimm', size: 12),
           const HadithCard('majlis', size: 11),
           SizedBox(height: 10.u),
           AppButton(l.focusTakeBreak, onTap: () => Navigator.of(sheet).pop(true)),

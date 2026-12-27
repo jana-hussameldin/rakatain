@@ -242,12 +242,12 @@ void main() {
       }
     });
 
-    test('every widespread weak saying is marked weak', () {
+    test('no weak or merely sound-graded saying is carried', () {
       final weakIds = ((readJson('assets/content/library.json')! as Map)['weak'] as List).cast<String>();
-      expect(weakIds.length, greaterThanOrEqualTo(18));
-      for (final id in weakIds) {
-        final grade = hadith[id]?['grade'] as String? ?? '';
-        expect(grade.contains('ضعيف') || grade.contains('موضوع'), isTrue, reason: id);
+      expect(weakIds, isEmpty);
+      for (final MapEntry(:key, :value) in hadith.entries) {
+        final grade = (value as Map)['grade'] as String? ?? '';
+        expect(grade.contains('ضعيف') || grade.contains('موضوع') || grade == 'حسن', isFalse, reason: key);
       }
     });
   });

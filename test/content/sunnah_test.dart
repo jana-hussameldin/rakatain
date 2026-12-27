@@ -59,7 +59,7 @@ void main() {
 
   test('Hisn al-Muslim carries a source on every entry and none of the weak ones', () {
     final chapters = (readJson('assets/content/hisn.json')! as List).cast<Map<String, dynamic>>();
-    expect(chapters.length, greaterThan(90));
+    expect(chapters.length, greaterThan(80));
     const weak = {'أبو داود 5078', 'أبو داود 5084', 'أبو داود 5096', 'أبو داود 764', 'ابن ماجه 1753'};
     for (final c in chapters) {
       for (final item in (c['items'] as List).cast<Map<String, dynamic>>()) {

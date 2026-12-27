@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/library_content.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
@@ -97,7 +96,6 @@ class StrengthsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hadith = ref.watch(contentProvider).hadith;
     return LibraryGate(
       title: context.l.strengthsTitle,
       builder: (library) => [
@@ -119,24 +117,6 @@ class StrengthsScreen extends ConsumerWidget {
               ),
             ),
           ),
-        SectionLabel(context.l.weakTitle),
-        Muted(context.l.weakIntro, size: 9.8),
-        for (final id in library.weakHadith)
-          if (hadith[id] case final h?)
-            InfoCard(
-              color: context.tone.clayLight,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '«${h.text}»',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 11.u, height: 1.8, color: inkOf(context)),
-                  ),
-                  RefLine(context.citation(h.sources, grade: h.grade)),
-                ],
-              ),
-            ),
       ],
     );
   }
