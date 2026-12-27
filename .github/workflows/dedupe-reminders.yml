@@ -1,0 +1,25 @@
+name: Clean duplicate web reminders
+
+# Cancels extra copies of web reminders that are still waiting to be sent.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only count the copies, cancel nothing"
+        type: boolean
+        default: false
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Cancel duplicate reminders
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: node .github/scripts/dedupe-reminders.mjs

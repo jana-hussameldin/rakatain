@@ -82,6 +82,18 @@ async function onesignal(path, init) {
   return { ok: response.ok, data: text ? JSON.parse(text) : {} };
 }
 
+// Older copies of the app send no key of their own. Theirs is made from the
+// reminder itself, so the same reminder for the same browser at the same
+// minute is only ever scheduled once.
+function keyOf(subscription, notice) {
+  if (notice.key) return notice.key;
+  const h = crypto
+    .createHash("sha256")
+    .update(`${subscription}|${notice.at}|${notice.title}|${notice.body}|${notice.route}`)
+    .digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 function create(subscription, notice) {
   return onesignal("/notifications?c=push", {
     method: "POST",
@@ -95,7 +107,7 @@ function create(subscription, notice) {
       send_after: `${new Date(notice.at).toISOString().slice(0, 19).replace("T", " ")} GMT+0000`,
       // The app keeps one key per reminder across retries and tabs, so a
       // repeated request returns the first notification instead of a second.
-      ...(notice.key ? { idempotency_key: notice.key } : {}),
+      idempotency_key: keyOf(subscription, notice),
     }),
   })
     .then((r) => {
