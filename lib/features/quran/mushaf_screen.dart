@@ -68,8 +68,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _save(int page) {
-    if (widget.visit) return;
     final quran = ref.read(contentProvider).quran;
+    // So listening from a verse on this page can start inside the surah's
+    // whole recording at once.
+    for (final s in {for (final a in quran.ayahsOnPage(page)) a.surah}) {
+      unawaited(ref.read(quranAudioProvider).prepare(s));
+    }
+    if (widget.visit) return;
     // Opened at a surah that starts mid-page, the place kept is that surah.
     final asked = widget.surah == null
         ? null

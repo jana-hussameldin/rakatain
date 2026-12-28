@@ -2550,6 +2550,8 @@
   "searchSurah": "ابحث عن سورة",
   "searchSurahOrAyah": "اسم السورة أو كلمات تذكرها من آية",
   "versesFound": "آيات فيها ما كتبت",
+  "playFromAyah": "من هذه الآية",
+  "playSurahFromStart": "السورة من أولها",
   "shareAsStory": "شاركها قصةً أو مقطعًا قصيرًا",
   "shareAsText": "شاركها نصًّا",
   "sliceNote": "هذا جزء من الآية، والآية كاملة أدناه في المعنى والمصحف.",

@@ -116,9 +116,10 @@ class DeviceAudioService implements AudioService {
   });
 
   @override
-  Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1}) async {
+  Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1, Duration? at}) async {
     if (items.isEmpty) return;
     _error = false;
+    _broken = false;
     final queueId = ++_queueId;
     final entries = [
       for (final item in items)
@@ -129,19 +130,29 @@ class DeviceAudioService implements AudioService {
     final sources = <AudioSource>[for (final (url, tag) in entries) AudioSource.uri(Uri.parse(url), tag: tag)];
     _expect(entries[first].$2);
     try {
+      // What played before is stopped first, so nothing of it can carry over
+      // into the new queue: a finished recording still counts as playing, and
+      // a play() after it restarted the old recording instead of the new one.
+      await _player.stop();
+      if (queueId != _queueId) return;
       // Safari only fetches media after a play() call, so the web build does
       // not preload. The whole queue is set at once and never edited while it
       // plays: changing it mid-play made the player lose its place.
-      await _player.setAudioSources(sources, initialIndex: first, preload: !kIsWeb);
+      await _player.setAudioSources(sources, initialIndex: first, initialPosition: at, preload: !kIsWeb);
     } on PlayerInterruptedException {
       // A newer queue replaced this one before it finished loading.
       return;
     } on Exception {
       _error = true;
+      _broken = true;
       _emit();
       return;
     }
-    if (warm != null) unawaited(_warmAhead(queueId, [for (final (url, _) in entries) url], first + 1));
+    if (warm != null) {
+      unawaited(
+        _warmAhead(queueId, [for (final (url, tag) in entries) tag.id.startsWith('surah:') ? '' : url], first + 1),
+      );
+    }
   }
 
   /// How many verses past the one playing are fetched ahead.
@@ -178,7 +189,9 @@ class DeviceAudioService implements AudioService {
         ? AudioSource.uri(Uri.base.resolve('assets/$asset'), tag: tag)
         : AudioSource.asset(asset, tag: tag);
     _expect(tag);
+    _broken = false;
     try {
+      await _player.stop();
       await _player.setAudioSource(source, preload: !kIsWeb);
     } on PlayerInterruptedException {
       return;
@@ -197,12 +210,19 @@ class DeviceAudioService implements AudioService {
     final tag = MediaItem(id: path, title: p.basename(path));
     final source = kIsWeb ? AudioSource.uri(Uri.parse(path), tag: tag) : AudioSource.file(path, tag: tag);
     _expect(tag);
+    _broken = false;
+    await _player.stop();
     await _player.setAudioSource(source);
     await _player.play();
   }
 
+  /// The last queue asked for could not be set. Play then does nothing,
+  /// rather than resume the recording that was there before it.
+  bool _broken = false;
+
   @override
   Future<void> play() async {
+    if (_broken) return;
     if (_player.processingState == ProcessingState.completed) {
       // Pressing play after the end starts the queue again from the top.
       await _player.seek(Duration.zero, index: 0);

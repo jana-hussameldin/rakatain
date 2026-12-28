@@ -147,7 +147,13 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
     if (mounted) setState(() => _saved = saved);
   }
 
-  Future<void> _play(RecitationLibrary library, LibraryReciter reciter, Moshaf moshaf, int surah) async {
+  Future<void> _play(
+    RecitationLibrary library,
+    LibraryReciter reciter,
+    Moshaf moshaf,
+    int surah, {
+    Duration? at,
+  }) async {
     final quran = ref.read(contentProvider).quran;
     final order = moshaf.surahs.where((s) => s >= surah).toList()..sort();
     final items = [
@@ -161,7 +167,7 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
     ];
     final audio = ref.read(audioServiceProvider);
     ref.read(playingMoshafProvider.notifier).state = moshaf.server;
-    await audio.setQueue(items);
+    await audio.setQueue(items, at: at);
     await audio.play();
     await ref.read(storeProvider).logEvent('surah_listen', ref: '$surah');
     if (mounted) context.push('/player');
@@ -228,7 +234,7 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
     // Someone who remembers a verse but not the surah's name finds it here.
     final verses = _query.trim().length < 3
         ? const <QuranSearchHit>[]
-        : quran.search(_query, limit: 30).where((h) => moshaf.surahs.contains(h.position.surah)).toList();
+        : quran.search(_query, limit: 15).where((h) => moshaf.surahs.contains(h.position.surah)).toList();
     final bio = _bioOf(ref.watch(_biosProvider).valueOrNull, reciter.name);
     return AppScreen(
       title: reciter.name,
@@ -300,24 +306,58 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
         if (verses.isNotEmpty) ...[
           SectionLabel(context.l.versesFound),
           for (final h in verses)
-            AppCard(
-              onTap: () => _play(library, reciter, moshaf, h.position.surah),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: QuranText(h.text, size: 10.5)),
-                      SizedBox(width: 6.u),
-                      Icon(Ic.play, size: 14.u, color: context.tone.amber),
-                    ],
-                  ),
-                  RefLine(context.ayahLabel(h.position.surah, h.position.ayah)),
-                ],
-              ),
+            _VerseHit(
+              hit: h,
+              server: moshaf.server,
+              onPlay: (at) => _play(library, reciter, moshaf, h.position.surah, at: at),
             ),
         ],
       ],
+    );
+  }
+}
+
+/// A verse found by its words, with the two ways to listen: from the verse
+/// itself, when the recording's verse timings place it, or the whole surah
+/// from its start.
+class _VerseHit extends ConsumerWidget {
+  const _VerseHit({required this.hit, required this.server, required this.onPlay});
+
+  final QuranSearchHit hit;
+  final Uri server;
+  final Future<void> Function(Duration? at) onPlay;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final timings = ref.watch(ayahTimingsProvider((server, hit.position.surah))).valueOrNull;
+    final start = timings?.where((t) => t.ayah == hit.position.ayah).firstOrNull?.start;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          QuranText(hit.text, size: 10.5),
+          RefLine(context.ayahLabel(hit.position.surah, hit.position.ayah)),
+          SizedBox(height: 4.u),
+          Row(
+            children: [
+              if (start != null) ...[
+                Expanded(
+                  child: AppButton(context.l.playFromAyah, icon: Ic.play, onTap: () => onPlay(start)),
+                ),
+                SizedBox(width: 6.u),
+              ],
+              Expanded(
+                child: AppButton(
+                  context.l.playSurahFromStart,
+                  icon: Ic.play,
+                  tone: start == null ? ButtonTone.primary : ButtonTone.soft,
+                  onTap: () => onPlay(null),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

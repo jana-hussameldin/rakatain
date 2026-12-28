@@ -146,7 +146,10 @@ class AudioStatus {
 
 abstract interface class AudioService {
   Stream<AudioStatus> get status;
-  Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1});
+
+  /// [at] starts the first item part-way in, such as at a verse inside a
+  /// whole-surah recording.
+  Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1, Duration? at});
   Future<void> playFile(String path);
 
   /// A recording bundled with the app, such as a narrated children's tale.

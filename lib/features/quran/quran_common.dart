@@ -52,6 +52,18 @@ class QuranAudio {
     }
   }
 
+  /// Looks up the chosen reciter's whole recording of [surah] and its verse
+  /// timings ahead of a tap, so playing from a verse need not wait for them.
+  Future<void> prepare(int surah) async {
+    try {
+      final reciter = reciterById(await _ref.read(storeProvider).setting('reciter'));
+      final whole = await _wholeRecording(reciter, surah);
+      if (whole != null) await whole.$1.timings(whole.$2.server, surah);
+    } on Object {
+      // Verse by verse instead.
+    }
+  }
+
   /// Queues verses in order. Failures surface through [AudioStatus.error].
   Future<void> playRange(BuildContext context, int surah, int from, int to, {int repeatEach = 1}) async {
     final content = _ref.read(contentProvider);
@@ -63,8 +75,14 @@ class QuranAudio {
     final saved = await SavedAudio.read(store);
     // A whole surah from its start plays as one recording, unless its verses
     // were saved for listening offline.
-    if (repeatEach == 1 && from == 1 && to == quran.surah(surah).count && !saved.has(reciter.id, surah)) {
-      if (await _wholeRecording(reciter, surah) case (final library, final moshaf)) {
+    if (repeatEach == 1 && to == quran.surah(surah).count && !saved.has(reciter.id, surah)) {
+      // Part-way in only when the verse's place in the recording is already
+      // known; looking it up first would delay the start past the tap.
+      final whole = await _wholeRecording(reciter, surah);
+      final at = whole == null || from == 1
+          ? Duration.zero
+          : whole.$1.knownTimings(whole.$2.server, surah)?.where((t) => t.ayah == from).firstOrNull?.start;
+      if ((whole, at) case ((final library, final moshaf)?, final at?)) {
         final audio = _ref.read(audioServiceProvider);
         _ref.read(playingMoshafProvider.notifier).state = moshaf.server;
         unawaited(store.setSetting('last_audio', '$surah:$from:$to'));
@@ -75,7 +93,7 @@ class QuranAudio {
             subtitle: name,
             tag: 'surah:$surah',
           ),
-        ]);
+        ], at: at == Duration.zero ? null : at);
         await audio.play();
         unawaited(
           library.timings(moshaf.server, surah).then((t) {
