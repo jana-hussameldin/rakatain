@@ -3,6 +3,23 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <script>
+    // The audio player reports only the pauses it asked for. The app keeps
+    // the audio elements it creates so it can read their real state and
+    // notice a pause from outside, such as an incoming call.
+    (function () {
+      var create = document.createElement.bind(document);
+      var media = (window.__rakatainMedia = []);
+      document.createElement = function (tag, options) {
+        var el = create(tag, options);
+        if (String(tag).toLowerCase() === 'audio') {
+          media.push(el);
+          if (media.length > 8) media.shift();
+        }
+        return el;
+      };
+    })();
+  </script>
+  <script>
     // The same build serves from a domain root (Vercel) or a sub-path (GitHub
     // Pages). Routes live in the hash, so the page's own folder is the base.
     (function () {

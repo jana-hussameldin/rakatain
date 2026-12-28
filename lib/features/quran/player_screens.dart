@@ -315,28 +315,9 @@ class _FollowAlong extends ConsumerWidget {
   final Duration position;
   final Duration? duration;
 
-  /// The timings are trusted when they end close to where the recording
-  /// ends. When they do not (a list in seconds read as milliseconds, or kept
-  /// for a slightly different edit of the file), they are stretched to fit.
-  double get _scale {
-    final total = duration?.inMilliseconds ?? 0;
-    final end = timings.last.end.inMilliseconds;
-    if (total <= 0 || end <= 0) return 1;
-    final ratio = total / end;
-    return ratio > 0.85 && ratio < 1.15 ? 1 : ratio;
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    var current = timings.first.ayah;
-    final scale = _scale;
-    final at = position.inMilliseconds / scale;
-    for (final t in timings) {
-      if (t.start.inMilliseconds > at) break;
-      current = t.ayah;
-    }
-    return _SurahText(surah: surah, current: current);
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      _SurahText(surah: surah, current: ayahAt(timings, position, duration) ?? 0);
 }
 
 /// The whole surah as one flowing text, the verse being recited marked and
@@ -462,7 +443,7 @@ class _SurahTextState extends ConsumerState<_SurahText> {
               ),
             ),
           ),
-          RefLine(context.ayahLabel(widget.surah, widget.current)),
+          if (widget.current > 0) RefLine(context.ayahLabel(widget.surah, widget.current)),
         ],
       ),
     );

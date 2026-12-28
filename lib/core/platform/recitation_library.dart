@@ -36,6 +36,24 @@ class AyahTiming {
   final Duration end;
 }
 
+/// The verse heard at [position] in a whole-surah recording, or null when
+/// the timings were not made for this exact recording: they must end where
+/// the recording ends, or a mark would point at the wrong verse.
+int? ayahAt(List<AyahTiming> timings, Duration position, Duration? duration) {
+  if (timings.isEmpty) return null;
+  final total = duration?.inMilliseconds ?? 0;
+  final end = timings.last.end.inMilliseconds;
+  if (total <= 0 || end <= 0) return null;
+  final gap = (total - end).abs();
+  if (gap > 4000 && gap / total > 0.01) return null;
+  var current = timings.first.ayah;
+  for (final t in timings) {
+    if (t.start > position) break;
+    current = t.ayah;
+  }
+  return current;
+}
+
 /// Full-surah recordings from the mp3quran catalogue, with offline copies.
 ///
 /// Only https URLs on the catalogue's own hosts are accepted, both for the
@@ -59,6 +77,9 @@ class RecitationLibrary {
   static final _timingReadsUrl = Uri.https('mp3quran.net', '/api/v3/ayat_timing/reads');
   Map<String, int>? _timingReads;
   final _timings = <String, List<AyahTiming>>{};
+
+  /// Timings already fetched for this recording, without waiting.
+  List<AyahTiming>? knownTimings(Uri server, int surah) => _timings['${_folderKey(server)}|$surah'];
 
   /// Verse timings for a recording, for the mushafs mp3quran has timed. Null
   /// when this recording has none, so the player shows the text unmarked.

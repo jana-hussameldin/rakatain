@@ -13,6 +13,7 @@ Future<PlatformSetup> openPlatform() async => PlatformSetup(
   isWeb: true,
   install: WebInstallService(),
   push: WebPushService(),
-  audioCopy: webAudioCopy,
+  audioWarm: webAudioWarm,
+  mediaProbe: webMediaReading,
   clearLaunchQuery: clearLaunchQuery,
 );

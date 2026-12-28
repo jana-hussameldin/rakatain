@@ -329,30 +329,43 @@ class QuranData {
   }
 
   /// Surahs whose name or number starts with what was typed, for the surah
-  /// list's search box: "يس" finds Ya-Sin before any verse that has the letters.
+  /// list's search box: "يس" finds Ya-Sin before any verse that has the
+  /// letters. The name is matched as it is typed, with or without its "ال",
+  /// from the first letters on: "الو" and "وا" both find Al-Waqi'ah.
   List<SurahInfo> surahsNamed(String query, {Map<String, int> aliases = const {}}) {
-    final q = normalizeArabic(westernDigits(query)).replaceFirst(RegExp('^سوره '), '');
+    final q = normalizeArabic(westernDigits(query)).trim().replaceFirst(RegExp('^سوره '), '');
     if (q.isEmpty) return const [];
     final number = int.tryParse(q);
     if (number != null) return number >= 1 && number <= 114 ? [surah(number)] : const [];
     final typed = [for (final w in q.split(' ')) _bare(w)].join(' ');
-    final found = <int>{};
-    for (final (i, name) in _keys.indexed) {
-      final full = name.join(' ');
-      final partial = typed.length >= 3 && name.length > 1 && name.any((w) => w.startsWith(typed));
-      if (full == typed || (typed.length >= 2 && full.startsWith(typed)) || partial) found.add(i + 1);
+    // "الو": what follows the article, once there is at least one letter of it.
+    final afterArticle = q.length > 2 && q.startsWith('ال') && !q.contains(' ') ? q.substring(2) : null;
+    final exact = <int>{};
+    final starts = <int>{};
+    final words = <int>{};
+    void check(String name, int n) {
+      final raw = normalizeArabic(name);
+      final bare = [for (final w in raw.split(' ')) _bare(w)].join(' ');
+      if (bare == typed || raw == q) {
+        exact.add(n);
+      } else if (raw.startsWith(q) ||
+          (typed.length >= 2 && bare.startsWith(typed)) ||
+          (afterArticle != null && bare.startsWith(afterArticle))) {
+        starts.add(n);
+      } else if (q.length >= 2 &&
+          raw.split(' ').any((w) => w.startsWith(q) || (typed.length >= 2 && _bare(w).startsWith(typed)))) {
+        words.add(n);
+      }
+    }
+
+    for (final s in surahs) {
+      check(s.name, s.number);
     }
     for (final MapEntry(:key, :value) in aliases.entries) {
-      final alias = [for (final w in normalizeArabic(key).split(' ')) _bare(w)].join(' ');
-      if (alias == typed || (typed.length >= 3 && alias.startsWith(typed))) found.add(value);
+      if (q.length >= 2 || normalizeArabic(key) == q) check(key, value);
     }
-    final exact = [
-      for (final n in found)
-        if (_keys[n - 1].join(' ') == typed) n,
-    ];
-    return [
-      for (final n in [...exact, ...found.where((n) => !exact.contains(n))]) surah(n),
-    ];
+    final order = [...exact, ...starts.difference(exact), ...words.difference(exact).difference(starts)];
+    return [for (final n in order) surah(n)];
   }
 
   /// A match right after a one-letter prefix (و، ف، ب) still starts the word.

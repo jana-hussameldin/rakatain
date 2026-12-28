@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -9,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/platform/shared_services.dart';
 import 'package:record/record.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -584,45 +586,37 @@ extension type _Heading(JSObject _) implements JSObject {
   external JSNumber get accuracy;
 }
 
-final _audioCopies = <String, String>{};
-
-const _verseHost = 'https://cdn.islamic.network/quran/audio/';
-
-/// The recording from its host, or, where the browser refuses to read it
-/// across origins, through the site's own address for the same file.
-Future<http.Response?> _fetchVerse(String url) async {
-  Future<http.Response?> get(Uri address) async {
-    final response = await http.get(address).timeout(const Duration(seconds: 25));
-    return response.statusCode == 200 && response.bodyBytes.isNotEmpty ? response : null;
-  }
-
+/// Fetches an upcoming verse into the browser's cache while the current one
+/// plays, so the player finds it at hand when it moves on.
+Future<void> webAudioWarm(String url) async {
+  if (!_warmed.add(url)) return;
+  if (_warmed.length > 400) _warmed.remove(_warmed.first);
   try {
-    return await get(Uri.parse(url));
+    await http.get(Uri.parse(url)).timeout(const Duration(seconds: 25));
   } on Object {
-    if (!url.startsWith(_verseHost)) return null;
-    return get(Uri.base.resolve('/verse-audio/${url.substring(_verseHost.length)}'));
+    _warmed.remove(url);
   }
 }
 
-/// Fetches a verse recording once and keeps it as an in-memory address, so
-/// the player starts it at once instead of opening a new download between
-/// verses. Null when the recording cannot be fetched; the player then keeps
-/// the web address.
-Future<String?> webAudioCopy(String url) async {
-  if (_audioCopies[url] case final known?) return known;
+final _warmed = <String>{};
+
+/// The page keeps the audio elements it creates (see index.html); the
+/// player's is the latest one given a recording.
+MediaReading? webMediaReading() {
   try {
-    final response = await _fetchVerse(url);
-    if (response == null) return null;
-    final blob = web.Blob([response.bodyBytes.toJS].toJS, web.BlobPropertyBag(type: 'audio/mpeg'));
-    final local = web.URL.createObjectURL(blob);
-    // A long session keeps the latest few hundred verses; older copies are
-    // released. A verse still queued with an old copy is fetched again.
-    if (_audioCopies.length >= 300) {
-      final oldest = _audioCopies.keys.first;
-      web.URL.revokeObjectURL(_audioCopies.remove(oldest)!);
+    final list = (web.window as JSObject).getProperty<JSArray<web.HTMLAudioElement>?>('__rakatainMedia'.toJS)?.toDart;
+    if (list == null) return null;
+    for (final el in list.reversed) {
+      if (el.currentSrc.isEmpty) continue;
+      return (
+        position: Duration(milliseconds: (el.currentTime * 1000).round()),
+        paused: el.paused,
+        ended: el.ended,
+        loaded: el.readyState >= 2,
+      );
     }
-    return _audioCopies[url] = local;
   } on Object {
-    return null;
+    // Not available: the player's own position is used.
   }
+  return null;
 }

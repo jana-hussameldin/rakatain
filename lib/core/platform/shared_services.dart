@@ -11,8 +11,14 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 // Services whose plugins work the same on Android, iOS and the web.
 
+/// What the browser's own audio element reports: where it really is in the
+/// recording and whether something outside the app, such as a phone call,
+/// has paused it.
+typedef MediaReading = ({Duration position, bool paused, bool ended, bool loaded});
+
 class DeviceAudioService implements AudioService {
-  DeviceAudioService({this.localCopy}) {
+  DeviceAudioService({this.warm, this.probe}) {
+    if (probe != null) Timer.periodic(const Duration(seconds: 1), (_) => _check());
     _player.playerStateStream.listen((_) => _emit());
     _player.positionStream.listen((_) => _emit());
     _player.currentIndexStream.listen((_) => _emit());
@@ -26,8 +32,38 @@ class DeviceAudioService implements AudioService {
     );
   }
 
-  /// Where the platform can, a local copy of a verse's recording.
-  final Future<String?> Function(String url)? localCopy;
+  /// Where the platform needs it, fetches an upcoming verse ahead of time so
+  /// it starts at once. The queue itself is never changed while it plays.
+  final Future<void> Function(String url)? warm;
+
+  /// The web build's view of the real audio element. The web player only
+  /// learns of a pause it asked for itself, so without this a call that
+  /// silenced the recording left the screen running as if it still played.
+  final MediaReading? Function()? probe;
+
+  int _silent = 0;
+
+  void _check() {
+    if (!_player.playing || _player.processingState != ProcessingState.ready) {
+      _silent = 0;
+      return;
+    }
+    final reading = probe!();
+    if (reading != null && reading.paused && !reading.ended && reading.loaded) {
+      if (++_silent >= 2) {
+        _silent = 0;
+        unawaited(_player.pause());
+      }
+    } else {
+      _silent = 0;
+    }
+    _emit();
+  }
+
+  Duration get _position {
+    final reading = probe?.call();
+    return reading != null && reading.loaded && !reading.ended ? reading.position : _player.position;
+  }
 
   final _player = AudioPlayer();
   final _status = StreamController<AudioStatus>.broadcast();
@@ -54,11 +90,9 @@ class DeviceAudioService implements AudioService {
         : AudioStatus(
             playing: state.playing && state.processingState != ProcessingState.completed,
             loading:
-                state.processingState == ProcessingState.loading ||
-                state.processingState == ProcessingState.buffering ||
-                _waiting,
+                state.processingState == ProcessingState.loading || state.processingState == ProcessingState.buffering,
             index: _player.currentIndex,
-            position: _player.position,
+            position: _position,
             duration: _player.duration,
             error: _error,
             tag: item?.id.split('#').first,
@@ -92,18 +126,12 @@ class DeviceAudioService implements AudioService {
           (item.url, MediaItem(id: '${item.tag ?? item.url}#$i', title: item.title, artist: item.subtitle)),
     ];
     final first = start.clamp(0, entries.length - 1);
-    // Streamed verses are fed in one at a time as local copies, a few ahead of
-    // the one playing. Items already queued are never replaced, because
-    // swapping the item the player is about to move to made it drop out
-    // between verses.
-    final feed = localCopy != null && entries.skip(first + 1).any((e) => _isRemote(e.$1));
-    final initial = feed ? entries.sublist(0, first + 1) : entries;
-    final sources = <AudioSource>[for (final (url, tag) in initial) AudioSource.uri(Uri.parse(url), tag: tag)];
+    final sources = <AudioSource>[for (final (url, tag) in entries) AudioSource.uri(Uri.parse(url), tag: tag)];
     _expect(entries[first].$2);
-    _feeding = null;
     try {
       // Safari only fetches media after a play() call, so the web build does
-      // not preload.
+      // not preload. The whole queue is set at once and never edited while it
+      // plays: changing it mid-play made the player lose its place.
       await _player.setAudioSources(sources, initialIndex: first, preload: !kIsWeb);
     } on PlayerInterruptedException {
       // A newer queue replaced this one before it finished loading.
@@ -113,51 +141,26 @@ class DeviceAudioService implements AudioService {
       _emit();
       return;
     }
-    if (feed) {
-      _feeding = queueId;
-      unawaited(_feed(queueId, entries, first + 1));
-    }
+    if (warm != null) unawaited(_warmAhead(queueId, [for (final (url, _) in entries) url], first + 1));
   }
 
-  static bool _isRemote(String url) => url.startsWith('https:') || url.startsWith('http:');
+  /// How many verses past the one playing are fetched ahead.
+  static const _ahead = 3;
 
-  /// How many verses are kept queued past the one playing.
-  static const _ahead = 4;
-
-  /// The queue still being fed. Running out of verses meanwhile is a wait
-  /// for the next one, not the end of the recitation.
-  int? _feeding;
-
-  bool get _waiting => _feeding == _queueId && _player.processingState == ProcessingState.completed;
-
-  /// Appends the rest of the queue in order, each verse as a local copy when
-  /// one can be made in time, otherwise as its address. Whole-surah recordings
-  /// are long enough to stream, so they are appended as they are.
-  Future<void> _feed(int queueId, List<(String, MediaItem)> entries, int from) async {
-    final copy = localCopy!;
-    try {
-      for (var i = from; i < entries.length; i++) {
-        while (queueId == _queueId && i - (_player.currentIndex ?? 0) > _ahead) {
-          await Future<void>.delayed(const Duration(milliseconds: 500));
-        }
-        if (queueId != _queueId) return;
-        final (url, tag) = entries[i];
-        final verse = _isRemote(url) && !tag.id.startsWith('surah:');
-        final local = verse ? await copy(url).timeout(const Duration(seconds: 12), onTimeout: () => null) : null;
-        if (queueId != _queueId) return;
-        final ranOut = _waiting;
-        await _player.insertAudioSource(i, AudioSource.uri(Uri.parse(local ?? url), tag: tag));
-        if (ranOut && queueId == _queueId) {
-          await _player.seek(Duration.zero, index: i);
-          unawaited(_player.play());
-        }
+  Future<void> _warmAhead(int queueId, List<String> urls, int from) async {
+    final fetch = warm!;
+    final done = <String>{};
+    for (var i = from; i < urls.length; i++) {
+      while (queueId == _queueId && i - (_player.currentIndex ?? 0) > _ahead) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
       }
-    } on Object {
-      // A newer queue or a stopped player; whatever was appended still plays.
-    } finally {
-      if (_feeding == queueId) {
-        _feeding = null;
-        _emit();
+      if (queueId != _queueId) return;
+      final url = urls[i];
+      if (!url.startsWith('https:') || !done.add(url)) continue;
+      try {
+        await fetch(url).timeout(const Duration(seconds: 15));
+      } on Object {
+        // The player streams it as usual.
       }
     }
   }
@@ -200,7 +203,7 @@ class DeviceAudioService implements AudioService {
 
   @override
   Future<void> play() async {
-    if (_player.processingState == ProcessingState.completed && !_waiting) {
+    if (_player.processingState == ProcessingState.completed) {
       // Pressing play after the end starts the queue again from the top.
       await _player.seek(Duration.zero, index: 0);
     }

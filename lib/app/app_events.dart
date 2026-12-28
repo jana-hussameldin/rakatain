@@ -12,6 +12,7 @@ import 'package:rakatain/core/data/broadcasts.dart';
 import 'package:rakatain/core/data/curated_notices_store.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/reminders.dart';
+import 'package:rakatain/features/library/library_common.dart';
 import 'package:rakatain/features/settings/web_reminders.dart';
 import 'package:rakatain/l10n/gen/app_localizations.dart';
 
@@ -97,6 +98,11 @@ class AppEvents {
   Future<void> afterLaunch() async {
     _recovery ??= _container.read(accountServiceProvider).passwordRecovery.listen((_) => _go('/reset-password'));
     final store = _container.read(storeProvider);
+    // The recitation catalogue is read early, so a whole surah started from
+    // the mushaf or Rafiq finds its recording at once.
+    unawaited(
+      _container.read(recitationLibraryProvider.future).then((l) => l.reciters()).then((_) {}, onError: (Object _) {}),
+    );
     if (!await store.flag('onboarded')) return;
     await _container.read(placeProvider.future);
     try {

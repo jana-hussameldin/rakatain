@@ -1,5 +1,6 @@
 import 'package:rakatain/core/db/local_db.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/platform/shared_services.dart';
 
 /// Everything that differs between the installed app and the web build.
 class PlatformSetup {
@@ -14,7 +15,8 @@ class PlatformSetup {
     required this.isWeb,
     this.install = const NoInstallService(),
     this.push = const NoPushService(),
-    this.audioCopy,
+    this.audioWarm,
+    this.mediaProbe,
     this.clearLaunchQuery = _keep,
   });
 
@@ -29,10 +31,13 @@ class PlatformSetup {
   final InstallService install;
   final PushService push;
 
-  /// How the next verses are held ahead of the player, in memory on the web
-  /// and as temporary files on a device, so it moves from one verse to the
-  /// next without waiting on the network.
-  final Future<String?> Function(String url)? audioCopy;
+  /// Fetches an upcoming verse ahead of the player on the web, where the
+  /// player itself does not load the next one in advance.
+  final Future<void> Function(String url)? audioWarm;
+
+  /// The browser's own audio element, read to follow its real position and
+  /// to notice a pause from outside the app.
+  final MediaReading? Function()? mediaProbe;
 
   /// Drops a one-time sign-in code from the page address once it is used, so
   /// a reload does not try to spend it again.

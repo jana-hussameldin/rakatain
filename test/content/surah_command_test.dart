@@ -108,6 +108,12 @@ void main() {
     expect(quran.surahsNamed('سورة يس', aliases: aliases).first.number, 36);
     expect(quran.surahsNamed('البقر', aliases: aliases).first.number, 2);
     expect(quran.surahsNamed('٣٦', aliases: aliases).first.number, 36);
+    // A name is found from its first letters, with or without the article.
+    for (final typed in ['الو', 'الوا', 'الواق', 'وا', 'واق', 'الواقعة', 'واقعه']) {
+      expect(quran.surahsNamed(typed, aliases: aliases).map((s) => s.number).toList(), contains(56), reason: typed);
+    }
+    expect(quran.surahsNamed('عمران', aliases: aliases).first.number, 3);
+    expect(quran.surahsNamed('الكه', aliases: aliases).first.number, 18);
     // Verses where the letters begin a word come before "ليس".
     final hits = quran.search('يس');
     expect(hits.first.position.surah, 36);

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/platform/recitation_library.dart';
 import 'package:rakatain/core/platform/services.dart';
@@ -224,6 +225,10 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
         ? null
         : {for (final s in quran.surahsNamed(_query, aliases: aliases)) s.number};
     final shown = named == null ? surahs : surahs.where(named.contains).toList();
+    // Someone who remembers a verse but not the surah's name finds it here.
+    final verses = _query.trim().length < 3
+        ? const <QuranSearchHit>[]
+        : quran.search(_query, limit: 30).where((h) => moshaf.surahs.contains(h.position.surah)).toList();
     final bio = _bioOf(ref.watch(_biosProvider).valueOrNull, reciter.name);
     return AppScreen(
       title: reciter.name,
@@ -252,11 +257,11 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
           controller: _search,
           onChanged: (v) => setState(() => _query = v),
           decoration: InputDecoration(
-            hintText: context.l.searchSurah,
+            hintText: context.l.searchSurahOrAyah,
             prefixIcon: Icon(Ic.search, size: 13.u),
           ),
         ),
-        if (shown.isEmpty) EmptyNote(context.l.searchEmpty, icon: Ic.search),
+        if (shown.isEmpty && verses.isEmpty) EmptyNote(context.l.searchEmpty, icon: Ic.search),
         for (final s in shown)
           AppCard(
             padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 6.u),
@@ -292,6 +297,26 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
               ],
             ),
           ),
+        if (verses.isNotEmpty) ...[
+          SectionLabel(context.l.versesFound),
+          for (final h in verses)
+            AppCard(
+              onTap: () => _play(library, reciter, moshaf, h.position.surah),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: QuranText(h.text, size: 10.5)),
+                      SizedBox(width: 6.u),
+                      Icon(Ic.play, size: 14.u, color: context.tone.amber),
+                    ],
+                  ),
+                  RefLine(context.ayahLabel(h.position.surah, h.position.ayah)),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }

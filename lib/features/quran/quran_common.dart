@@ -8,10 +8,14 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/reciters.dart';
+import 'package:rakatain/core/content/whole_recordings.dart';
 import 'package:rakatain/core/data/saved_audio.dart';
+import 'package:rakatain/core/platform/recitation_library.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/tafsir_source.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/library/library_common.dart';
+import 'package:rakatain/features/library/recitation_screens.dart';
 
 String reciterName(BuildContext context, String id) => switch (id) {
   'minshawi' => context.l.recMinshawi,
@@ -32,6 +36,22 @@ class QuranAudio {
   QuranAudio(this._ref);
   final Ref _ref;
 
+  /// The library recording of [surah] by [reciter], when the catalogue is at
+  /// hand quickly enough to start within the tap. Only a recording under the
+  /// same reciter's name is taken: his usual folder first, otherwise his
+  /// murattal Hafs mushaf. Anything less certain plays verse by verse.
+  Future<(RecitationLibrary, Moshaf)?> _wholeRecording(Reciter reciter, int surah) async {
+    if (!hasWholeRecording(reciter.id)) return null;
+    try {
+      final library = await _ref.read(recitationLibraryProvider.future);
+      final listing = await library.reciters().timeout(const Duration(milliseconds: 1500));
+      final moshaf = pickWholeRecording(listing, reciter.id, surah);
+      return moshaf == null ? null : (library, moshaf);
+    } on Object {
+      return null;
+    }
+  }
+
   /// Queues verses in order. Failures surface through [AudioStatus.error].
   Future<void> playRange(BuildContext context, int surah, int from, int to, {int repeatEach = 1}) async {
     final content = _ref.read(contentProvider);
@@ -41,6 +61,31 @@ class QuranAudio {
     if (!context.mounted) return;
     final name = reciterName(context, reciter.id);
     final saved = await SavedAudio.read(store);
+    // A whole surah from its start plays as one recording, unless its verses
+    // were saved for listening offline.
+    if (repeatEach == 1 && from == 1 && to == quran.surah(surah).count && !saved.has(reciter.id, surah)) {
+      if (await _wholeRecording(reciter, surah) case (final library, final moshaf)) {
+        final audio = _ref.read(audioServiceProvider);
+        _ref.read(playingMoshafProvider.notifier).state = moshaf.server;
+        unawaited(store.setSetting('last_audio', '$surah:$from:$to'));
+        await audio.setQueue([
+          AudioQueueItem(
+            url: await library.sourceFor(moshaf, surah),
+            title: quran.surah(surah).name,
+            subtitle: name,
+            tag: 'surah:$surah',
+          ),
+        ]);
+        await audio.play();
+        unawaited(
+          library.timings(moshaf.server, surah).then((t) {
+            if (t != null) _ref.read(wholeTimingsProvider.notifier).state = (moshaf.server, surah, t);
+          }),
+        );
+        await store.logEvent('ayah_listen', ref: '$surah:$from');
+        return;
+      }
+    }
     final items = [
       for (var a = from; a <= to; a++)
         AudioQueueItem(
@@ -145,13 +190,24 @@ Future<void> openWird(BuildContext context, WidgetRef ref) async {
   }
 }
 
+/// Verse timings of the whole-surah recording started from the mushaf or
+/// Rafiq, so the page can still mark the verse being heard.
+final wholeTimingsProvider = StateProvider<(Uri, int, List<AyahTiming>)?>((ref) => null);
+
 /// The verse being recited right now, so readers can follow it on the page.
 final playingAyahProvider = StreamProvider<AyahPosition?>((ref) {
+  final whole = ref.watch(wholeTimingsProvider);
   return ref
       .watch(audioServiceProvider)
       .status
       .map((status) {
         if (!status.playing && !status.loading) return null;
+        if (status.tag case final tag? when tag.startsWith('surah:')) {
+          final surah = int.tryParse(tag.substring(6));
+          if (whole == null || surah != whole.$2 || ref.read(playingMoshafProvider) != whole.$1) return null;
+          final ayah = ayahAt(whole.$3, status.position, status.duration);
+          return ayah == null ? null : AyahPosition(surah!, ayah);
+        }
         final parts = status.tag?.split(':');
         if (parts == null || parts.length != 2) return null;
         final surah = int.tryParse(parts[0]);
