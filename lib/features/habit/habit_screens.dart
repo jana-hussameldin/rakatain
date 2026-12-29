@@ -24,7 +24,8 @@ class HabitOption {
       title = j['title'] as String,
       category = j['cat'] as String,
       unit = j['unit'] as String,
-      hadith = j['hadith'] as String,
+      hadith = j['hadith'] as String?,
+      verse = (j['verse'] as List?)?.cast<int>(),
       small = j['small'] as String,
       targets = (j['targets'] as List?)?.cast<int>() ?? const [],
       target = j['target'] as int?,
@@ -37,7 +38,11 @@ class HabitOption {
   final String title;
   final String category;
   final String unit;
-  final String hadith;
+
+  /// The evidence: a hadith id, or a verse as [surah, ayah] when the habit
+  /// rests on the Quran.
+  final String? hadith;
+  final List<int>? verse;
   final String small;
   final List<int> targets;
   final int? target;
@@ -103,7 +108,7 @@ class HabitOfferScreen extends ConsumerWidget {
                 children: [
                   Muted(context.l.habitSuggested, size: 9),
                   Heading(h.title, size: 12),
-                  HadithCard(h.hadith, size: 10.5, boxed: false),
+                  if (h.hadith case final id?) HadithCard(id, size: 10.5, boxed: false),
                   SizedBox(height: 4.u),
                   AppButton(context.l.habitStartThis, onTap: () => context.push('/habit/setup/${h.key}')),
                 ],
@@ -125,7 +130,9 @@ class HabitOfferScreen extends ConsumerWidget {
                     ],
                   ),
                   if (hadith[h.hadith] case final entry?)
-                    Muted('«${entry.text.length > 80 ? '${entry.text.substring(0, 80)}…' : entry.text}»', size: 8.8),
+                    Muted('«${entry.text.length > 80 ? '${entry.text.substring(0, 80)}…' : entry.text}»', size: 8.8)
+                  else if (h.verse case [final s, final a])
+                    AyahCard(surah: s, ayah: a, size: 10, boxed: false),
                 ],
               ),
             ),
@@ -227,9 +234,10 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       title: option?.title ?? context.l.habitCustom,
       footer: AppButton(context.l.habitStart, busy: _saving, onTap: _saving ? null : () => _start(option)),
       children: [
-        if (option != null)
-          HadithCard(option.hadith, size: 11)
-        else ...[
+        if (option != null) ...[
+          if (option.hadith case final id?) HadithCard(id, size: 11),
+          if (option.verse case [final s, final a]) AyahCard(surah: s, ayah: a, size: 12),
+        ] else ...[
           TextField(
             controller: _title,
             maxLength: 60,

@@ -276,3 +276,83 @@ Future<void> reportProblem(BuildContext context, WidgetRef ref, String refText) 
 }
 
 const supportEmail = 'janahussam3@gmail.com';
+
+/// A small bar while a recitation plays: pause or resume, open the player,
+/// or stop it. Shown under the mushaf page and in Rafiq.
+class ListeningBar extends ConsumerStatefulWidget {
+  const ListeningBar({super.key});
+
+  @override
+  ConsumerState<ListeningBar> createState() => _ListeningBarState();
+}
+
+class _ListeningBarState extends ConsumerState<ListeningBar> {
+  String? _closed;
+
+  @override
+  Widget build(BuildContext context) {
+    final audio = ref.watch(audioServiceProvider);
+    return StreamBuilder<AudioStatus>(
+      stream: audio.status,
+      builder: (context, snap) {
+        final status = snap.data;
+        final tag = status?.tag ?? '';
+        // A whole-surah recording is tagged surah:N; its verse comes from the
+        // recording's timings when they are known.
+        final whole = tag.startsWith('surah:') ? int.tryParse(tag.substring(6)) : null;
+        final parts = tag.split(':');
+        final surah = whole ?? (parts.length == 2 ? int.tryParse(parts[0]) : null);
+        final ayah = whole != null
+            ? ref.watch(playingAyahProvider).valueOrNull?.ayah
+            : (parts.length == 2 ? int.tryParse(parts[1]) : null);
+        final active = status != null && (status.playing || status.loading || status.position > Duration.zero);
+        if (status == null || surah == null || (ayah == null && whole == null) || !active)
+          return const SizedBox.shrink();
+        if (_closed == status.tag && !status.playing) return const SizedBox.shrink();
+        return Padding(
+          padding: EdgeInsets.fromLTRB(11.u, 3.u, 11.u, 0),
+          child: AppCard(
+            padding: EdgeInsets.symmetric(horizontal: 6.u, vertical: 4.u),
+            child: Row(
+              children: [
+                Pressable(
+                  onTap: status.playing ? audio.pause : audio.play,
+                  semanticLabel: status.playing ? context.l.pause : context.l.play,
+                  child: Container(
+                    width: 26.u,
+                    height: 26.u,
+                    decoration: BoxDecoration(color: context.tone.pine, shape: BoxShape.circle),
+                    child: Icon(status.playing ? Ic.pause : Ic.play, size: 12.u, color: Colors.white),
+                  ),
+                ),
+                SizedBox(width: 6.u),
+                Expanded(
+                  child: Pressable(
+                    onTap: () => context.push('/player'),
+                    child: Body(
+                      ayah == null
+                          ? context.l.surahNamed(ref.read(contentProvider).quran.surah(surah).name)
+                          : context.ayahLabel(surah, ayah),
+                      size: 10,
+                    ),
+                  ),
+                ),
+                Pressable(
+                  onTap: () async {
+                    setState(() => _closed = status.tag);
+                    await audio.stop();
+                  },
+                  semanticLabel: context.l.stopListening,
+                  child: Padding(
+                    padding: EdgeInsets.all(4.u),
+                    child: Icon(Ic.x, size: 13.u, color: context.tone.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

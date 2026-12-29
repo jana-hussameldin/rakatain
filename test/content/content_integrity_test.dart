@@ -189,7 +189,14 @@ void main() {
     test('every habit cites a hadith that exists', () {
       for (final h in (readJson('assets/content/habits.json')! as List).cast<Map<String, dynamic>>()) {
         final id = h['hadith'] as String?;
+        final verse = (h['verse'] as List?)?.cast<int>();
+        // The habit list fails to load if any entry has no evidence at all.
+        expect(id != null || verse != null, isTrue, reason: '${h['key']} has no evidence');
         if (id != null) expect(hadith.containsKey(id), isTrue, reason: '${h['key']} -> $id');
+        if (verse != null) {
+          expect(verse.length, 2, reason: '${h['key']}');
+          expect(verse[0], inInclusiveRange(1, 114), reason: '${h['key']}');
+        }
       }
     });
   });

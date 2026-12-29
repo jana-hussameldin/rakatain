@@ -270,7 +270,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                     ),
                   ),
                 ),
-                const _ListeningBar(),
+                const ListeningBar(),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 2.u),
                   child: Row(
@@ -824,73 +824,6 @@ class _AyahRepeatScreenState extends ConsumerState<AyahRepeatScreen> {
         ),
         Muted(context.l.repeatHint, center: true),
       ],
-    );
-  }
-}
-
-/// Shown under the page while a recitation started here is playing.
-class _ListeningBar extends ConsumerStatefulWidget {
-  const _ListeningBar();
-
-  @override
-  ConsumerState<_ListeningBar> createState() => _ListeningBarState();
-}
-
-class _ListeningBarState extends ConsumerState<_ListeningBar> {
-  String? _closed;
-
-  @override
-  Widget build(BuildContext context) {
-    final audio = ref.watch(audioServiceProvider);
-    return StreamBuilder<AudioStatus>(
-      stream: audio.status,
-      builder: (context, snap) {
-        final status = snap.data;
-        final parts = status?.tag?.split(':');
-        final surah = parts?.length == 2 ? int.tryParse(parts![0]) : null;
-        final ayah = parts?.length == 2 ? int.tryParse(parts![1]) : null;
-        final active = status != null && (status.playing || status.loading || status.position > Duration.zero);
-        if (status == null || surah == null || ayah == null || !active) return const SizedBox.shrink();
-        if (_closed == status.tag && !status.playing) return const SizedBox.shrink();
-        return Padding(
-          padding: EdgeInsets.fromLTRB(11.u, 3.u, 11.u, 0),
-          child: AppCard(
-            padding: EdgeInsets.symmetric(horizontal: 6.u, vertical: 4.u),
-            child: Row(
-              children: [
-                Pressable(
-                  onTap: status.playing ? audio.pause : audio.play,
-                  semanticLabel: status.playing ? context.l.pause : context.l.play,
-                  child: Container(
-                    width: 26.u,
-                    height: 26.u,
-                    decoration: BoxDecoration(color: context.tone.pine, shape: BoxShape.circle),
-                    child: Icon(status.playing ? Ic.pause : Ic.play, size: 12.u, color: Colors.white),
-                  ),
-                ),
-                SizedBox(width: 6.u),
-                Expanded(
-                  child: Pressable(
-                    onTap: () => context.push('/player'),
-                    child: Body(context.ayahLabel(surah, ayah), size: 10),
-                  ),
-                ),
-                Pressable(
-                  onTap: () async {
-                    setState(() => _closed = status.tag);
-                    await audio.stop();
-                  },
-                  semanticLabel: context.l.stopListening,
-                  child: Padding(
-                    padding: EdgeInsets.all(4.u),
-                    child: Icon(Ic.x, size: 13.u, color: context.tone.muted),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

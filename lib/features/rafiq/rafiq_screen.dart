@@ -2446,6 +2446,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 ],
               ),
             ),
+            // A surah started from here can be paused or stopped without
+            // leaving the conversation.
+            const ListeningBar(),
             ValueListenableBuilder(
               valueListenable: _input,
               builder: (context, value, _) {
