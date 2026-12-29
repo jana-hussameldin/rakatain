@@ -2452,17 +2452,20 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 final typed = value.text.trim();
                 final chips = typed.isEmpty ? _starters(context, pool) : _completions(typed, pool);
                 if (chips.isEmpty) return const SizedBox.shrink();
-                return SizedBox(
-                  height: 26.u,
-                  child: HorizontalRail(
-                    padding: EdgeInsets.symmetric(horizontal: 11.u),
-                    children: [
-                      for (final (label, onTap) in chips)
-                        Padding(
-                          padding: EdgeInsetsDirectional.only(end: 4.u),
-                          child: Pill(label, onTap: onTap),
-                        ),
-                    ],
+                return TourAnchor(
+                  id: 'rafiqChips',
+                  child: SizedBox(
+                    height: 26.u,
+                    child: HorizontalRail(
+                      padding: EdgeInsets.symmetric(horizontal: 11.u),
+                      children: [
+                        for (final (label, onTap) in chips)
+                          Padding(
+                            padding: EdgeInsetsDirectional.only(end: 4.u),
+                            child: Pill(label, onTap: onTap),
+                          ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -2490,17 +2493,20 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               padding: EdgeInsets.fromLTRB(11.u, 4.u, 11.u, 8.u),
               child: Row(
                 children: [
-                  Pressable(
-                    onTap: _showModes,
-                    semanticLabel: context.l.rafiqModesOpen,
-                    child: Container(
-                      width: 30.u,
-                      height: 30.u,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: context.tone.pine.withValues(alpha: 0.55), width: 1.2),
+                  TourAnchor(
+                    id: 'rafiqModesButton',
+                    child: Pressable(
+                      onTap: _showModes,
+                      semanticLabel: context.l.rafiqModesOpen,
+                      child: Container(
+                        width: 30.u,
+                        height: 30.u,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: context.tone.pine.withValues(alpha: 0.55), width: 1.2),
+                        ),
+                        child: Icon(Ic.layoutGrid, size: 14.u, color: context.tone.pineText),
                       ),
-                      child: Icon(Ic.layoutGrid, size: 14.u, color: context.tone.pineText),
                     ),
                   ),
                   SizedBox(width: 5.u),
@@ -2526,17 +2532,20 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                   ),
                   SizedBox(width: 5.u),
                   Expanded(
-                    child: TextField(
-                      controller: _input,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _send,
-                      focusNode: _focus,
-                      decoration: InputDecoration(
-                        hintText: _listening
-                            ? context.l.sayRafiq
-                            : _mode == null
-                            ? context.l.typeOrSpeak
-                            : _modeInfo(context, _mode!).hint,
+                    child: TourAnchor(
+                      id: 'rafiqInput',
+                      child: TextField(
+                        controller: _input,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: _send,
+                        focusNode: _focus,
+                        decoration: InputDecoration(
+                          hintText: _listening
+                              ? context.l.sayRafiq
+                              : _mode == null
+                              ? context.l.typeOrSpeak
+                              : _modeInfo(context, _mode!).hint,
+                        ),
                       ),
                     ),
                   ),
@@ -2647,9 +2656,12 @@ class _Capabilities extends StatelessWidget {
       SizedBox(height: 2.u),
       Muted(context.l.rafiqModesSub, size: 9.4, center: true),
       SizedBox(height: 8.u),
-      _ModeGrid(onPick: onPick),
+      TourAnchor(
+        id: 'rafiqModes',
+        child: _ModeGrid(onPick: onPick),
+      ),
       SizedBox(height: 8.u),
-      const RafiqAboutCard(),
+      const TourAnchor(id: 'rafiqAbout', child: RafiqAboutCard()),
     ],
   );
 }

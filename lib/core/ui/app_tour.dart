@@ -28,6 +28,17 @@ class TourAnchor extends StatefulWidget {
     return null;
   }
 
+  /// Scrolls the newest mark with [id] into view, for places further down a
+  /// list than the screen shows.
+  static Future<void> reveal(String id) async {
+    for (final state in (_mounted[id] ?? const <_TourAnchorState>[]).reversed) {
+      if (!state.mounted) continue;
+      if (Scrollable.maybeOf(state.context) == null) return;
+      await Scrollable.ensureVisible(state.context, duration: const Duration(milliseconds: 380), alignment: 0.1);
+      return;
+    }
+  }
+
   @override
   State<TourAnchor> createState() => _TourAnchorState();
 }
@@ -52,10 +63,13 @@ class _TourAnchorState extends State<TourAnchor> {
 /// One stop of the tour: what Rafiq says, and the mark it points at (none for
 /// a word in the middle of the screen).
 class TourStep {
-  const TourStep(this.text, {this.anchor});
+  const TourStep(this.text, {this.anchor, this.before});
 
   final String text;
   final String? anchor;
+
+  /// Run before this stop shows, such as opening the screen it explains.
+  final Future<void> Function()? before;
 }
 
 /// The guided tour: the screen dims, the place being explained stays lit, and
@@ -137,12 +151,35 @@ class _TourOverlayState extends State<_TourOverlay> with SingleTickerProviderSta
     widget.onEnd();
   }
 
-  void _next() {
-    final i = _seek(_at + 1);
-    if (i >= widget.steps.length) {
-      unawaited(_close());
-    } else {
-      setState(() => _at = i);
+  bool _moving = false;
+
+  Future<void> _next() async {
+    if (_moving) return;
+    _moving = true;
+    try {
+      var i = _at + 1;
+      while (i < widget.steps.length) {
+        final step = widget.steps[i];
+        if (step.before case final before?) {
+          await before();
+          // Let the screen it opened lay out, so its places have a size.
+          await Future<void>.delayed(const Duration(milliseconds: 650));
+          if (!mounted) return;
+        }
+        if (step.anchor case final anchor?) {
+          await TourAnchor.reveal(anchor);
+          if (!mounted) return;
+        }
+        if (step.anchor == null || TourAnchor.rectOf(step.anchor!) != null) break;
+        i++;
+      }
+      if (i >= widget.steps.length) {
+        await _close();
+      } else {
+        setState(() => _at = i);
+      }
+    } finally {
+      _moving = false;
     }
   }
 
@@ -153,11 +190,13 @@ class _TourOverlayState extends State<_TourOverlay> with SingleTickerProviderSta
     final target = step.anchor == null ? null : TourAnchor.rectOf(step.anchor!)?.inflate(5);
     final isLast = _seek(_at + 1) >= widget.steps.length;
     final below = target == null || target.center.dy < size.height * 0.5;
+    // A tall place leaves no room under it; the word then sits at the bottom.
+    final pinned = target != null && below && target.bottom > size.height * 0.62;
     final bubble = _Bubble(
       text: step.text,
       next: isLast ? widget.last : widget.next,
       stop: isLast ? null : widget.stop,
-      onNext: _next,
+      onNext: () => unawaited(_next()),
       onStop: () => unawaited(_close()),
     );
     return FadeTransition(
@@ -183,8 +222,8 @@ class _TourOverlayState extends State<_TourOverlay> with SingleTickerProviderSta
               curve: Curves.easeInOutCubic,
               left: 14.u,
               right: 14.u,
-              top: target == null ? size.height * 0.32 : (below ? target.bottom + 10.u : null),
-              bottom: target != null && !below ? size.height - target.top + 10.u : null,
+              top: target == null ? size.height * 0.32 : (below && !pinned ? target.bottom + 10.u : null),
+              bottom: pinned ? 18.u : (target != null && !below ? size.height - target.top + 10.u : null),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 260),
                 child: KeyedSubtree(key: ValueKey(_at), child: bubble),

@@ -738,6 +738,22 @@ Future<void> maybeStartTour(BuildContext context, WidgetRef ref, {bool again = f
   await Future<void>.delayed(const Duration(milliseconds: 700));
   if (!context.mounted) return;
   final l = context.l;
+  final router = GoRouter.of(context);
+  // The tour walks into Rafiq to show how he is used, then comes back home
+  // for the tabs.
+  var inRafiq = false;
+  Future<void> openRafiq() async {
+    if (inRafiq) return;
+    inRafiq = true;
+    unawaited(router.push('/rafiq'));
+  }
+
+  Future<void> leaveRafiq() async {
+    if (!inRafiq) return;
+    inRafiq = false;
+    if (router.canPop()) router.pop();
+  }
+
   AppTour.start(
     context,
     steps: [
@@ -746,7 +762,12 @@ Future<void> maybeStartTour(BuildContext context, WidgetRef ref, {bool again = f
       TourStep(l.tourDaily, anchor: 'daily'),
       TourStep(l.tourBell, anchor: 'bell'),
       TourStep(l.tourRafiq, anchor: 'rafiq'),
-      TourStep(l.tourQuran, anchor: 'tab1'),
+      TourStep(l.tourRafiqModes, anchor: 'rafiqModes', before: openRafiq),
+      TourStep(l.tourRafiqInput, anchor: 'rafiqInput', before: openRafiq),
+      TourStep(l.tourRafiqChips, anchor: 'rafiqChips'),
+      TourStep(l.tourRafiqModesButton, anchor: 'rafiqModesButton'),
+      TourStep(l.tourRafiqAbout, anchor: 'rafiqAbout'),
+      TourStep(l.tourQuran, anchor: 'tab1', before: leaveRafiq),
       TourStep(l.tourHabit, anchor: 'tab2'),
       TourStep(l.tourWorship, anchor: 'tab3'),
       TourStep(l.tourMore, anchor: 'tab4'),
