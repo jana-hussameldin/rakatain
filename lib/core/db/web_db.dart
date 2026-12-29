@@ -49,6 +49,15 @@ class WebDb implements LocalDb {
 
   web.IDBObjectStore _write() => _idb.transaction(_store.toJS, 'readwrite').objectStore(_store);
 
+  /// Writes reach IndexedDB in the order they were made, one after another,
+  /// while the copy in memory, which every read uses, changes at once. The
+  /// screen then never waits on the browser's storage to show a tap.
+  Future<void> _saved = Future<void>.value();
+
+  void _persist(web.IDBRequest Function() request) {
+    _saved = _saved.then((_) => _done(request())).then((_) {}, onError: (Object _) {});
+  }
+
   static String _key(String table, String id) => '$table/$id';
 
   /// Every table is keyed by `id` except settings, keyed by `key`.
@@ -63,8 +72,9 @@ class WebDb implements LocalDb {
     final id = row[_primary(table)];
     if (id is! String) throw ArgumentError('row without a string ${_primary(table)} in $table');
     final copy = Map<String, Object?>.of(row);
-    await _done(_write().put(jsonEncode({'t': table, 'r': copy}).toJS, _key(table, id).toJS));
     (_tables[table] ??= {})[id] = copy;
+    final value = jsonEncode({'t': table, 'r': copy});
+    _persist(() => _write().put(value.toJS, _key(table, id).toJS));
   }
 
   @override
@@ -72,15 +82,16 @@ class WebDb implements LocalDb {
     final matches = runQuery((_tables[table] ?? const {}).values, where: where, args: args);
     for (final row in matches) {
       final id = row[_primary(table)]! as String;
-      await _done(_write().delete(_key(table, id).toJS));
       _tables[table]?.remove(id);
+      _persist(() => _write().delete(_key(table, id).toJS));
     }
     return matches.length;
   }
 
   @override
   Future<void> wipe() async {
-    await _done(_write().clear());
     _tables.clear();
+    _persist(() => _write().clear());
+    await _saved;
   }
 }

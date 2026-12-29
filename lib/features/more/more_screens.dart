@@ -20,6 +20,18 @@ import 'package:rakatain/features/home/home_screen.dart' show maybeStartTour;
 import 'package:rakatain/features/learn/day_facts.dart';
 import 'package:rakatain/features/sahaba/sahaba_screens.dart';
 
+/// Approved charities, fetched once while the screen is open
+/// rather than again on every rebuild.
+final _charitiesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.read(accountServiceProvider).select('charities', where: {'status': 'approved'}),
+);
+
+/// Approved audio lessons, fetched once while the screen is open
+/// rather than again on every rebuild.
+final _audioLessonsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.read(accountServiceProvider).select('audio_lessons', where: {'status': 'approved'}),
+);
+
 class _Group {
   const _Group(this.icon, this.title, this.items);
   final IconData icon;
@@ -839,7 +851,7 @@ class ListenScreen extends ConsumerWidget {
           ),
         Heading(context.l.lessonsLabel),
         FutureBuilder(
-          future: ref.read(accountServiceProvider).select('audio_lessons', where: {'status': 'approved'}),
+          future: ref.watch(_audioLessonsProvider.future),
           builder: (context, snap) {
             final rows = snap.data ?? const [];
             if (rows.isEmpty) return EmptyNote(context.l.lessonsEmpty, icon: Ic.headphones);
@@ -1125,7 +1137,7 @@ class CharitiesScreen extends ConsumerWidget {
           ),
         ),
         FutureBuilder(
-          future: ref.read(accountServiceProvider).select('charities', where: {'status': 'approved'}),
+          future: ref.watch(_charitiesProvider.future),
           builder: (context, snap) {
             final rows = (snap.data?.isNotEmpty ?? false) ? snap.data! : bundled;
             return Column(

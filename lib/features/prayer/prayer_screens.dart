@@ -1416,6 +1416,20 @@ class _WhereToPrayScreenState extends ConsumerState<WhereToPrayScreen> {
       .read(externalServiceProvider)
       .open('https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}&travelmode=walking');
 
+  /// The map's own search for mosques around the reader. It works whatever
+  /// the state of the lookup above, so the page always leads somewhere.
+  void _openMap() {
+    final p = _point;
+    final search = Uri.encodeComponent(context.l.whereMapQuery);
+    ref
+        .read(externalServiceProvider)
+        .open(
+          p == null
+              ? 'https://www.google.com/maps/search/?api=1&query=$search'
+              : 'https://www.google.com/maps/search/$search/@${p.latitude},${p.longitude},15z',
+        );
+  }
+
   Future<void> _suggest() async {
     final controller = TextEditingController();
     final text = await showAppSheet<String>(
@@ -1459,6 +1473,7 @@ class _WhereToPrayScreenState extends ConsumerState<WhereToPrayScreen> {
           selected: _filter,
           onChanged: (v) => setState(() => _filter = v),
         ),
+        AppButton(l.whereOpenMap, icon: Ic.mapPinned, tone: ButtonTone.soft, onTap: _openMap),
         if (_searching)
           Column(children: [const VerseLoader(), Muted(l.whereSearching, size: 9.5, center: true)])
         else if (_point == null)

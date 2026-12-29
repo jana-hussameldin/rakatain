@@ -308,7 +308,6 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
       showAppSheet<void>(context, (sheet) {
         final chosen = phrase;
         var goal = target;
-        var goalPicked = false;
         return StatefulBuilder(
           builder: (sheet, setSheet) => ListView(
             shrinkWrap: true,
@@ -326,11 +325,14 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                       size: 11,
                       selected: goal == n,
                       onTap: () {
-                        setSheet(() {
-                          goal = n;
-                          goalPicked = true;
-                        });
+                        // The new count takes effect at once, on a fresh count.
+                        setSheet(() => goal = n);
                         unawaited(_savePrefs(prefs, {'target': n}));
+                        setState(() {
+                          _count = 0;
+                          _round = 1;
+                        });
+                        Navigator.pop(sheet);
                       },
                     ),
                 ],
@@ -348,9 +350,8 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                     ].join(' · '),
                     selected: i == chosen,
                     onTap: () {
-                      // A count picked in this sheet is kept; otherwise the
-                      // dhikr's own Sunnah count is used.
-                      unawaited(_savePrefs(prefs, {'phrase': i, 'target': goalPicked ? goal : p['count'] as int}));
+                      // A dhikr comes with its own Sunnah count.
+                      unawaited(_savePrefs(prefs, {'phrase': i, 'target': p['count'] as int}));
                       setState(() {
                         _count = 0;
                         _round = 1;

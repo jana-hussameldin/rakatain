@@ -8,6 +8,12 @@ import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/rafiq/rafiq_screen.dart';
 import 'package:rakatain/features/worship/content_search.dart';
 
+/// Approved dua requests, fetched once while the screen is open
+/// rather than again on every rebuild.
+final _duaRequestsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.read(accountServiceProvider).select('dua_requests', where: {'status': 'approved'}),
+);
+
 /// Screen 33.
 class AskScreen extends ConsumerWidget {
   const AskScreen({super.key});
@@ -320,7 +326,7 @@ class _PrayForMeScreenState extends ConsumerState<PrayForMeScreen> {
       children: [
         const HadithCard('ghayb', size: 11.5),
         FutureBuilder(
-          future: ref.read(accountServiceProvider).select('dua_requests', where: {'status': 'approved'}),
+          future: ref.watch(_duaRequestsProvider.future),
           builder: (context, snap) {
             final rows = snap.data ?? const [];
             if (rows.isEmpty) return EmptyNote(context.l.duaRequestsEmpty, icon: Ic.heartHandshake);
@@ -432,11 +438,29 @@ class FamilyKhatmaScreen extends ConsumerStatefulWidget {
 class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
   int _version = 0;
 
+  /// Asked once per change, not on every rebuild of the screen.
+  late Future<List<Map<String, dynamic>>> _claims = ref.read(accountServiceProvider).select('juz_claims');
+
+  void _reload() {
+    _version++;
+    _claims = ref.read(accountServiceProvider).select('juz_claims');
+  }
+
+  /// Juz the reader just took, shown as taken while the server confirms.
+  final _claiming = <int>{};
+
+  /// The last list the server gave, kept on screen while it is asked again.
+  List<Map<String, dynamic>>? _last;
+
   Future<void> _claim(int juz) async {
+    setState(() => _claiming.add(juz));
     final res = await ref.read(accountServiceProvider).callFunction('family-khatma', {'action': 'claim', 'juz': juz});
     if (!mounted) return;
     if (res == null) showNote(context, context.l.needAccount);
-    setState(() => _version++);
+    setState(() {
+      _claiming.remove(juz);
+      _reload();
+    });
   }
 
   Future<void> _createOrJoin() async {
@@ -463,7 +487,7 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
           .read(accountServiceProvider)
           .callFunction('family-khatma', join ? {'action': 'join', 'code': code.text.trim()} : {'action': 'create'});
       if (mounted && res == null) showNote(context, context.l.needAccount);
-      if (mounted) setState(() => _version++);
+      if (mounted) setState(_reload);
     }
     code.dispose();
   }
@@ -475,9 +499,14 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
       children: [
         FutureBuilder(
           key: ValueKey(_version),
-          future: ref.read(accountServiceProvider).select('juz_claims'),
+          future: _claims,
           builder: (context, snap) {
-            final claims = {for (final c in snap.data ?? const <Map<String, dynamic>>[]) c['juz'] as int: c};
+            if (snap.data != null) _last = snap.data;
+            if (_last == null && snap.connectionState != ConnectionState.done) return const VerseLoader();
+            final claims = {
+              for (final j in _claiming) j: const <String, dynamic>{'done': false},
+              for (final c in _last ?? const <Map<String, dynamic>>[]) c['juz'] as int: c,
+            };
             if (claims.isEmpty) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -194,23 +196,40 @@ class CirclesScreen extends ConsumerWidget {
   }
 }
 
+/// What the reader just asked for in a circle, shown at once while the
+/// server confirms it: juz states by number, and the weekly challenge.
+final _circlePending = StateProvider.family<({Map<int, JuzState> juz, String? challenge}), String>(
+  (ref, id) => (juz: const {}, challenge: null),
+);
+
 class CircleScreen extends ConsumerWidget {
   const CircleScreen({required this.id, super.key});
 
   final String id;
 
   Future<void> _act(BuildContext context, WidgetRef ref, String action, int juz) async {
-    final res = await ref.read(accountServiceProvider).callFunction('circles', {
+    // The screen may be left before the server answers; the container lives on.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final pending = container.read(_circlePending(id).notifier);
+    final shown = switch (action) {
+      'claim' => JuzState.mine,
+      'done' => JuzState.mineDone,
+      _ => JuzState.free,
+    };
+    pending.update((p) => (juz: {...p.juz, juz: shown}, challenge: p.challenge));
+    final res = await container.read(accountServiceProvider).callFunction('circles', {
       'action': action,
       'circle': id,
       'juz': juz,
     });
     if (context.mounted && (res == null || res['ok'] != true)) showNote(context, context.l.circleTryAgain);
-    ref.invalidate(circlesProvider);
+    container.invalidate(circlesProvider);
+    await container.read(circlesProvider.future).catchError((Object _) => <Circle>[]);
+    pending.update((p) => (juz: {...p.juz}..remove(juz), challenge: p.challenge));
   }
 
-  Future<void> _tap(BuildContext context, WidgetRef ref, Circle c, int juz) async {
-    switch (c.juz[juz - 1]) {
+  Future<void> _tap(BuildContext context, WidgetRef ref, Circle c, JuzState state, int juz) async {
+    switch (state) {
       case JuzState.free:
         await _act(context, ref, 'claim', juz);
       case JuzState.mine:
@@ -244,6 +263,7 @@ class CircleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final circles = ref.watch(circlesProvider);
     final c = circles.valueOrNull?.where((c) => c.id == id).firstOrNull;
+    final pending = ref.watch(_circlePending(id));
     if (c == null) {
       return AppScreen(
         title: context.l.circlesTitle,
@@ -312,18 +332,20 @@ class CircleScreen extends ConsumerWidget {
           children: [
             for (var j = 1; j <= 30; j++)
               Pressable(
-                onTap: () => _tap(context, ref, c, j),
+                onTap: () => _tap(context, ref, c, pending.juz[j] ?? c.juz[j - 1], j),
                 semanticLabel: context.l.juzN(toArabicDigits(j)),
                 child: Container(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8.u),
-                    color: colors[c.juz[j - 1]]!.$1,
-                    border: Border.all(color: c.juz[j - 1] == JuzState.mine ? context.tone.amber : context.tone.line),
+                    color: colors[pending.juz[j] ?? c.juz[j - 1]]!.$1,
+                    border: Border.all(
+                      color: (pending.juz[j] ?? c.juz[j - 1]) == JuzState.mine ? context.tone.amber : context.tone.line,
+                    ),
                   ),
                   child: Text(
                     toArabicDigits(j),
-                    style: TextStyle(fontSize: 10.u, color: colors[c.juz[j - 1]]!.$2),
+                    style: TextStyle(fontSize: 10.u, color: colors[pending.juz[j] ?? c.juz[j - 1]]!.$2),
                   ),
                 ),
               ),
@@ -360,7 +382,7 @@ class CircleScreen extends ConsumerWidget {
         ),
         if (!c.memorial) ...[
           SectionLabel(context.l.weeklyChallenge),
-          if (c.challenge case final ch?)
+          if (pending.challenge ?? c.challenge case final ch?)
             InfoCard(color: context.tone.sage, child: Heading(challengeLabel(context, ch), size: 11))
           else
             Muted(c.owner ? context.l.challengePick : context.l.challengeNone, size: 9.6),
@@ -372,14 +394,19 @@ class CircleScreen extends ConsumerWidget {
                 for (final k in challengeKeys)
                   Pill(
                     challengeLabel(context, k),
-                    selected: c.challenge == k,
+                    selected: (pending.challenge ?? c.challenge) == k,
                     onTap: () async {
-                      await ref.read(accountServiceProvider).callFunction('circles', {
+                      final container = ProviderScope.containerOf(context, listen: false);
+                      final shown = container.read(_circlePending(id).notifier)
+                        ..update((p) => (juz: p.juz, challenge: k));
+                      await container.read(accountServiceProvider).callFunction('circles', {
                         'action': 'challenge',
                         'circle': id,
                         'challenge': k,
                       });
-                      ref.invalidate(circlesProvider);
+                      container.invalidate(circlesProvider);
+                      await container.read(circlesProvider.future).catchError((Object _) => <Circle>[]);
+                      shown.update((p) => (juz: p.juz, challenge: null));
                     },
                   ),
               ],
@@ -388,10 +415,16 @@ class CircleScreen extends ConsumerWidget {
         AppButton(
           context.l.circleLeave,
           tone: ButtonTone.text,
-          onTap: () async {
-            await ref.read(accountServiceProvider).callFunction('circles', {'action': 'leave', 'circle': id});
-            ref.invalidate(circlesProvider);
-            if (context.mounted) context.pop();
+          onTap: () {
+            // Leave the screen at once; the server catches up behind it.
+            final container = ProviderScope.containerOf(context, listen: false);
+            context.pop();
+            unawaited(
+              container
+                  .read(accountServiceProvider)
+                  .callFunction('circles', {'action': 'leave', 'circle': id})
+                  .whenComplete(() => container.invalidate(circlesProvider)),
+            );
           },
         ),
       ],

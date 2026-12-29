@@ -9,6 +9,12 @@ import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
+/// Approved maqraa teachers, fetched once while the screen is open
+/// rather than again on every rebuild.
+final _maqraaProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.read(accountServiceProvider).select('maqraa_teachers', where: {'status': 'approved'}),
+);
+
 class HifzPlan {
   const HifzPlan(this.surah, this.dailyAyahs, this.reciter);
   final int surah;
@@ -357,7 +363,7 @@ class MaqraaScreen extends ConsumerWidget {
       children: [
         Body(context.l.maqraaBody),
         FutureBuilder(
-          future: ref.read(accountServiceProvider).select('maqraa_teachers', where: {'status': 'approved'}),
+          future: ref.watch(_maqraaProvider.future),
           builder: (context, snap) {
             final rows = snap.data ?? const [];
             if (rows.isEmpty) return EmptyNote(context.l.maqraaEmpty, icon: Ic.mic);

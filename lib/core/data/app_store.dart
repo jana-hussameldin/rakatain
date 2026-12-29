@@ -173,18 +173,28 @@ class AppStore {
 
   // Settings ----------------------------------------------------------------
 
+  /// Settings as last read or written. Only this store writes the settings
+  /// table, so the copy in memory is always current, and a choice the reader
+  /// makes shows on screen at once instead of after the database write.
+  final _settings = <String, String?>{};
+
   Future<String?> setting(String key) async {
+    if (_settings.containsKey(key)) return _settings[key];
     final rows = await _db.query('settings', where: 'key = ?', args: [key], limit: 1);
-    return rows.isEmpty ? null : rows.first['value'] as String?;
+    final value = rows.isEmpty ? null : rows.first['value'] as String?;
+    // A write made while this read was in flight wins.
+    return _settings.putIfAbsent(key, () => value);
   }
 
   Future<void> setSetting(String key, String? value) async {
+    final changed = !_settings.containsKey(key) || _settings[key] != value;
+    _settings[key] = value;
+    if (changed) onChanged?.call();
     if (value == null) {
       await _db.delete('settings', where: 'key = ?', args: [key]);
     } else {
       await _db.upsert('settings', {'key': key, 'value': value});
     }
-    onChanged?.call();
   }
 
   Future<Map<String, dynamic>> jsonSetting(String key) async {
@@ -788,6 +798,7 @@ class AppStore {
     }
     await _db.delete('outbox');
     await _db.delete('settings', where: 'key LIKE ?', args: ['sync_cursor%']);
+    _settings.removeWhere((key, _) => key.startsWith('sync_cursor'));
     onChanged?.call();
   }
 
@@ -795,6 +806,7 @@ class AppStore {
 
   Future<void> wipeEverything() async {
     await _db.wipe();
+    _settings.clear();
     onChanged?.call();
   }
 }

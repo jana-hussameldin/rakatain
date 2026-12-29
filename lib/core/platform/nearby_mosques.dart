@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -55,27 +56,46 @@ List<NearbyMosque> parseMosques(Map<String, dynamic> json, GeoPoint from) {
   return out;
 }
 
+/// Public Overpass servers. Any one of them is often busy or down, so all
+/// are asked at once and the first good answer is used.
+const _overpass = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+
 /// The mosques within [radius] metres, nearest first. Null when the lookup
 /// could not be made, so the screen can tell "none here" from "no network".
 Future<List<NearbyMosque>?> nearbyMosques(GeoPoint at, {int radius = 4000, http.Client? client}) async {
+  final around = 'around:$radius,${at.latitude},${at.longitude}';
   final query =
-      '[out:json][timeout:20];'
-      '(node["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,${at.latitude},${at.longitude});'
-      'way["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,${at.latitude},${at.longitude}););'
+      '[out:json][timeout:15];'
+      'nwr["amenity"="place_of_worship"]["religion"="muslim"]($around);'
       'out center 80;';
-  const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   final c = client ?? http.Client();
-  try {
-    for (final host in hosts) {
+  final answer = Completer<List<NearbyMosque>?>();
+  var pending = _overpass.length;
+  void failed() {
+    if (--pending == 0 && !answer.isCompleted) answer.complete(null);
+  }
+
+  for (final host in _overpass) {
+    // A plain GET keeps the browser from sending a pre-flight request first.
+    c.get(Uri.parse(host).replace(queryParameters: {'data': query})).timeout(const Duration(seconds: 18)).then((res) {
+      if (answer.isCompleted) return;
+      if (res.statusCode != 200) return failed();
       try {
-        final res = await c.post(Uri.parse(host), body: {'data': query}).timeout(const Duration(seconds: 20));
-        if (res.statusCode != 200) continue;
-        return parseMosques(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>, at);
+        final json = jsonDecode(utf8.decode(res.bodyBytes));
+        if (json is! Map<String, dynamic> || json['elements'] is! List) return failed();
+        answer.complete(parseMosques(json, at));
       } on Object {
-        continue;
+        failed();
       }
-    }
-    return null;
+    }, onError: (Object _) => failed());
+  }
+  try {
+    return await answer.future;
   } finally {
     if (client == null) c.close();
   }
