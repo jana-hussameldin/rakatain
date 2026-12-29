@@ -103,6 +103,24 @@ void main() {
       }
     });
 
+    test('the day\'s message is whole verses and authentic hadith, each with its purpose', () {
+      final lines = (readJson('assets/content/daily_message.json')! as List).cast<Map<String, dynamic>>();
+      const purposes = {'calm', 'dua', 'prayer', 'work', 'hope', 'trust', 'dhikr'};
+      for (final line in lines) {
+        expect(purposes, contains(line['t']), reason: '$line');
+        if (line['q'] != null) {
+          final q = line['q'] as List;
+          // Always the whole verse, never a cut piece of one.
+          expect(q.length, 2, reason: '$line');
+          expect(quran.ayah(q[0] as int, q[1] as int), isNotEmpty, reason: '$line');
+        } else {
+          final id = line['h'] as String;
+          expect(hadith.containsKey(id), isTrue, reason: id);
+          expect(weak(id), isFalse, reason: id);
+        }
+      }
+    });
+
     test('the web start screen quotes the mushaf word for word', () {
       final page = File('web/index.html').readAsStringSync();
       final words = quran.ayah(13, 28).split(' ');

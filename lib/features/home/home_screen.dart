@@ -1,10 +1,13 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/hijri.dart';
 import 'package:rakatain/core/domain/planning.dart';
@@ -490,26 +493,51 @@ final _readerSeedProvider = FutureProvider<int>((ref) async {
   return seed;
 });
 
-/// One verse or sound hadith a day, walking the whole pool in an order shuffled
-/// for this reader, so two people rarely see the same message on the same day
-/// and no one meets a repeat for more than a year.
+/// The day's message: whole verses and sound hadiths chosen to start the day
+/// settled and encouraged, each with what it is for (calm, prayer, work,
+/// answered prayer, hope, trust, remembrance). Verses are always whole, so
+/// none reads out of its context.
+final _dailyMessagesProvider = FutureProvider<List<Json>>((ref) async {
+  final raw = await rootBundle.loadString('assets/content/daily_message.json');
+  return (jsonDecode(raw) as List).cast<Json>();
+});
+
+/// One message a day, walking the whole pool in an order shuffled for this
+/// reader, so two people rarely see the same message on the same day.
 class _TodayLine extends ConsumerWidget {
   const _TodayLine();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lines = ref.watch(dailyLinesProvider).valueOrNull;
+    final lines = ref.watch(_dailyMessagesProvider).valueOrNull;
     final seed = ref.watch(_readerSeedProvider).valueOrNull;
     if (lines == null || lines.isEmpty || seed == null) return const SizedBox.shrink();
     final now = DateTime.now();
     final order = [for (var i = 0; i < lines.length; i++) i]..shuffle(math.Random(seed));
     final line = lines[order[DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays % lines.length]];
-    final q = (line['q'] as List?)?.cast<int?>();
+    final verse = (line['q'] as List?)?.cast<int?>();
+    final q = verse == null
+        ? null
+        : [verse[0], verse[1], verse.length > 2 ? verse[2] : 0, verse.length > 3 ? verse[3] : null];
+    final theme = switch (line['t']) {
+      'calm' => context.l.dailyThemeCalm,
+      'dua' => context.l.dailyThemeDua,
+      'prayer' => context.l.dailyThemePrayer,
+      'work' => context.l.dailyThemeWork,
+      'hope' => context.l.dailyThemeHope,
+      'trust' => context.l.dailyThemeTrust,
+      'dhikr' => context.l.dailyThemeDhikr,
+      _ => null,
+    };
     final name = ref.watch(activeProfileProvider).valueOrNull?.name?.trim().split(' ').first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionLabel(name == null || name.isEmpty ? context.l.homeTodayLine : context.l.homeTodayLineFor(name)),
+        if (theme != null) ...[
+          Align(alignment: AlignmentDirectional.centerStart, child: Pill(theme, selected: true, size: 8.6)),
+          SizedBox(height: 3.u),
+        ],
         if (q == null)
           _ListenCard(
             tag: 'hadith:${line['h']}',

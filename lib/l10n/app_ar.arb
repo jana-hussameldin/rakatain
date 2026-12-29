@@ -3813,6 +3813,13 @@
   },
   "rafiqMissedPoint": "عذرًا، يبدو أن إجابتي لم تكن ما تقصده. اكتب سؤالك بصيغة أخرى أو أضف تفصيلة صغيرة، وسأجيبك إجابة مختلفة.",
   "homeTodayLineFor": "رسالتك اليوم يا {name}",
+  "dailyThemeCalm": "لطمأنينة قلبك",
+  "dailyThemeDua": "الله يسمع دعاءك",
+  "dailyThemePrayer": "ابدأ يومك بالصلاة",
+  "dailyThemeWork": "لسعيك وعملك اليوم",
+  "dailyThemeHope": "باب الرحمة مفتوح",
+  "dailyThemeTrust": "توكّل على الله",
+  "dailyThemeDhikr": "اذكر الله يذكرك",
   "@homeTodayLineFor": {
     "placeholders": {
       "name": {
