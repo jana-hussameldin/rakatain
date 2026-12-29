@@ -103,20 +103,39 @@ void main() {
       }
     });
 
-    test('the day\'s message is whole verses and authentic hadith, each with its purpose', () {
+    test('the day\'s message covers a year with whole verses and Bukhari or Muslim hadith', () {
       final lines = (readJson('assets/content/daily_message.json')! as List).cast<Map<String, dynamic>>();
-      const purposes = {'calm', 'dua', 'prayer', 'work', 'hope', 'trust', 'dhikr'};
+      expect(lines.length, greaterThanOrEqualTo(365));
+      const purposes = {'calm', 'dua', 'prayer', 'work', 'hope', 'trust', 'dhikr', 'sabr', 'shukr'};
+      final taken = <(int, int)>{};
       for (final line in lines) {
         expect(purposes, contains(line['t']), reason: '$line');
         if (line['q'] != null) {
-          final q = line['q'] as List;
-          // Always the whole verse, never a cut piece of one.
-          expect(q.length, 2, reason: '$line');
-          expect(quran.ayah(q[0] as int, q[1] as int), isNotEmpty, reason: '$line');
+          // Surah, first and last verse.
+          final q = (line['q'] as List).cast<int>();
+          expect(q.length, 3, reason: '$line');
+          expect(q[2], greaterThanOrEqualTo(q[1]), reason: '$line');
+          // Part of a verse only where those words stand on their own.
+          if (line['w'] case final List w) {
+            final words = quran.ayah(q[0], q[1]).split(' ').length;
+            expect(w[0] as int, inInclusiveRange(1, words - 1), reason: '$line');
+            if (w[1] != null) {
+              expect(q[2], q[1], reason: '$line');
+              expect(w[1] as int, inInclusiveRange((w[0] as int) + 1, words), reason: '$line');
+            }
+          }
+          for (var a = q[1]; a <= q[2]; a++) {
+            expect(quran.ayah(q[0], a), isNotEmpty, reason: '$line');
+            // No verse is given twice in the year.
+            expect(taken.add((q[0], a)), isTrue, reason: '$line');
+          }
         } else {
           final id = line['h'] as String;
           expect(hadith.containsKey(id), isTrue, reason: id);
           expect(weak(id), isFalse, reason: id);
+          for (final src in (hadith[id]!['src'] as List).cast<String>()) {
+            expect(RegExp('^(البخاري|مسلم) ').hasMatch(src), isTrue, reason: id);
+          }
         }
       }
     });

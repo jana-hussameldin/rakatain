@@ -515,10 +515,13 @@ class _TodayLine extends ConsumerWidget {
     final now = DateTime.now();
     final order = [for (var i = 0; i < lines.length; i++) i]..shuffle(math.Random(seed));
     final line = lines[order[DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays % lines.length]];
-    final verse = (line['q'] as List?)?.cast<int?>();
-    final q = verse == null
-        ? null
-        : [verse[0], verse[1], verse.length > 2 ? verse[2] : 0, verse.length > 3 ? verse[3] : null];
+    // A verse, or a passage of verses kept together when one leans on the
+    // verse before it: surah, first verse, last verse.
+    final q = (line['q'] as List?)?.cast<int>();
+    // Where only part of a verse is the message: the first and the end word.
+    final words = (line['w'] as List?)?.cast<int?>();
+    final from = words?[0] ?? 0;
+    final until = words != null && words.length > 1 ? words[1] : null;
     final theme = switch (line['t']) {
       'calm' => context.l.dailyThemeCalm,
       'dua' => context.l.dailyThemeDua,
@@ -527,6 +530,8 @@ class _TodayLine extends ConsumerWidget {
       'hope' => context.l.dailyThemeHope,
       'trust' => context.l.dailyThemeTrust,
       'dhikr' => context.l.dailyThemeDhikr,
+      'sabr' => context.l.dailyThemeSabr,
+      'shukr' => context.l.dailyThemeShukr,
       _ => null,
     };
     final name = ref.watch(activeProfileProvider).valueOrNull?.name?.trim().split(' ').first;
@@ -557,29 +562,31 @@ class _TodayLine extends ConsumerWidget {
         else
           _ListenCard(
             tag: '${q[0]}:${q[1]}',
+            covers: (tag) {
+              final parts = tag?.split(':');
+              if (parts == null || parts.length != 2 || int.tryParse(parts[0]) != q[0]) return false;
+              final ayah = int.tryParse(parts[1]) ?? 0;
+              return ayah >= q[1] && ayah <= q[2];
+            },
             onOpen: () => context.push('/explain/ayah?s=${q[0]}&a=${q[1]}'),
             onShare: () => shareStory(
               context,
-              text: ref.read(contentProvider).quran.slice(q[0]!, q[1]!, q[2] ?? 0, q.length > 3 ? q[3] : null),
-              reference: context.ayahLabel(q[0]!, q[1]!),
+              text: q[2] > q[1]
+                  ? [
+                      ref.read(contentProvider).quran.slice(q[0], q[1], from, null, mark: true),
+                      ref.read(contentProvider).quran.range(q[0], q[1] + 1, q[2]),
+                    ].join(' ')
+                  : ref.read(contentProvider).quran.slice(q[0], q[1], from, until),
+              reference: context.ayahLabel(q[0], q[1], q[2] > q[1] ? q[2] : null),
             ),
-            onListen: () => ref.read(quranAudioProvider).playAyah(context, q[0]!, q[1]!),
+            onListen: () => ref.read(quranAudioProvider).playRange(context, q[0], q[1], q[2]),
             onStop: () => ref.read(audioServiceProvider).pause(),
-            // Recitations come one whole verse at a time, so a line taken from
-            // part of a verse opens up to the full verse while it is heard.
-            whileListening: (q[2] ?? 0) > 0 || (q.length > 3 && q[3] != null)
-                ? Column(
-                    children: [
-                      AyahCard(surah: q[0]!, ayah: q[1]!, size: 13, boxed: false),
-                      Muted(context.l.homeListenWhole, size: 9, center: true),
-                    ],
-                  )
-                : null,
             child: AyahCard(
-              surah: q[0]!,
-              ayah: q[1]!,
-              from: q[2] ?? 0,
-              until: q.length > 3 ? q[3] : null,
+              surah: q[0],
+              ayah: q[1],
+              to: q[2] > q[1] ? q[2] : null,
+              from: from,
+              until: until,
               size: 13,
               boxed: false,
             ),
@@ -599,8 +606,11 @@ class _ListenCard extends ConsumerStatefulWidget {
     required this.onOpen,
     required this.child,
     this.onListen,
-    this.whileListening,
+    this.covers,
   });
+
+  /// For a passage, whether the verse now playing is one of its verses.
+  final bool Function(String? tag)? covers;
 
   /// Matches the audio queue's tag for verses, so the card knows it is playing.
   final String tag;
@@ -611,10 +621,6 @@ class _ListenCard extends ConsumerStatefulWidget {
   /// Opens the line's own page: its meaning, explanation and story.
   final VoidCallback onOpen;
   final Widget child;
-
-  /// Shown in place of [child] once listening starts, when what is heard is
-  /// longer than what the card shows.
-  final Widget? whileListening;
 
   @override
   ConsumerState<_ListenCard> createState() => _ListenCardState();
@@ -647,17 +653,15 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
       builder: (context, snap) {
         final status = snap.data;
         final verse = !widget.tag.startsWith('hadith:');
-        final playing = verse ? (status?.playing ?? false) && status?.tag == widget.tag : _speaking;
+        final playing = verse
+            ? (status?.playing ?? false) && (widget.covers?.call(status?.tag) ?? status?.tag == widget.tag)
+            : _speaking;
         final loading = verse && _speaking && !playing && (status?.loading ?? false);
         return AppCard(
           onTap: widget.onOpen,
           child: Column(
             children: [
-              AnimatedSize(
-                duration: Motion.medium,
-                alignment: Alignment.topCenter,
-                child: (verse && (_speaking || playing) ? widget.whileListening : null) ?? widget.child,
-              ),
+              AnimatedSize(duration: Motion.medium, alignment: Alignment.topCenter, child: widget.child),
               SizedBox(height: 4.u),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

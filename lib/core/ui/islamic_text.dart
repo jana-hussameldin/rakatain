@@ -105,7 +105,13 @@ class AyahCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quran = ref.watch(contentProvider).quran;
-    final text = to == null ? quran.slice(surah, ayah, from, until, mark: mark) : quran.range(surah, ayah, to!);
+    // A passage may open part-way into its first verse, at words that stand
+    // on their own, and run on to the end of the verses after it.
+    final text = to == null
+        ? quran.slice(surah, ayah, from, until, mark: mark)
+        : from > 0
+        ? '${quran.slice(surah, ayah, from, null, mark: true)} ${quran.range(surah, ayah + 1, to!)}'
+        : quran.range(surah, ayah, to!);
     final column = Column(
       children: [
         QuranText(text, size: size),

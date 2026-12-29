@@ -3820,6 +3820,8 @@
   "dailyThemeHope": "باب الرحمة مفتوح",
   "dailyThemeTrust": "توكّل على الله",
   "dailyThemeDhikr": "اذكر الله يذكرك",
+  "dailyThemeSabr": "اصبر والله معك",
+  "dailyThemeShukr": "لنعم الله عليك",
   "@homeTodayLineFor": {
     "placeholders": {
       "name": {
