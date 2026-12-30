@@ -20,6 +20,43 @@
     })();
   </script>
   <script>
+    // Each deploy stamps its id here and in build.txt. When the site holds a
+    // newer build than the one running, the page reloads once, on opening and
+    // whenever it comes back to the front, so a reader never works in an old
+    // copy kept in memory or in a cache.
+    (function () {
+      var running = '__BUILD__';
+      if (running.indexOf('__') === 0) return;
+      var checking = false;
+      function check() {
+        if (checking || !navigator.onLine) return;
+        checking = true;
+        fetch('build.txt', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (live) {
+            live = live.trim();
+            if (!live || live === running) return;
+            try {
+              if (sessionStorage.getItem('rakatain.reloadedFor') === live) return;
+              sessionStorage.setItem('rakatain.reloadedFor', live);
+            } catch (_) {}
+            if (navigator.serviceWorker) {
+              navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update(); }).catch(function () {});
+            }
+            location.reload();
+          })
+          .catch(function () {})
+          .then(function () { checking = false; });
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') check();
+      });
+      window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+      window.addEventListener('online', check);
+      check();
+    })();
+  </script>
+  <script>
     // The same build serves from a domain root (Vercel) or a sub-path (GitHub
     // Pages). Routes live in the hash, so the page's own folder is the base.
     (function () {

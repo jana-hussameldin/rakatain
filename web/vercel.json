@@ -33,7 +33,7 @@
       ]
     },
     {
-      "source": "/(|index.html|sw.js|manifest.json|flutter_bootstrap.js|version.json|main.dart.js|main.dart.wasm|main.dart.mjs)",
+      "source": "/(|index.html|404.html|sw.js|build.txt|manifest.json|flutter_bootstrap.js|version.json|main.dart.js|main.dart.wasm|main.dart.mjs)",
       "headers": [
         {
           "key": "Cache-Control",

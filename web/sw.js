@@ -43,8 +43,10 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// A connection that answers slowly or not at all is treated like no
-// connection once a saved copy exists, so a page never hangs waiting.
+// Offline, a connection that answers slowly or not at all is treated like no
+// connection once a saved copy exists, so a page never hangs waiting. Online,
+// the network always answers, however slow: a saved copy from an older build
+// next to fresh files would open the app half old and half new.
 const PATIENCE = 6000;
 
 async function fromNetworkThenApp(request) {
@@ -57,6 +59,15 @@ async function fromNetworkThenApp(request) {
     return response;
   });
   if (!hasApp) return network;
+  if (self.navigator.onLine) {
+    try {
+      return await network;
+    } catch (error) {
+      const copy = await savedCopy(request);
+      if (copy) return copy;
+      throw error;
+    }
+  }
   network.catch(() => {});
   const saved = savedCopy(request);
   const late = new Promise((resolve) => setTimeout(resolve, PATIENCE)).then(async () => (await saved) || network);

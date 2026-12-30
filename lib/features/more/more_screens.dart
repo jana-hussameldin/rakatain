@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -1070,6 +1071,7 @@ class PiggyScreen extends ConsumerWidget {
             ),
           ],
         ),
+        _PiggyAmount(onAdd: (amount) => _add(ref, piggy, amount)),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1084,6 +1086,58 @@ class PiggyScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Any amount typed in, for days that are not one, five or ten pounds.
+class _PiggyAmount extends StatefulWidget {
+  const _PiggyAmount({required this.onAdd});
+
+  final Future<void> Function(int amount) onAdd;
+
+  @override
+  State<_PiggyAmount> createState() => _PiggyAmountState();
+}
+
+class _PiggyAmountState extends State<_PiggyAmount> {
+  final _amount = TextEditingController();
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final amount = int.tryParse(_amount.text.trim());
+    if (amount == null || amount <= 0) {
+      showNote(context, context.l.piggyAmountNeeded);
+      return;
+    }
+    _amount.clear();
+    FocusScope.of(context).unfocus();
+    unawaited(widget.onAdd(amount));
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        flex: 2,
+        child: TextField(
+          controller: _amount,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(hintText: context.l.piggyAmountHint),
+        ),
+      ),
+      SizedBox(width: 5.u),
+      Expanded(
+        child: AppButton(context.l.piggyAmountAdd, tone: ButtonTone.soft, onTap: _submit),
+      ),
+    ],
+  );
 }
 
 /// Payment always happens at the charity, outside the app.

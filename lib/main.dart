@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,9 @@ const _supabaseKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // In a release build a widget that fails to build is left out, instead of
+  // a grey block that can stretch over the rest of the page.
+  if (kReleaseMode) ErrorWidget.builder = (_) => const SizedBox.shrink();
   final platform = await openPlatform();
 
   final content = await AppContent.load(rootBundle);

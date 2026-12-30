@@ -132,7 +132,10 @@ class HadithCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final h = ref.watch(contentProvider).hadith[id]!;
+    // An id missing from the bundled collection shows nothing rather than
+    // breaking the page around it.
+    final h = ref.watch(contentProvider).hadith[id];
+    if (h == null) return const SizedBox.shrink();
     final column = Column(
       children: [
         Text(

@@ -146,13 +146,14 @@ jobs:
           for root, _, names in os.walk('.'):
               for name in names:
                   path = os.path.relpath(os.path.join(root, name), '.')
-                  if name.endswith('.symbols') or name.startswith('skwasm') or path.startswith(('api/', 'push/')) or path in ('404.html', 'sw.js', 'offline-manifest.json', 'vercel.json'):
+                  if name.endswith('.symbols') or name.startswith('skwasm') or path.startswith(('api/', 'push/')) or path in ('404.html', 'sw.js', 'offline-manifest.json', 'vercel.json', 'build.txt'):
                       continue
                   files.append(path)
           with open('offline-manifest.json', 'w') as out:
               json.dump(sorted(files), out)
           PY
-          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" sw.js
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" sw.js index.html
+          printf '%s' "${GITHUB_SHA::12}" > build.txt
           if [ -n "$ONESIGNAL_APP_ID" ]; then sed -i "s/__ONESIGNAL_APP_ID__/$ONESIGNAL_APP_ID/" index.html; fi
       - name: Single-page fallback
         run: cp build/web/index.html build/web/404.html

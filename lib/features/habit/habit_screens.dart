@@ -99,20 +99,18 @@ class HabitOfferScreen extends ConsumerWidget {
       children: [
         Muted(context.l.habitPickIntro, size: 10),
         for (final h in catalog.where((h) => h.featured))
+          // The button is the one tap target; the card around it stays still.
           InfoCard(
             color: context.tone.sage,
-            child: Pressable(
-              onTap: () => context.push('/habit/setup/${h.key}'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Muted(context.l.habitSuggested, size: 9),
-                  Heading(h.title, size: 12),
-                  if (h.hadith case final id?) HadithCard(id, size: 10.5, boxed: false),
-                  SizedBox(height: 4.u),
-                  AppButton(context.l.habitStartThis, onTap: () => context.push('/habit/setup/${h.key}')),
-                ],
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Muted(context.l.habitSuggested, size: 9),
+                Heading(h.title, size: 12),
+                if (h.hadith != null) HadithCard(h.hadith!, size: 10.5, boxed: false),
+                SizedBox(height: 4.u),
+                AppButton(context.l.habitStartThis, onTap: () => context.push('/habit/setup/${h.key}')),
+              ],
             ),
           ),
         for (final category in const ['quran', 'dhikr', 'prayer', 'good']) ...[
@@ -235,7 +233,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       footer: AppButton(context.l.habitStart, busy: _saving, onTap: _saving ? null : () => _start(option)),
       children: [
         if (option != null) ...[
-          if (option.hadith case final id?) HadithCard(id, size: 11),
+          if (option.hadith != null) HadithCard(option.hadith!, size: 11),
           if (option.verse case [final s, final a]) AyahCard(surah: s, ayah: a, size: 12),
         ] else ...[
           TextField(
